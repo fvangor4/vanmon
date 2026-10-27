@@ -76,12 +76,14 @@ the world gone spooky: jack-o'-lanterns, spooky trees, dusk colours, a pumpkin a
       `BootResult`
       files: src/scenes/textures.ts, src/scenes/BootScene.ts, src/session.ts
       commits: [b79a7a2]
-- [ ] 3. Bats on about 1 in 8 spooky trees, picked by position, with tests
+- [~] 3. Bats on about 1 in 8 spooky trees, picked by position, with tests
       files: src/logic/season.ts, src/logic/season.test.ts, src/scenes/textures.ts,
       src/scenes/OverworldScene.ts
+      commits: [b925419]
 - [ ] 4. "Happy Halloween!" on the title screen in the season
       files: src/scenes/TitleScene.ts
 
 ## Log
 - task 1: implemented, 2 tests passing, 14f38bd
 - task 2: implemented, checked in preview (Home Town, Grassy Route; tall grass still stands out), b79a7a2
+- task 3: implemented, 4 season tests passing; bats made bigger and lighter purple after preview (first draw blended into the trunk), b925419
