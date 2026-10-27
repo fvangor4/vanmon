@@ -33,6 +33,19 @@ export class TitleScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.tweens.add({ targets: logo, scale: 1.05, yoyo: true, repeat: -1, duration: 900, ease: 'Sine.InOut' });
 
+    if (boot.season === 'halloween') {
+      this.add
+        .text(GAME_WIDTH / 2, 236, '🎃 Happy Halloween! 🎃', {
+          fontFamily: FONT,
+          fontSize: '38px',
+          fontStyle: 'bold',
+          color: '#ff8f1f',
+          stroke: '#3b2a4f',
+          strokeThickness: 8,
+        })
+        .setOrigin(0.5);
+    }
+
     const starters = pickStarters(boot.data);
     starters.forEach((s, i) => {
       const img = this.add.image(GAME_WIDTH / 2 + (i - (starters.length - 1) / 2) * 260, 380, creatureTexture(s.id)).setDisplaySize(190, 190);
