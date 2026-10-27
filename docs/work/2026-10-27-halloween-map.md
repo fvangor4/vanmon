@@ -67,9 +67,10 @@ the world gone spooky: jack-o'-lanterns, spooky trees, dusk colours, a pumpkin a
       `src/scenes/BootScene.ts:66`, read by Title `src/scenes/TitleScene.ts:20`.
 
 ## Tasks
-- [ ] 1. Season picker: `seasonFor(date, search)` → `'halloween' | 'normal'`
+- [~] 1. Season picker: `seasonFor(date, search)` → `'halloween' | 'normal'`
       (Oct 20–Nov 1 local, URL switch wins), with tests
       files: src/logic/season.ts, src/logic/season.test.ts
+      commits: [14f38bd]
 - [ ] 2. Halloween tile pictures, chosen at boot from the season (jack-o'-lanterns,
       spooky trees, sunset ground/path/grass/water, pumpkin door); season kept on
       `BootResult`
@@ -81,3 +82,4 @@ the world gone spooky: jack-o'-lanterns, spooky trees, dusk colours, a pumpkin a
       files: src/scenes/TitleScene.ts
 
 ## Log
+- task 1: implemented, 2 tests passing, 14f38bd
