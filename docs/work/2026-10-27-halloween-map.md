@@ -71,10 +71,11 @@ the world gone spooky: jack-o'-lanterns, spooky trees, dusk colours, a pumpkin a
       (Oct 20–Nov 1 local, URL switch wins), with tests
       files: src/logic/season.ts, src/logic/season.test.ts
       commits: [14f38bd]
-- [ ] 2. Halloween tile pictures, chosen at boot from the season (jack-o'-lanterns,
+- [~] 2. Halloween tile pictures, chosen at boot from the season (jack-o'-lanterns,
       spooky trees, sunset ground/path/grass/water, pumpkin door); season kept on
       `BootResult`
       files: src/scenes/textures.ts, src/scenes/BootScene.ts, src/session.ts
+      commits: [b79a7a2]
 - [ ] 3. Bats on about 1 in 8 spooky trees, picked by position, with tests
       files: src/logic/season.ts, src/logic/season.test.ts, src/scenes/textures.ts,
       src/scenes/OverworldScene.ts
@@ -83,3 +84,4 @@ the world gone spooky: jack-o'-lanterns, spooky trees, dusk colours, a pumpkin a
 
 ## Log
 - task 1: implemented, 2 tests passing, 14f38bd
+- task 2: implemented, checked in preview (Home Town, Grassy Route; tall grass still stands out), b79a7a2
