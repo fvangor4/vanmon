@@ -12,3 +12,10 @@ export function seasonFor(now: Date, search = ''): Season {
   const day = now.getDate();
   return (month === 10 && day >= 20) || (month === 11 && day === 1) ? 'halloween' : 'normal';
 }
+
+/** Halloween trees with a bat: about 1 in 8, picked by position so they stay put. */
+export function hasBat(x: number, y: number): boolean {
+  let h = Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) % 8 === 0;
+}

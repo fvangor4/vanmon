@@ -7,7 +7,10 @@ import type { Season } from '../logic/season';
 
 export const TILE = 64;
 
-export function tileTexture(kind: TileKind | 'roof'): string {
+/** Tile pictures: every tile kind, plus the roof (top row of a house) and a tree with a bat. */
+export type TilePicture = TileKind | 'roof' | 'batTree';
+
+export function tileTexture(kind: TilePicture): string {
   return `tile:${kind}`;
 }
 
@@ -23,7 +26,7 @@ const ground: Draw = (g) => {
   for (const [x, y] of [[10, 12], [40, 20], [24, 44], [52, 52], [6, 54]]) g.fillRect(x, y, 4, 4);
 };
 
-const NORMAL: Record<TileKind | 'roof', Draw> = {
+const NORMAL: Record<TilePicture, Draw> = {
   path: (g) => {
     g.fillStyle(0xf2d9a0).fillRect(0, 0, TILE, TILE);
     g.fillStyle(0xe6c785);
@@ -54,6 +57,7 @@ const NORMAL: Record<TileKind | 'roof', Draw> = {
     g.fillStyle(0x2f7d32).fillCircle(32, 28, 24);
     g.fillStyle(0x43a047).fillCircle(26, 22, 12);
   },
+  batTree: (g) => NORMAL.tree(g), // bats only come out for Halloween
   water: (g) => {
     g.fillStyle(0x4fa8e8).fillRect(0, 0, TILE, TILE);
     g.lineStyle(3, 0xbfe6ff, 0.9);
@@ -116,7 +120,37 @@ function jackOLantern(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r:
   g.fillStyle(0xff8f1f).fillEllipse(cx, cy + r * 0.18, r * 1.1, r * 0.4);
 }
 
-const HALLOWEEN: Record<TileKind | 'roof', Draw> = {
+const spookyTree: Draw = (g) => {
+  duskGround(g);
+  g.fillStyle(0x000000, 0.18).fillEllipse(32, 60, 40, 8);
+  const bark = 0x5c3d52;
+  g.fillStyle(bark).fillTriangle(22, 62, 42, 62, 32, 14); // trunk
+  g.lineStyle(6, bark);
+  g.lineBetween(30, 36, 12, 22).lineBetween(14, 24, 10, 8); // left branch
+  g.lineBetween(34, 30, 54, 18).lineBetween(50, 20, 58, 6); // right branch
+  g.lineStyle(4, bark);
+  g.lineBetween(32, 18, 26, 4).lineBetween(32, 18, 40, 6); // crown
+  g.lineBetween(20, 28, 4, 30).lineBetween(46, 24, 60, 30); // twigs
+  g.fillStyle(0x3a2434).fillEllipse(32, 44, 7, 9); // knot hole
+  g.fillStyle(0xe8862a).fillEllipse(10, 8, 7, 4); // last leaves
+  g.fillStyle(0xc9542b).fillEllipse(60, 30, 7, 4);
+};
+
+/** A little purple cartoon bat, wings out, fluttering by a branch. */
+function bat(g: Phaser.GameObjects.Graphics, cx: number, cy: number): void {
+  const body = 0x8a5cc0;
+  const wing = 0x6a3fa0;
+  g.fillStyle(wing).fillTriangle(cx - 6, cy - 3, cx - 20, cy - 9, cx - 15, cy + 8); // wings
+  g.fillStyle(wing).fillTriangle(cx + 6, cy - 3, cx + 20, cy - 9, cx + 15, cy + 8);
+  g.fillStyle(body).fillEllipse(cx, cy, 17, 18);
+  g.fillStyle(body).fillTriangle(cx - 8, cy - 4, cx - 6, cy - 14, cx - 1, cy - 7); // ears
+  g.fillStyle(body).fillTriangle(cx + 8, cy - 4, cx + 6, cy - 14, cx + 1, cy - 7);
+  g.fillStyle(0xffffff).fillCircle(cx - 4, cy - 1, 3.5).fillCircle(cx + 4, cy - 1, 3.5);
+  g.fillStyle(0x222222).fillCircle(cx - 4, cy - 1, 1.8).fillCircle(cx + 4, cy - 1, 1.8);
+  g.fillStyle(0xff8fa3, 0.9).fillCircle(cx - 6, cy + 4, 2).fillCircle(cx + 6, cy + 4, 2);
+}
+
+const HALLOWEEN: Record<TilePicture, Draw> = {
   path: (g) => {
     g.fillStyle(0xeab07e).fillRect(0, 0, TILE, TILE);
     g.fillStyle(0xd09062);
@@ -139,20 +173,10 @@ const HALLOWEEN: Record<TileKind | 'roof', Draw> = {
     jackOLantern(g, 22, 26, 13);
     jackOLantern(g, 46, 46, 9);
   },
-  tree: (g) => {
-    duskGround(g);
-    g.fillStyle(0x000000, 0.18).fillEllipse(32, 60, 40, 8);
-    const bark = 0x5c3d52;
-    g.fillStyle(bark).fillTriangle(22, 62, 42, 62, 32, 14); // trunk
-    g.lineStyle(6, bark);
-    g.lineBetween(30, 36, 12, 22).lineBetween(14, 24, 10, 8); // left branch
-    g.lineBetween(34, 30, 54, 18).lineBetween(50, 20, 58, 6); // right branch
-    g.lineStyle(4, bark);
-    g.lineBetween(32, 18, 26, 4).lineBetween(32, 18, 40, 6); // crown
-    g.lineBetween(20, 28, 4, 30).lineBetween(46, 24, 60, 30); // twigs
-    g.fillStyle(0x3a2434).fillEllipse(32, 44, 7, 9); // knot hole
-    g.fillStyle(0xe8862a).fillEllipse(10, 8, 7, 4); // last leaves
-    g.fillStyle(0xc9542b).fillEllipse(60, 30, 7, 4);
+  tree: spookyTree,
+  batTree: (g) => {
+    spookyTree(g);
+    bat(g, 42, 38);
   },
   water: (g) => {
     g.fillStyle(0x6a72c9).fillRect(0, 0, TILE, TILE);
@@ -193,7 +217,7 @@ const HALLOWEEN: Record<TileKind | 'roof', Draw> = {
   },
 };
 
-const TILES: Record<Season, Record<TileKind | 'roof', Draw>> = { normal: NORMAL, halloween: HALLOWEEN };
+const TILES: Record<Season, Record<TilePicture, Draw>> = { normal: NORMAL, halloween: HALLOWEEN };
 
 interface KidColors {
   shirt: number;
@@ -234,7 +258,7 @@ const NPC_DRAW: Record<NpcTexture, (g: Phaser.GameObjects.Graphics) => void> = {
 export function makeTextures(scene: Phaser.Scene, season: Season): void {
   const g = scene.make.graphics({}, false);
   for (const [kind, draw] of Object.entries(TILES[season])) {
-    const key = tileTexture(kind as TileKind | 'roof');
+    const key = tileTexture(kind as TilePicture);
     if (scene.textures.exists(key)) continue;
     g.clear();
     draw(g);

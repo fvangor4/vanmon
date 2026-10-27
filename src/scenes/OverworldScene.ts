@@ -8,6 +8,7 @@ import { rollEncounter, speciesForArea } from '../logic/encounters';
 import { healAll, markSeen } from '../logic/gameState';
 import { findPath, isBeside, parseMap, type GameMap, type NpcSpot, type Point } from '../logic/map';
 import { NPCS, npcGreeting } from '../logic/npcs';
+import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
 import { session } from '../session';
 import { BigButton, COLORS, FONT, pinToScreen } from '../ui/Button';
@@ -86,7 +87,8 @@ export class OverworldScene extends Phaser.Scene {
       for (let x = 0; x < this.map.width; x++) {
         const kind = this.map.tileAt(x, y)!;
         const isRoof = kind === 'house' && this.map.tileAt(x, y - 1) !== 'house';
-        this.add.image(x * TILE + TILE / 2, y * TILE + TILE / 2, tileTexture(isRoof ? 'roof' : kind));
+        const picture = isRoof ? 'roof' : kind === 'tree' && hasBat(x, y) ? 'batTree' : kind;
+        this.add.image(x * TILE + TILE / 2, y * TILE + TILE / 2, tileTexture(picture));
       }
     }
   }

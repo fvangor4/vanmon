@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { seasonFor } from './season';
+import { MAPS } from '../data/maps';
+import { hasBat, seasonFor } from './season';
 
 const on = (y: number, month: number, day: number, hour = 12) => new Date(y, month - 1, day, hour);
 
@@ -20,5 +21,21 @@ describe('seasonFor', () => {
     expect(seasonFor(on(2026, 10, 31), '?season=winter')).toBe('halloween');
     expect(seasonFor(on(2026, 3, 1), '?foo=1&season=halloween')).toBe('halloween');
     expect(seasonFor(on(2026, 3, 1), '')).toBe('normal');
+  });
+});
+
+describe('hasBat', () => {
+  const trees = Object.values(MAPS).flatMap((m) =>
+    m.rows.flatMap((row, y) => [...row].flatMap((ch, x) => (ch === 'T' ? [{ x, y }] : []))),
+  );
+
+  it('is the same every time for the same spot', () => {
+    for (const t of trees) expect(hasBat(t.x, t.y)).toBe(hasBat(t.x, t.y));
+  });
+
+  it('puts a bat on some trees but not many (about 1 in 8)', () => {
+    const bats = trees.filter((t) => hasBat(t.x, t.y)).length;
+    expect(bats).toBeGreaterThan(trees.length / 15);
+    expect(bats).toBeLessThan(trees.length / 5);
   });
 });
