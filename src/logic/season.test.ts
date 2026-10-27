@@ -33,6 +33,14 @@ describe('hasBat', () => {
     for (const t of trees) expect(hasBat(t.x, t.y)).toBe(hasBat(t.x, t.y));
   });
 
+  it('depends on both x and y: some row and some column have trees with and without a bat', () => {
+    const mixed = (line: (n: number) => { x: number; y: number }) =>
+      Array.from({ length: 40 }, (_, n) => hasBat(line(n).x, line(n).y));
+    const hasBoth = (spots: boolean[]) => spots.includes(true) && spots.includes(false);
+    expect(hasBoth(mixed((n) => ({ x: n, y: 0 })))).toBe(true);
+    expect(hasBoth(mixed((n) => ({ x: 0, y: n })))).toBe(true);
+  });
+
   it('puts a bat on some trees but not many (about 1 in 8)', () => {
     const bats = trees.filter((t) => hasBat(t.x, t.y)).length;
     expect(bats).toBeGreaterThan(trees.length / 15);
