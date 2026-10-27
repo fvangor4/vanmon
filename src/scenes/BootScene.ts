@@ -3,6 +3,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { validateCreatureData, type CreatureData } from '../logic/creatures';
 import { validateAreas } from '../logic/encounters';
 import { browserStore, loadGame, requestPersistentStorage } from '../logic/save';
+import { seasonFor } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
 import { creatureTexture, publicUrl, type BootResult } from '../session';
 import { FONT } from '../ui/Button';
@@ -58,12 +59,13 @@ export class BootScene extends Phaser.Scene {
   }
 
   private start(data: CreatureData): void {
-    makeTextures(this);
+    const season = seasonFor(new Date(), window.location.search);
+    makeTextures(this, season);
     void requestPersistentStorage();
     const store = browserStore();
     const loaded = loadGame(store, data);
     if (loaded.problem) console.warn(`VanMon: ${loaded.problem}`);
-    const boot: BootResult = { data, store, loaded };
+    const boot: BootResult = { data, store, loaded, season };
     this.registry.set('boot', boot);
     this.scene.start('Title');
   }

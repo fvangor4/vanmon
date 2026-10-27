@@ -3,6 +3,7 @@
 import Phaser from 'phaser';
 import type { TileKind } from '../logic/map';
 import type { NpcTexture } from '../logic/npcs';
+import type { Season } from '../logic/season';
 
 export const TILE = 64;
 
@@ -22,7 +23,7 @@ const ground: Draw = (g) => {
   for (const [x, y] of [[10, 12], [40, 20], [24, 44], [52, 52], [6, 54]]) g.fillRect(x, y, 4, 4);
 };
 
-const DRAW: Record<TileKind | 'roof', Draw> = {
+const NORMAL: Record<TileKind | 'roof', Draw> = {
   path: (g) => {
     g.fillStyle(0xf2d9a0).fillRect(0, 0, TILE, TILE);
     g.fillStyle(0xe6c785);
@@ -88,6 +89,112 @@ const DRAW: Record<TileKind | 'roof', Draw> = {
   },
 };
 
+// Halloween: a cosy sunset (still bright for little eyes), fallen leaves, glowing
+// jack-o'-lanterns, bare spooky trees and a purple roof.
+
+const DUSK_GROUND = 0x9aa95c;
+
+const duskGround: Draw = (g) => {
+  g.fillStyle(DUSK_GROUND).fillRect(0, 0, TILE, TILE);
+  for (const [x, y, c] of [[10, 12, 0xe8862a], [40, 20, 0xc9542b], [24, 44, 0xf2b33d], [52, 52, 0xe8862a], [6, 54, 0x98a856]] as const) {
+    g.fillStyle(c).fillEllipse(x, y, 7, 4);
+  }
+};
+
+/** A smiling carved pumpkin, glowing from inside. */
+function jackOLantern(g: Phaser.GameObjects.Graphics, cx: number, cy: number, r: number): void {
+  g.fillStyle(0x000000, 0.18).fillEllipse(cx, cy + r * 0.9, r * 2, r * 0.5);
+  g.fillStyle(0x4a7a2a).fillRect(cx - r * 0.12, cy - r * 1.05, r * 0.24, r * 0.4); // stem
+  g.fillStyle(0xe8741a).fillEllipse(cx - r * 0.45, cy, r * 1.1, r * 1.7);
+  g.fillStyle(0xe8741a).fillEllipse(cx + r * 0.45, cy, r * 1.1, r * 1.7);
+  g.fillStyle(0xff8f1f).fillEllipse(cx, cy, r * 1.2, r * 1.8);
+  const glow = 0xffe066;
+  const e = r * 0.28;
+  g.fillStyle(glow).fillTriangle(cx - r * 0.5, cy - r * 0.05, cx - r * 0.5 + e, cy - r * 0.05, cx - r * 0.5 + e / 2, cy - r * 0.4); // eyes
+  g.fillStyle(glow).fillTriangle(cx + r * 0.5 - e, cy - r * 0.05, cx + r * 0.5, cy - r * 0.05, cx + r * 0.5 - e / 2, cy - r * 0.4);
+  g.fillStyle(glow).fillEllipse(cx, cy + r * 0.3, r * 1.1, r * 0.55); // smile: a glowing crescent
+  g.fillStyle(0xff8f1f).fillEllipse(cx, cy + r * 0.18, r * 1.1, r * 0.4);
+}
+
+const HALLOWEEN: Record<TileKind | 'roof', Draw> = {
+  path: (g) => {
+    g.fillStyle(0xeab07e).fillRect(0, 0, TILE, TILE);
+    g.fillStyle(0xd09062);
+    for (const [x, y] of [[12, 10], [44, 24], [20, 46], [50, 50]]) g.fillCircle(x, y, 3);
+  },
+  grass: duskGround,
+  tallGrass: (g) => {
+    g.fillStyle(0x4a7536).fillRect(0, 0, TILE, TILE);
+    for (let i = 0; i < 4; i++) {
+      for (let j = 0; j < 2; j++) {
+        const x = 4 + i * 16;
+        const y = 12 + j * 30;
+        g.fillStyle(0x34592a).fillTriangle(x, y + 22, x + 6, y, x + 12, y + 22);
+        g.fillStyle(0xd98a3a).fillTriangle(x + 4, y + 6, x + 6, y, x + 8, y + 6); // sunset on the tips
+      }
+    }
+  },
+  flowers: (g) => {
+    duskGround(g);
+    jackOLantern(g, 22, 26, 13);
+    jackOLantern(g, 46, 46, 9);
+  },
+  tree: (g) => {
+    duskGround(g);
+    g.fillStyle(0x000000, 0.18).fillEllipse(32, 60, 40, 8);
+    const bark = 0x5c3d52;
+    g.fillStyle(bark).fillTriangle(22, 62, 42, 62, 32, 14); // trunk
+    g.lineStyle(6, bark);
+    g.lineBetween(30, 36, 12, 22).lineBetween(14, 24, 10, 8); // left branch
+    g.lineBetween(34, 30, 54, 18).lineBetween(50, 20, 58, 6); // right branch
+    g.lineStyle(4, bark);
+    g.lineBetween(32, 18, 26, 4).lineBetween(32, 18, 40, 6); // crown
+    g.lineBetween(20, 28, 4, 30).lineBetween(46, 24, 60, 30); // twigs
+    g.fillStyle(0x3a2434).fillEllipse(32, 44, 7, 9); // knot hole
+    g.fillStyle(0xe8862a).fillEllipse(10, 8, 7, 4); // last leaves
+    g.fillStyle(0xc9542b).fillEllipse(60, 30, 7, 4);
+  },
+  water: (g) => {
+    g.fillStyle(0x6a72c9).fillRect(0, 0, TILE, TILE);
+    g.lineStyle(3, 0xffc59a, 0.9);
+    g.beginPath();
+    g.arc(18, 22, 8, Math.PI * 1.1, Math.PI * 1.9);
+    g.strokePath();
+    g.beginPath();
+    g.arc(44, 44, 8, Math.PI * 1.1, Math.PI * 1.9);
+    g.strokePath();
+  },
+  house: (g) => {
+    g.fillStyle(0xf5e2c0).fillRect(0, 0, TILE, TILE);
+    g.lineStyle(2, 0xd8c09a).strokeRect(1, 1, TILE - 2, TILE - 2);
+    g.fillStyle(0xffd966).fillRect(18, 18, 28, 24); // a warm lit window
+    g.lineStyle(3, 0x8a5a2b).strokeRect(18, 18, 28, 24);
+    g.lineStyle(1, 0xffffff, 0.9); // a cobweb in the corner
+    g.lineBetween(20, 20, 32, 20).lineBetween(20, 20, 20, 32).lineBetween(20, 20, 30, 30);
+    g.lineBetween(26, 20, 20, 26).lineBetween(31, 20, 20, 31);
+  },
+  roof: (g) => {
+    g.fillStyle(0x7a4f9a).fillRect(0, 0, TILE, TILE);
+    g.fillStyle(0x623d80);
+    for (let y = 8; y < TILE; y += 16) g.fillRect(0, y, TILE, 4);
+  },
+  door: (g) => {
+    g.fillStyle(0xf5e2c0).fillRect(0, 0, TILE, TILE);
+    g.fillStyle(0x8a5a2b).fillRoundedRect(22, 8, 34, 56, { tl: 16, tr: 16, bl: 0, br: 0 });
+    g.fillStyle(0xffd84a).fillCircle(48, 38, 4);
+    g.fillStyle(0xff8f1f).fillCircle(39, 22, 6);
+    jackOLantern(g, 12, 50, 12); // the pumpkin on the doorstep
+  },
+  fence: (g) => {
+    duskGround(g);
+    g.fillStyle(0xb88a5a);
+    g.fillRect(4, 18, 8, 40).fillRect(52, 18, 8, 40);
+    g.fillRect(0, 26, TILE, 8).fillRect(0, 44, TILE, 8);
+  },
+};
+
+const TILES: Record<Season, Record<TileKind | 'roof', Draw>> = { normal: NORMAL, halloween: HALLOWEEN };
+
 interface KidColors {
   shirt: number;
   face: number;
@@ -123,9 +230,10 @@ const NPC_DRAW: Record<NpcTexture, (g: Phaser.GameObjects.Graphics) => void> = {
   'gold-kid': drawGoldKid,
 };
 
-export function makeTextures(scene: Phaser.Scene): void {
+/** Draws every picture once, at boot. The season picks which tile set the world uses. */
+export function makeTextures(scene: Phaser.Scene, season: Season): void {
   const g = scene.make.graphics({}, false);
-  for (const [kind, draw] of Object.entries(DRAW)) {
+  for (const [kind, draw] of Object.entries(TILES[season])) {
     const key = tileTexture(kind as TileKind | 'roof');
     if (scene.textures.exists(key)) continue;
     g.clear();

@@ -4,6 +4,7 @@
 import type { CreatureData, SpeciesDef } from './logic/creatures';
 import type { Rng } from './logic/damage';
 import type { GameState } from './logic/gameState';
+import type { Season } from './logic/season';
 import { saveGame, type KeyValueStore, type LoadResult } from './logic/save';
 
 /** What BootScene hands to the title screen (via the scene registry). */
@@ -11,6 +12,8 @@ export interface BootResult {
   data: CreatureData;
   store: KeyValueStore;
   loaded: LoadResult;
+  /** Which look the world has this time the game was opened (see logic/season.ts). */
+  season: Season;
 }
 
 export class Session {
