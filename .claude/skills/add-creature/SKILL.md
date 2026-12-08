@@ -7,8 +7,7 @@ description: Add a kid-drawn creature to VanMon from a drawing (in-game 🎨 scr
 
 VanMon is played by two kids (5 and 7) on iPads, and the site is public. A new
 creature is one SVG in `public/creatures/` plus one entry at the end of the species
-list in `public/data/creatures.json`. No code changes, with one exception: a creature
-that would be its type's first starter (see step 1, after the facts table).
+list in `public/data/creatures.json`. No code changes.
 `docs/ADDING_CREATURES.md` is the human guide: it has the field table and the list
 of moves that exist. Read it instead of guessing.
 
@@ -36,16 +35,11 @@ default marked (Recommended):
 | Where it lives: any of `route` (Grassy Route), `pond` (Sparkle Pond), `valley` (Alien Valley: the TV-show alien heroes, and nobody else) | A shiny lives where the original lives |
 | Rare (`"rare": true`, half as likely) | Shinies are rare; other creatures aren't |
 
-**Once you know the type and whether it is rare, check the type has a starter
-already.** The starters are the first creature of each type that is neither
-prize-only (`"wild": false`) nor rare. Rock and wind have none today (a type with
-no starter has no creature at all, or only rare and prize-only ones). The first
-creature of such a type that is neither prize-only nor rare needs code, so this skill
-doesn't cover it: it would join the New Game screen. The build stops it on purpose:
-one test pins who the starters are, and another says the starter cards get too small
-with a fifth. Tell the user, and use dev-workflow for it (once the type has its
-starter, more creatures of that type are back to this skill). A rare creature is
-never a starter, so this skill covers it whatever its type.
+**A new creature never becomes a starter.** The starters are the first creature
+of each type that is neither prize-only (`"wild": false`) nor rare, and every type
+has one already. A creature added at the end of the list, whatever its type, leaves
+the New Game screen as it is. One test pins who the six starters are, so the build
+stops if that ever changes.
 
 Then decide these yourself, without asking:
 - **id:** lowercase-with-dashes from the name. Never reuse, rename or remove an

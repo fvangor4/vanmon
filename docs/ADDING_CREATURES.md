@@ -1,9 +1,7 @@
 # Adding the kids' own creatures
 
 Every creature in VanMon is one entry in `public/data/creatures.json` plus one
-picture in `public/creatures/`. Adding a new one needs no code, with one
-exception: a creature that would be its type's first starter (see the note
-under "Add the creature to `public/data/creatures.json`" below).
+picture in `public/creatures/`. Adding a new one needs no code.
 
 ## The easy way: ask Claude
 
@@ -49,12 +47,9 @@ Add an entry at the **end** of the `"species"` list. (The starters are the first
 creature of each type in the list, so a new creature put higher up would replace
 a starter. Creatures with `"wild": false` or `"rare": true` are never starters.)
 
-> Rock and wind have no starter yet. The **first** rock or wind creature that is
-> neither rare nor prize-only (`"wild": false`) is different: it would become a
-> new starter on the New Game screen, and that needs code (the starter checks
-> stop `npm run build` until the starter list and the starter screen are
-> updated). Ask Claude for that one. A rare creature never needs this, whatever
-> its type.
+> Every type has its starter already, so a creature added at the end never
+> changes the New Game screen, whatever its type. (`npm run build` checks that
+> the six starters are still the same.)
 
 ```json
 {
