@@ -2,6 +2,7 @@
 // Fire beats Leaf, Leaf beats Water, Water beats Fire. Normal moves are never
 // super effective or weak. No same-type bonus: for 5- and 7-year-olds the only
 // rule that matters is "pick the move that beats their color".
+// A type may beat more than one type, so each row of the chart is a list.
 
 import type { CreatureType, MoveType } from './creatures';
 
@@ -10,18 +11,18 @@ export type Effectiveness = 'super' | 'normal' | 'weak';
 /** Random number in [0, 1). Injected so tests (and replays) are predictable. */
 export type Rng = () => number;
 
-const BEATS: Record<CreatureType, CreatureType> = {
-  fire: 'leaf',
-  leaf: 'water',
-  water: 'fire',
+const BEATS: Record<CreatureType, readonly CreatureType[]> = {
+  fire: ['leaf'],
+  leaf: ['water'],
+  water: ['fire'],
 };
 
 const MULTIPLIER: Record<Effectiveness, number> = { super: 2, normal: 1, weak: 0.5 };
 
 export function effectiveness(moveType: MoveType, defenderType: CreatureType): Effectiveness {
   if (moveType === 'normal') return 'normal';
-  if (BEATS[moveType] === defenderType) return 'super';
-  if (BEATS[defenderType] === moveType) return 'weak';
+  if (BEATS[moveType].includes(defenderType)) return 'super';
+  if (BEATS[defenderType].includes(moveType)) return 'weak';
   return 'normal';
 }
 
