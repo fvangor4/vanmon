@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE_TYPES } from './creatures';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { CRAYONS, drawHelp, drawLayout, FINISHED, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
 
 const edges = (b: Box) => ({ left: b.x - b.width / 2, right: b.x + b.width / 2, top: b.y - b.height / 2, bottom: b.y + b.height / 2 });
 
@@ -46,10 +46,12 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     expect(l.colors).toEqual([
       square(700, 176), square(780, 176), square(860, 176), square(940, 176),
       square(700, 260), square(780, 260), square(860, 260), square(940, 260),
+      square(700, 344), square(780, 344), square(860, 344), square(940, 344),
+      square(700, 428), square(780, 428), square(860, 428), square(940, 428),
     ]);
-    expect([l.thin, l.thick, l.crayon, l.eraser]).toEqual([square(700, 344), square(780, 344), square(860, 344), square(940, 344)]);
-    expect([l.bucket, l.undo]).toEqual([square(700, 428), square(780, 428)]);
-    expect(l.clear).toEqual({ x: 900, y: 428, width: 148, height: 68 });
+    expect([l.thin, l.thick, l.crayon, l.eraser]).toEqual([square(700, 512), square(780, 512), square(860, 512), square(940, 512)]);
+    expect([l.bucket, l.undo]).toEqual([square(700, 596), square(780, 596)]);
+    expect(l.clear).toEqual({ x: 900, y: 596, width: 148, height: 68 });
     expect(l.done).toEqual({ x: 780, y: 680, width: 228, height: 72 });
     expect(l.help).toEqual(square(940, 680));
   });
@@ -58,7 +60,7 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     expect(drawLayout(COLORS)).not.toHaveProperty('types');
   });
 
-  it.each([0, 1, 4, 5, COLORS])('with %i colors, no button or its ring touches another button, and everything stays inside the panel', (count) => {
+  it.each([0, 1, 4, 5, 8, 13, COLORS])('with %i colors, no button or its ring touches another button, and everything stays inside the panel', (count) => {
     const boxes = allBoxes(drawLayout(count));
     expect(boxes).toHaveLength(count + 9);
     for (const [name, b] of boxes) {
@@ -85,16 +87,59 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     expect(help.y).toBe(done.y);
   });
 
-  it('has room for every crayon in the game, eight of them today', () => {
-    expect(CRAYONS).toHaveLength(8);
-    expect(new Set(CRAYONS).size).toBe(CRAYONS.length);
-    expect(drawLayout(CRAYONS.length).colors).toHaveLength(CRAYONS.length);
+  it('has room for every crayon in the game: sixteen, four rows of four full-size buttons', () => {
+    expect(CRAYONS).toHaveLength(16);
+    const { colors } = drawLayout(CRAYONS.length);
+    expect(colors).toHaveLength(16);
+    for (const b of colors) expect([b.width, b.height]).toEqual([68, 68]);
+    expect(new Set(colors.map((b) => b.y)).size).toBe(4);
+    expect(new Set(colors.map((b) => b.x)).size).toBe(4);
   });
 
-  it('places as many colors as it is asked for, and refuses more than two rows of them', () => {
+  it('places as many colors as it is asked for, and refuses more than four rows of them', () => {
     expect(drawLayout(5).colors).toEqual([square(700, 176), square(780, 176), square(860, 176), square(940, 176), square(700, 260)]);
     expect(drawLayout(0).colors).toEqual([]);
-    for (const bad of [9, -1, 2.5, Number.NaN]) expect(() => drawLayout(bad), `${bad} colors`).toThrow(RangeError);
+    for (const bad of [17, -1, 2.5, Number.NaN]) expect(() => drawLayout(bad), `${bad} colors`).toThrow(RangeError);
+  });
+});
+
+describe('CRAYONS (the colors a kid can draw with)', () => {
+  const rgb = (c: number) => [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
+  const hex = (c: number) => c.toString(16).padStart(6, '0');
+
+  it('starts with black, the crayon a new drawing begins with', () => {
+    expect(CRAYONS[0]).toBe(0x222222);
+  });
+
+  it('still has the first eight crayons, exactly as they were', () => {
+    for (const old of [0x222222, 0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xf06292]) {
+      expect(CRAYONS, hex(old)).toContain(old);
+    }
+  });
+
+  it('has a white crayon, which nothing else can paint or fill with', () => {
+    expect(CRAYONS).toContain(0xffffff);
+  });
+
+  it('has no two crayons a kid could mix up: every pair is well apart in color', () => {
+    // Straight-line distance between the two colors' red, green and blue; the same floor the type colors keep.
+    const distance = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
+    for (let i = 0; i < CRAYONS.length; i++) {
+      for (let j = i + 1; j < CRAYONS.length; j++) {
+        expect(distance(CRAYONS[i], CRAYONS[j]), `${hex(CRAYONS[i])} and ${hex(CRAYONS[j])}`).toBeGreaterThanOrEqual(60);
+      }
+    }
+  });
+});
+
+describe('needsOutline (which crayon buttons would vanish on the cream panel)', () => {
+  it('outlines white, and the panel\'s own cream', () => {
+    expect(needsOutline(0xffffff)).toBe(true);
+    expect(needsOutline(0xfffbea)).toBe(true);
+  });
+
+  it('outlines only the white crayon: every other one shows on its own', () => {
+    expect(CRAYONS.filter(needsOutline)).toEqual([0xffffff]);
   });
 });
 

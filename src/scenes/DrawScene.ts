@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TYPE_ICON } from '../logic/battleText';
 import { CREATURE_TYPES, type CreatureType } from '../logic/creatures';
-import { CRAYONS, drawHelp, drawLayout, FINISHED, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
 import { floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
@@ -177,7 +177,13 @@ export class DrawScene extends MenuScene {
     const spots = drawLayout(CRAYONS.length);
 
     const colorRing = this.add.graphics();
+    // Drawn over the buttons: a thin dark line round a crayon too pale to show on the panel (white).
+    const paleEdges = this.add.graphics().setDepth(1);
     CRAYONS.forEach((color, i) => {
+      if (needsOutline(color)) {
+        const { x, y, width, height } = spots.colors[i];
+        paleEdges.lineStyle(3, COLORS.ink, 0.7).strokeRoundedRect(x - width / 2 + 1.5, y - height / 2 + 1.5, width - 3, height - 3, 23);
+      }
       this.button(spots.colors[i], {
         icon: '',
         color,

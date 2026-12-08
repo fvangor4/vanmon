@@ -29,15 +29,36 @@ export interface DrawLayout {
   help: Box;
 }
 
-/** The crayon colours, in the order of their buttons. */
-export const CRAYONS: readonly number[] = [0x222222, 0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xf06292];
+/**
+ * The crayon colours, in the order of their buttons, four to a row. The first is
+ * the one a new drawing starts with. A test keeps every pair far enough apart to tell.
+ */
+export const CRAYONS: readonly number[] = [
+  // black, grey, white, brown
+  0x222222, 0x9e9e9e, 0xffffff, 0x795548,
+  // red, orange, yellow, gold
+  0xe53935, 0xfb8c00, 0xfdd835, 0xb8860b,
+  // green, light green, blue, light blue
+  0x43a047, 0x9ccc65, 0x1e88e5, 0x4fc3f7,
+  // navy, purple, pink, tan
+  0x1a3a8a, 0x8e24aa, 0xf06292, 0xd7b28a,
+];
+
+/**
+ * True for a colour so pale its button would vanish on the cream panel (white),
+ * so the screen draws a dark line around it. Every channel has to be nearly full:
+ * yellow and light blue are bright too, but show on their own.
+ */
+export function needsOutline(color: number): boolean {
+  return Math.min((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff) >= 0xe0;
+}
 
 /** Centres of the four tool columns on the right. */
 const COLS = [700, 780, 860, 940];
 /** Side of a square tool button. */
 export const SWATCH = 68;
 /** Row centres, top to bottom. Done is a little taller than a square button. */
-const ROWS = { colors: [176, 260], brushes: 344, actions: 428, done: { y: 680, height: 72 } } as const;
+const ROWS = { colors: [176, 260, 344, 428], brushes: 512, actions: 596, done: { y: 680, height: 72 } } as const;
 const MAX_COLORS = ROWS.colors.length * COLS.length;
 /** The most creature types the type step has room for. */
 const MAX_TYPES = 6;
