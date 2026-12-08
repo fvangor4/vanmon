@@ -41,10 +41,15 @@ const SIDE_MARGIN = 24;
 const MOST_IN_ONE_ROW = 4;
 const TOP_ROW_OF_TWO = 3;
 
+/** Centres of `count` things in one row, `spacing` apart, centred on the screen. */
+function centres(count: number, spacing: number): number[] {
+  return Array.from({ length: count }, (_, i) => GAME_WIDTH / 2 + (i - (count - 1) / 2) * spacing);
+}
+
 /** Centres of one row of cards, and the distance between them: more than three share the width. */
 function row(count: number): { xs: number[]; spacing: number } {
   const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / Math.max(count, 1)));
-  return { xs: Array.from({ length: count }, (_, i) => GAME_WIDTH / 2 + (i - (count - 1) / 2) * spacing), spacing };
+  return { xs: centres(count, spacing), spacing };
 }
 
 export function starterLayout(count: number): StarterLayout {
@@ -78,4 +83,17 @@ export function starterLayout(count: number): StarterLayout {
     fontSize: roomy ? 36 : cardWidth >= 200 ? 30 : 24,
     bounce: 30,
   };
+}
+
+/** The buddies bobbing in one row on the title screen: the centre of each picture, and its size. */
+export interface TitleRow {
+  xs: number[];
+  size: number;
+}
+
+/** Up to four keep the big pictures the title has always had. Five or six share the width, a little smaller. */
+export function titleRow(count: number): TitleRow {
+  if (count <= MOST_IN_ONE_ROW) return { xs: centres(count, 260), size: 190 };
+  const spacing = Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / count);
+  return { xs: centres(count, spacing), size: spacing - 20 };
 }

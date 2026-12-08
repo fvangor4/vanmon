@@ -3,7 +3,7 @@
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { pickStarters } from '../logic/starters';
+import { pickStarters, titleRow } from '../logic/starters';
 import { creatureTexture, Session, setSession, type BootResult } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { HoldButton } from '../ui/HoldButton';
@@ -47,8 +47,9 @@ export class TitleScene extends Phaser.Scene {
     }
 
     const starters = pickStarters(boot.data);
+    const { xs, size } = titleRow(starters.length);
     starters.forEach((s, i) => {
-      const img = this.add.image(GAME_WIDTH / 2 + (i - (starters.length - 1) / 2) * 260, 380, creatureTexture(s.id)).setDisplaySize(190, 190);
+      const img = this.add.image(xs[i], 380, creatureTexture(s.id)).setDisplaySize(size, size);
       this.tweens.add({ targets: img, y: 360, yoyo: true, repeat: -1, duration: 600 + i * 120, ease: 'Sine.InOut' });
     });
 

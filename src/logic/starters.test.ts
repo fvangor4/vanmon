@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_WIDTH } from '../config';
-import { STARTER_CONFIRM, STARTER_RING, STARTER_TOP_ROW, pickStarters, starterLayout } from './starters';
+import { STARTER_CONFIRM, STARTER_RING, STARTER_TOP_ROW, pickStarters, starterLayout, titleRow } from './starters';
 import { validateCreatureData } from './creatures';
 import shipped from '../../public/data/creatures.json';
 
@@ -125,5 +125,35 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
   // The picture is what a kid taps. Two rows keep it this big however many starters there are.
   it.each([1, 2, 3, 4, 5, 6])('gives %i starters a picture big enough for a small finger', (count) => {
     expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(140);
+  });
+});
+
+describe('titleRow (the buddies bobbing on the title screen)', () => {
+  it("keeps today's big pictures, 260 apart, for up to four buddies", () => {
+    expect(titleRow(4)).toEqual({ xs: [122, 382, 642, 902], size: 190 });
+    expect(titleRow(3)).toEqual({ xs: [252, 512, 772], size: 190 });
+    expect(titleRow(1)).toEqual({ xs: [512], size: 190 });
+  });
+
+  it('makes five or six pictures smaller and closer, still big enough to tell apart', () => {
+    for (const count of [5, 6]) {
+      const { size } = titleRow(count);
+      expect(size).toBeLessThan(190);
+      expect(size).toBeGreaterThanOrEqual(130);
+    }
+    expect(titleRow(6).size).toBeLessThan(titleRow(5).size);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])('keeps %i pictures on the screen, in one centred row, without touching', (count) => {
+    const { xs, size } = titleRow(count);
+    expect(xs).toHaveLength(count);
+    expect(xs[0] - size / 2).toBeGreaterThanOrEqual(24);
+    expect(xs[count - 1] + size / 2).toBeLessThanOrEqual(GAME_WIDTH - 24);
+    expect(xs[0] + xs[count - 1]).toBe(GAME_WIDTH);
+    for (let i = 1; i < count; i++) expect(xs[i] - xs[i - 1] - size).toBeGreaterThanOrEqual(16);
+  });
+
+  it('has no pictures to place when there are no buddies', () => {
+    expect(titleRow(0).xs).toEqual([]);
   });
 });
