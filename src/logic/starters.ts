@@ -23,7 +23,7 @@ const SIDE_MARGIN = 24;
 
 /** One row of cards. More than three share the width, so each gets smaller. */
 export function starterLayout(count: number): StarterLayout {
-  const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / Math.max(count, 1)));
+  const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / count));
   const roomy = spacing === ROOMY_SPACING;
   const cardWidth = spacing - (roomy ? 40 : 28);
   return {

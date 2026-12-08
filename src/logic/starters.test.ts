@@ -52,6 +52,15 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     expect(starterLayout(4)).toEqual({ xs: [146, 390, 634, 878], cardWidth: 216, imageSize: 186, fontSize: 30 });
   });
 
+  it('shrinks the cards and names again for five or six', () => {
+    expect(starterLayout(5)).toEqual({ xs: [122, 317, 512, 707, 902], cardWidth: 167, imageSize: 137, fontSize: 24 });
+    expect(starterLayout(6)).toEqual({ xs: [107, 269, 431, 593, 755, 917], cardWidth: 134, imageSize: 104, fontSize: 24 });
+  });
+
+  it('has no cards to place when there are no starters', () => {
+    expect(starterLayout(0)).toEqual({ xs: [], cardWidth: 280, imageSize: 230, fontSize: 36 });
+  });
+
   it.each([1, 2, 3, 4, 5, 6])('keeps %i cards on the screen, apart from each other, with the picture inside its card', (count) => {
     const l = starterLayout(count);
     expect(l.xs).toHaveLength(count);
