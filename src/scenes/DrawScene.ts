@@ -6,11 +6,12 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TYPE_ICON } from '../logic/battleText';
 import { CREATURE_TYPES, type CreatureType } from '../logic/creatures';
+import { drawHelp, drawLayout, SWATCH, type Box } from '../logic/drawLayout';
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
 import { floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
 import { UndoHistory } from '../logic/undo';
-import { BigButton, COLORS, FONT } from '../ui/Button';
+import { BigButton, COLORS, FONT, type ButtonOptions } from '../ui/Button';
 import { HoldButton } from '../ui/HoldButton';
 import { speaker } from '../ui/speech';
 import { MenuScene } from './menuBase';
@@ -27,13 +28,10 @@ const SCALE = SHOWN / SIZE;
 const PAPER = '#ffffff';
 const CRAYONS = [0x222222, 0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xf06292];
 const BRUSH = { thin: 10, thick: 28 } as const;
-/** Centers of the four tool columns on the right. */
-const COLS = [700, 780, 860, 940];
-const SWATCH = 68;
 /** How different a pixel can be and still get filled: enough to reach into soft crayon edges. */
 const FILL_TOLERANCE = 48;
 
-const HELP = 'Draw a new creature! Pick a color and draw with your finger. Tap fire, water or leaf to pick its type. Then tap Done.';
+const HELP = drawHelp(CREATURE_TYPES);
 const SCREENSHOT_HINT = 'Take a picture! Press the top button and the volume up button together.';
 /** How long the screenshot hint stays before fading, so it's gone from the picture. */
 const HINT_MS = 3500;
@@ -168,13 +166,15 @@ export class DrawScene extends MenuScene {
   }
 
   private drawTools(): void {
+    // Where everything sits is worked out (and tested) in logic/drawLayout.
+    const spots = drawLayout(CREATURE_TYPES.length);
+    const button = (spot: Box, opts: Omit<ButtonOptions, 'width' | 'height'>) => new BigButton(this, spot.x, spot.y, { ...opts, width: spot.width, height: spot.height });
+
     const colorRing = this.add.graphics();
     CRAYONS.forEach((color, i) => {
-      const b = new BigButton(this, COLS[i % 4], 185 + Math.floor(i / 4) * 84, {
+      const b = button(spots.colors[i], {
         icon: '',
         color,
-        width: SWATCH,
-        height: SWATCH,
         onTap: () => {
           this.color = color;
           ring(colorRing, b);
@@ -189,31 +189,29 @@ export class DrawScene extends MenuScene {
     });
 
     const sizeRing = this.add.graphics();
-    const thin = new BigButton(this, COLS[0], 355, { icon: '•', color: COLORS.ink, width: SWATCH, height: SWATCH, onTap: () => { this.size = BRUSH.thin; ring(sizeRing, thin); } });
-    const thick = new BigButton(this, COLS[1], 355, { icon: '⬤', color: COLORS.ink, width: SWATCH, height: SWATCH, onTap: () => { this.size = BRUSH.thick; ring(sizeRing, thick); } });
+    const thin = button(spots.thin, { icon: '•', color: COLORS.ink, onTap: () => { this.size = BRUSH.thin; ring(sizeRing, thin); } });
+    const thick = button(spots.thick, { icon: '⬤', color: COLORS.ink, onTap: () => { this.size = BRUSH.thick; ring(sizeRing, thick); } });
     ring(sizeRing, thick);
 
     const toolRing = this.add.graphics();
-    const crayon = new BigButton(this, COLS[2], 355, { icon: '🖍️', color: COLORS.sunny, width: SWATCH, height: SWATCH, onTap: () => { this.tool = 'crayon'; ring(toolRing, crayon); } });
-    const eraser = new BigButton(this, COLS[3], 355, { icon: '🧽', color: COLORS.sky, width: SWATCH, height: SWATCH, onTap: () => { this.tool = 'eraser'; ring(toolRing, eraser); } });
-    const bucket = new BigButton(this, COLS[0], 440, { icon: '🪣', color: COLORS.sunny, width: SWATCH, height: SWATCH, onTap: () => { this.tool = 'fill'; ring(toolRing, bucket); } });
+    const crayon = button(spots.crayon, { icon: '🖍️', color: COLORS.sunny, onTap: () => { this.tool = 'crayon'; ring(toolRing, crayon); } });
+    const eraser = button(spots.eraser, { icon: '🧽', color: COLORS.sky, onTap: () => { this.tool = 'eraser'; ring(toolRing, eraser); } });
+    const bucket = button(spots.bucket, { icon: '🪣', color: COLORS.sunny, onTap: () => { this.tool = 'fill'; ring(toolRing, bucket); } });
     ring(toolRing, crayon);
 
     this.undoShown = null;
-    this.undoButton = new BigButton(this, COLS[1], 440, { icon: '↩️', color: COLORS.sky, width: SWATCH, height: SWATCH, onTap: () => this.undo() });
+    this.undoButton = button(spots.undo, { icon: '↩️', color: COLORS.sky, onTap: () => this.undo() });
     this.updateUndo();
     // Clearing everything needs a long press, so a stray tap can't wipe a drawing.
-    new HoldButton(this, (COLS[2] + COLS[3]) / 2, 440, { icon: '🗑️', label: 'Clear', color: COLORS.stop, width: COLS[3] - COLS[2] + SWATCH, height: SWATCH, onTap: () => this.clearAll() });
+    new HoldButton(this, spots.clear.x, spots.clear.y, { icon: '🗑️', label: 'Clear', color: COLORS.stop, width: spots.clear.width, height: spots.clear.height, onTap: () => this.clearAll() });
 
     // Its type: tap to pick, tap again to unpick.
     this.typeRing = this.add.graphics();
     this.typeButtons = new Map();
     CREATURE_TYPES.forEach((type, i) => {
-      const b = new BigButton(this, COLS[i], 525, {
+      const b = button(spots.types[i], {
         icon: TYPE_ICON[type],
         color: COLORS[type],
-        width: SWATCH,
-        height: SWATCH,
         onTap: () => {
           drawingType = drawingType === type ? null : type;
           this.showType();
@@ -223,9 +221,9 @@ export class DrawScene extends MenuScene {
       this.typeButtons.set(type, b);
     });
     this.showType();
-    new BigButton(this, COLS[3], 525, { icon: '🔊', color: COLORS.sky, width: SWATCH, height: SWATCH, onTap: () => speaker.say(HELP) });
+    button(spots.help, { icon: '🔊', color: COLORS.sky, onTap: () => speaker.say(HELP) });
 
-    new BigButton(this, (COLS[0] + COLS[3]) / 2, 640, { icon: '✅', label: 'Done!', color: COLORS.go, width: COLS[3] - COLS[0] + SWATCH, height: 104, onTap: () => this.showFinished() });
+    button(spots.done, { icon: '✅', label: 'Done!', color: COLORS.go, onTap: () => this.showFinished() });
   }
 
   private showType(): void {
