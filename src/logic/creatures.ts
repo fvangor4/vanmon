@@ -5,8 +5,9 @@
 
 /**
  * In the order the game shows them, which is also the order of the starters (the
- * first creature of each type), so a new type goes at the end. Adding one also
- * needs its row in damage.ts, and its icon, color and room on the drawing screen.
+ * first creature of each type that is not prize-only or rare; see starters.ts), so
+ * a new type goes at the end. Adding one also needs its row in damage.ts, and its
+ * icon, color and room on the drawing screen.
  */
 export const CREATURE_TYPES = ['fire', 'water', 'leaf', 'electric', 'rock', 'wind'] as const;
 export const MOVE_TYPES = ['normal', ...CREATURE_TYPES] as const;

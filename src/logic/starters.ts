@@ -1,11 +1,12 @@
-// The buddies offered at the start: the first creature of each type that has one
-// (prize-only creatures, "wild": false, are never offered).
+// The buddies offered at the start: the first creature of each type that has one.
+// Prize-only creatures ("wild": false) and rare ones ("rare": true, the shinies) are
+// never offered, so a type whose only creatures are rare has no buddy yet.
 
 import { GAME_WIDTH } from '../config';
 import { CREATURE_TYPES, type CreatureData, type SpeciesDef } from './creatures';
 
 export function pickStarters(data: CreatureData): SpeciesDef[] {
-  return CREATURE_TYPES.flatMap((type) => data.species.find((s) => s.type === type && s.wild !== false) ?? []);
+  return CREATURE_TYPES.flatMap((type) => data.species.find((s) => s.type === type && s.wild !== false && s.rare !== true) ?? []);
 }
 
 /** Where the starter cards sit on the "Pick your buddy!" screen, and how big they are. */

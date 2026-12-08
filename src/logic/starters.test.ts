@@ -33,6 +33,21 @@ describe('pickStarters', () => {
     expect(pickStarters(prizeFirst).map((s) => s.id)).toEqual(['f1']);
   });
 
+  // A rare creature (a shiny) is a lucky find in the grass, never a buddy to start with.
+  it('never offers a rare creature: the next one of its type that is not rare is offered instead', () => {
+    const data = validateCreatureData(shipped);
+    const sp = (id: string, type: string, rare?: boolean) => ({ ...data.species[0], id, type: type as 'fire', rare });
+    const rareFirst = { ...data, species: [sp('shiny-f', 'fire', true), sp('f1', 'fire'), sp('w1', 'water', false), sp('shiny-w', 'water', true)] };
+    expect(pickStarters(rareFirst).map((s) => s.id)).toEqual(['f1', 'w1']);
+  });
+
+  it('leaves out a type whose only creatures are rare', () => {
+    const data = validateCreatureData(shipped);
+    const sp = (id: string, type: string, rare?: boolean) => ({ ...data.species[0], id, type: type as 'fire', rare });
+    const onlyRareRock = { ...data, species: [sp('f1', 'fire'), sp('shiny-r1', 'rock', true), sp('shiny-r2', 'rock', true)] };
+    expect(pickStarters(onlyRareRock).map((s) => s.id)).toEqual(['f1']);
+  });
+
   it('skips a type with no creatures', () => {
     const data = validateCreatureData(shipped);
     const noWater = { ...data, species: data.species.filter((s) => s.type !== 'water') };
