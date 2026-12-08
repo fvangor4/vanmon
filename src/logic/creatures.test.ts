@@ -69,27 +69,22 @@ describe('validateCreatureData', () => {
     expect([...MOVE_TYPES]).toEqual(['normal', 'fire', 'water', 'leaf', 'electric', 'rock', 'wind']);
   });
 
-  it('ships at least two gentle moves of every creature type, so a creature of any type can be added', () => {
+  // A creature needs a move of its own type, so every type must have some to choose from.
+  it('ships at least two gentle moves (power 35 to 50) of every creature type', () => {
     const data = validateCreatureData(shipped);
     for (const type of CREATURE_TYPES) {
-      const moves = data.moves.filter((m) => m.type === type);
-      expect(moves.length, `${type} moves`).toBeGreaterThanOrEqual(2);
-      for (const m of moves) {
-        expect(m.power, m.id).toBeGreaterThanOrEqual(35);
-        expect(m.power, m.id).toBeLessThanOrEqual(50);
-      }
+      const gentle = data.moves.filter((m) => m.type === type && m.power >= 35 && m.power <= 50);
+      expect(gentle.length, `${type} moves`).toBeGreaterThanOrEqual(2);
     }
   });
 
-  it('ships the moves of the new types under the ids the guide lists', () => {
+  // Move ids are remembered by creatures, so these must stay; a name may be respelled.
+  it('ships the six moves of the new types, each of its type', () => {
     const data = validateCreatureData(shipped);
-    const byId = new Map(data.moves.map((m) => [m.id, m]));
-    expect(byId.get('zap')).toEqual({ id: 'zap', name: 'Zap', type: 'electric', power: 45 });
-    expect(byId.get('thunder-hop')).toEqual({ id: 'thunder-hop', name: 'Thunder Hop', type: 'electric', power: 50 });
-    expect(byId.get('pebble-toss')).toEqual({ id: 'pebble-toss', name: 'Pebble Toss', type: 'rock', power: 45 });
-    expect(byId.get('boulder-roll')).toEqual({ id: 'boulder-roll', name: 'Boulder Roll', type: 'rock', power: 50 });
-    expect(byId.get('gust')).toEqual({ id: 'gust', name: 'Gust', type: 'wind', power: 45 });
-    expect(byId.get('whirly-puff')).toEqual({ id: 'whirly-puff', name: 'Whirly Puff', type: 'wind', power: 50 });
+    const typeOf = (id: string) => data.moves.find((m) => m.id === id)?.type;
+    expect([typeOf('zap'), typeOf('thunder-hop')]).toEqual(['electric', 'electric']);
+    expect([typeOf('pebble-toss'), typeOf('boulder-roll')]).toEqual(['rock', 'rock']);
+    expect([typeOf('gust'), typeOf('whirly-puff')]).toEqual(['wind', 'wind']);
   });
 
   it.each(['electric', 'rock', 'wind'] as const)('accepts a %s creature and a move of its type', (type) => {

@@ -20,6 +20,12 @@ If the request needs game code, this skill doesn't cover it. Examples: a new typ
 new species field, a new area, an NPC, a sparkle effect. Use the normal
 dev-workflow instead.
 
+One more case needs code: **the first creature of a type that has none yet** (rock
+and wind today). The first creature of every type is a starter, so it would join the
+New Game screen. The build stops it on purpose: one test pins who the starters are,
+and another says the starter cards get too small with a fifth. Tell the user, and use
+dev-workflow for it (a second, third... creature of that type is back to this skill).
+
 ## 1. Gather the facts
 
 From the screenshot, the type shows as 🔥/💧/🍃/⚡/🪨/💨 (fire, water, leaf, electric,
@@ -74,9 +80,7 @@ wrong (a stripe that looks like a mouth, a twinkle on a quill).
 ## 3. Add the entry
 
 Append it at the **end** of `"species"`. Starters are the first creature of each
-type in the list, so putting it higher up would change the starters. The first
-creature of a type that has none yet becomes a new starter on the New Game screen:
-say so at the check-in in step 6.
+type in the list, so putting it higher up would change the starters.
 Copy the formatting of the entry above it. Add `"rare": true` only for a rare
 creature.
 

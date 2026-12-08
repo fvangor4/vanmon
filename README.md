@@ -25,7 +25,9 @@ title screen until the bar fills up. The old game is kept in a backup.
 
 - **Walk:** tap anywhere and your character walks there.
 - **Tall grass:** this is where wild creatures hide.
-- **Battles:** 🔥 beats 🍃, 🍃 beats 💧, 💧 beats 🔥. Use ⚔️ Fight, 🎯 Catch, 🔄 Swap or 🏃 Run.
+- **Battles:** every type beats two others: 🔥 beats 🍃 and 💨, 💧 beats 🔥 and 🪨, 🍃 beats 💧 and ⚡,
+  ⚡ beats 💧 and 💨, 🪨 beats 🔥 and ⚡, 💨 beats 🍃 and 🪨. A move button shows a badge when it is
+  strong or weak against the other creature. Use ⚔️ Fight, 🎯 Catch, 🔄 Swap or 🏃 Run.
 - **Getting tired:** if your creature gets sleepy, everyone goes home for a nap. Nothing is lost.
 - **✨ The Gold Kid** stands near home in Home Town. Tap them to answer three
   addition questions, then battle their Super Shadehog. Beat them once to win a
@@ -33,7 +35,7 @@ title screen until the bar fills up. The old game is kept in a backup.
   healed right there so you can try again.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
 - **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met.
-- **🎨 Draw** a new creature with your finger. You can tap 🔥, 💧 or 🍃 to pick its type.
+- **🎨 Draw** a new creature with your finger. You can tap 🔥, 💧, 🍃, ⚡, 🪨 or 💨 to pick its type.
   Tap **✅ Done!**, wait for the yellow hint to disappear, then take a screenshot
   (top button + volume up; on an iPad with a Home button, top button + Home) to send
   to a grown-up. Tap the picture to go back to drawing. Your latest drawing stays
