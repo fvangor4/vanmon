@@ -16,8 +16,9 @@ export const TYPE_ICON: Record<MoveType, string> = {
 
 /**
  * Each type's color: its buttons, card borders and the type label on the cream
- * battle cards. Tests keep every color apart from the rest, and every creature
- * type's color readable on cream (normal is a move type only, never a label there).
+ * battle cards. Tests stop a near-copy of another type's color and keep every
+ * creature type's color readable on cream (normal is a move type only, never a
+ * label there). They cannot judge look-alikes: check a new color on screen.
  */
 export const TYPE_COLOR: Record<MoveType, number> = {
   normal: 0x9e9e9e,

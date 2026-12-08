@@ -71,7 +71,8 @@ describe('other battle messages', () => {
 
   it('keeps the type colors apart from each other and from the "Super!" yellow', () => {
     // Distance between two colors as points in red-green-blue space (0 to 441). Today's closest
-    // pair, fire and electric, is 77 apart; two colors under 60 apart are hard to tell at a glance.
+    // pair, fire and electric, is 77 apart. A coarse guard: it catches a near-copy of another
+    // type's color, not every look-alike, so still look at a new color on screen beside the rest.
     const rgb = (color: number) => [16, 8, 0].map((shift) => (color >> shift) & 0xff);
     const distance = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
     const colors = Object.entries(TYPE_COLOR);
