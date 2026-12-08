@@ -14,7 +14,13 @@
     { "id": "night-dash", "name": "Night Dash", "type": "normal", "power": 35 },
     { "id": "wave-dash", "name": "Wave Dash", "type": "water", "power": 45 },
     { "id": "leaf-twister", "name": "Leaf Twister", "type": "leaf", "power": 45 },
-    { "id": "ember-skate", "name": "Ember Skate", "type": "fire", "power": 50 }
+    { "id": "ember-skate", "name": "Ember Skate", "type": "fire", "power": 50 },
+    { "id": "zap", "name": "Zap", "type": "electric", "power": 45 },
+    { "id": "thunder-hop", "name": "Thunder Hop", "type": "electric", "power": 50 },
+    { "id": "pebble-toss", "name": "Pebble Toss", "type": "rock", "power": 45 },
+    { "id": "boulder-roll", "name": "Boulder Roll", "type": "rock", "power": 50 },
+    { "id": "gust", "name": "Gust", "type": "wind", "power": 45 },
+    { "id": "whirly-puff", "name": "Whirly Puff", "type": "wind", "power": 50 }
   ],
   "species": [
     {

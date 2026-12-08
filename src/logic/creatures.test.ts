@@ -69,6 +69,29 @@ describe('validateCreatureData', () => {
     expect([...MOVE_TYPES]).toEqual(['normal', 'fire', 'water', 'leaf', 'electric', 'rock', 'wind']);
   });
 
+  it('ships at least two gentle moves of every creature type, so a creature of any type can be added', () => {
+    const data = validateCreatureData(shipped);
+    for (const type of CREATURE_TYPES) {
+      const moves = data.moves.filter((m) => m.type === type);
+      expect(moves.length, `${type} moves`).toBeGreaterThanOrEqual(2);
+      for (const m of moves) {
+        expect(m.power, m.id).toBeGreaterThanOrEqual(35);
+        expect(m.power, m.id).toBeLessThanOrEqual(50);
+      }
+    }
+  });
+
+  it('ships the moves of the new types under the ids the guide lists', () => {
+    const data = validateCreatureData(shipped);
+    const byId = new Map(data.moves.map((m) => [m.id, m]));
+    expect(byId.get('zap')).toEqual({ id: 'zap', name: 'Zap', type: 'electric', power: 45 });
+    expect(byId.get('thunder-hop')).toEqual({ id: 'thunder-hop', name: 'Thunder Hop', type: 'electric', power: 50 });
+    expect(byId.get('pebble-toss')).toEqual({ id: 'pebble-toss', name: 'Pebble Toss', type: 'rock', power: 45 });
+    expect(byId.get('boulder-roll')).toEqual({ id: 'boulder-roll', name: 'Boulder Roll', type: 'rock', power: 50 });
+    expect(byId.get('gust')).toEqual({ id: 'gust', name: 'Gust', type: 'wind', power: 45 });
+    expect(byId.get('whirly-puff')).toEqual({ id: 'whirly-puff', name: 'Whirly Puff', type: 'wind', power: 50 });
+  });
+
   it.each(['electric', 'rock', 'wind'] as const)('accepts a %s creature and a move of its type', (type) => {
     const data = validateCreatureData(
       mutated((d) => {

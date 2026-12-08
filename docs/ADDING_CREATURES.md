@@ -9,14 +9,14 @@ picture in `public/creatures/`. Adding a new one needs no code.
    - **in the game:** tap 🎨, draw, optionally pick a type, and tap **✅ Done!**.
      Wait a few seconds for the yellow hint to fade, then take an iPad screenshot
      (top button + volume up; on an iPad with a Home button, top button + Home).
-     The screenshot is in Photos, ready to send to you. The type shows as 🔥, 💧
-     or 🍃 beside the drawing if one was picked; ask for anything else (name, where
-     it lives, and the type if none shows); or
+     The screenshot is in Photos, ready to send to you. The type shows as 🔥, 💧,
+     🍃, ⚡, 🪨 or 💨 beside the drawing if one was picked; ask for anything else
+     (name, where it lives, and the type if none shows); or
    - **on paper** (bold markers on white paper work best). Take a photo of it,
      straight on, in good light.
 2. Give Claude the screenshot or photo and a few details:
    - **Name** (for example, "Sparkle Kitty")
-   - **Type:** 🔥 fire, 💧 water, or 🍃 leaf
+   - **Type:** 🔥 fire, 💧 water, 🍃 leaf, ⚡ electric, 🪨 rock, or 💨 wind
    - **Where it lives:** the Grassy Route, Sparkle Pond, Alien Valley (south of
      the pond, for the alien heroes), or more than one
    - Optional: is it strong, tough, or speedy? Any move names your child made up?
@@ -41,9 +41,10 @@ First time only: install the tools with `npm install`.
 
 ### 2. Add the creature to `public/data/creatures.json`
 
-Add an entry at the **end** of the `"species"` list. (The three starters are the
-first fire, water and leaf creatures in the list, so a new creature put higher up
-would replace a starter. Creatures with `"wild": false` are never starters.)
+Add an entry at the **end** of the `"species"` list. (The starters are the first
+creature of each type in the list, so a new creature put higher up would replace
+a starter. The first creature of a type that has none yet becomes a new starter.
+Creatures with `"wild": false` are never starters.)
 
 ```json
 {
@@ -61,7 +62,7 @@ would replace a starter. Creatures with `"wild": false` are never starters.)
 |---|---|
 | `id` | Lowercase letters, numbers and dashes. Must be unique. |
 | `name` | What the game shows and reads aloud. |
-| `type` | `fire`, `water`, or `leaf`. |
+| `type` | `fire`, `water`, `leaf`, `electric`, `rock`, or `wind`. |
 | `image` | The file name from step 1 (must match exactly, including capital letters). |
 | `baseStats` | Whole numbers. Around 40–65 keeps things fair; higher is stronger. |
 | `moves` | Exactly two: one **normal** move and one move of the creature's own type. |
@@ -75,6 +76,21 @@ Moves you can use today:
 - Fire: `spark`, `flame-dash`, `ember-skate`
 - Water: `splash-shot`, `bubble-pop`, `wave-dash`
 - Leaf: `leaf-toss`, `vine-swing`, `leaf-twister`
+- Electric: `zap`, `thunder-hop`
+- Rock: `pebble-toss`, `boulder-roll`
+- Wind: `gust`, `whirly-puff`
+
+Which type beats which (a move does double against a type it beats, and half
+against a type that beats it; the move buttons show a badge for both):
+
+| Type | Beats | Loses to |
+|---|---|---|
+| 🔥 Fire | Leaf, Wind | Water, Rock |
+| 💧 Water | Fire, Rock | Leaf, Electric |
+| 🍃 Leaf | Water, Electric | Fire, Wind |
+| ⚡ Electric | Water, Wind | Leaf, Rock |
+| 🪨 Rock | Fire, Electric | Water, Wind |
+| 💨 Wind | Leaf, Rock | Fire, Electric |
 
 To invent a new move, add it to the `"moves"` list at the top of the file:
 

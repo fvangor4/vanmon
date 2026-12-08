@@ -22,8 +22,8 @@ dev-workflow instead.
 
 ## 1. Gather the facts
 
-From the screenshot, the type shows as 🔥/💧/🍃 beside the drawing (if the kid picked
-one). Ask about anything still missing in **one** AskUserQuestion batch, with the
+From the screenshot, the type shows as 🔥/💧/🍃/⚡/🪨/💨 (fire, water, leaf, electric,
+rock, wind) beside the drawing (if the kid picked one). Ask about anything still missing in **one** AskUserQuestion batch, with the
 default marked (Recommended):
 
 | Fact | Default |
@@ -73,8 +73,10 @@ wrong (a stripe that looks like a mouth, a twinkle on a quill).
 
 ## 3. Add the entry
 
-Append it at the **end** of `"species"`. Starters are the first fire, water and
-leaf creatures in the list, so putting it higher up would change the starters.
+Append it at the **end** of `"species"`. Starters are the first creature of each
+type in the list, so putting it higher up would change the starters. The first
+creature of a type that has none yet becomes a new starter on the New Game screen:
+say so at the check-in in step 6.
 Copy the formatting of the entry above it. Add `"rare": true` only for a rare
 creature.
 
