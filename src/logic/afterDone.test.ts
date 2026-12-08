@@ -113,6 +113,14 @@ describe('GoBackTaps (which taps beside the buttons, after Done, go back to draw
     expect(taps.lift(1)).toBe(false);
   });
 
+  it('keeps the pressing finger when a different finger\'s touch is cancelled', () => {
+    const taps = new GoBackTaps();
+    taps.show(false, 0);
+    taps.press(1, onPicture, LATER);
+    expect(taps.lift(2, true)).toBe(false);
+    expect(taps.lift(1)).toBe(true);
+  });
+
   it('goes back only once for one tap', () => {
     const taps = new GoBackTaps();
     taps.show(false, 0);

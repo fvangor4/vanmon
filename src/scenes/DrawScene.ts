@@ -89,7 +89,6 @@ export class DrawScene extends MenuScene {
     this.stroke = null;
     this.dirty = false;
     this.refreshTypeStep = null;
-    this.finishedOpen = false;
     this.frame('🎨 Draw a Creature');
     this.setUpCanvas();
     this.drawTools();

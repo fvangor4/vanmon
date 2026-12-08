@@ -171,3 +171,11 @@ tan, light blue or light green), and fast scribbles come out angular.
   4. Defensive `input.enabled = true` in `create()` → gone with the pause.
   5. `TELL_APART` not tied to the type colours' own `60` in `battleText.test.ts` → comment corrected to say they are separate; tying them is outside this change.
   6. **Outside this change, not fixed:** `BigButton` (`src/ui/Button.ts:89-93`) treats a cancelled touch as a tap, on every screen of the game. Worth its own small change.
+- re-review of `ef41bf9`: verdict **findings**, five. No review round has returned "pass".
+  1. `finishedOpen` and the `lift(p.id, p.wasCanceled)` call are untested scene wiring → accepted, as before.
+  2. **Open, needs the human's decision:** with the pause gone, a tap between Done! and the next drawn frame can still land on a control underneath (Undo, the canvas, ❌, 🔊), not only on Done!. Same exposure as the game on main today; low probability. Not fixed.
+  3. Defensive `finishedOpen = false` in `create()` → removed (the view's DESTROY always clears it).
+  4. Informational: a throw between setting the flag and registering its reset would latch Done! off; no throwing path exists today. Not changed.
+  5. A cancelled lift by a different finger was unpinned → test added.
+- ship gate run on the final code: `npm run build` → typecheck clean, 25 test files, production build and `check-dist` ok. Whole diff touches, beyond the tasks' named files: `src/logic/afterDone.ts` + test (new), `src/logic/fill.ts`, `src/config.ts`, `src/scenes/menuBase.ts` (each explained above).
+- tasks stay `[~]` and status stays `approved`: no "pass" verdict yet, so closing out is the human's call.
