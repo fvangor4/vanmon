@@ -9,9 +9,10 @@ export const COLORS = {
   fire: 0xf26b3a,
   water: 0x3b8fe0,
   leaf: 0x4caf50,
+  // Electric is a darker gold than `sunny` (the "Super!" badge and the chosen-card border), so the two don't blur.
+  electric: 0xc98a00,
   rock: 0x9a7b5c,
-  electric: 0xe0a800,
-  wind: 0x45bdb5,
+  wind: 0x2a9d95,
   normal: 0x9e9e9e,
   go: 0x4caf50,
   stop: 0xe05252,

@@ -64,11 +64,12 @@ describe('validateCreatureData', () => {
   });
 
   it('knows six creature types, and normal on top for moves', () => {
-    expect([...CREATURE_TYPES]).toEqual(['fire', 'water', 'leaf', 'rock', 'electric', 'wind']);
-    expect([...MOVE_TYPES]).toEqual(['normal', 'fire', 'water', 'leaf', 'rock', 'electric', 'wind']);
+    // Electric comes first of the new ones: its creature is the 4th starter and keeps that place.
+    expect([...CREATURE_TYPES]).toEqual(['fire', 'water', 'leaf', 'electric', 'rock', 'wind']);
+    expect([...MOVE_TYPES]).toEqual(['normal', 'fire', 'water', 'leaf', 'electric', 'rock', 'wind']);
   });
 
-  it.each(['rock', 'electric', 'wind'] as const)('accepts a %s creature with a %s move', (type) => {
+  it.each(['electric', 'rock', 'wind'] as const)('accepts a %s creature and a move of its type', (type) => {
     const data = validateCreatureData(
       mutated((d) => {
         d.moves.push({ id: 'new-move', name: 'New Move', type, power: 45 });
@@ -149,10 +150,10 @@ describe('validateCreatureData', () => {
 
   it('rejects an unknown creature type with just that one message', () => {
     expect(problemsOf(mutated((d) => (d.species[0].type = 'ice')))).toEqual([
-      'species "emberpup": type must be one of fire, water, leaf, rock, electric, wind',
+      'species "emberpup": type must be one of fire, water, leaf, electric, rock, wind',
     ]);
     expect(problemsOf(mutated((d) => (d.moves[1].type = 'ice')))).toContain(
-      'move "spark": type must be one of normal, fire, water, leaf, rock, electric, wind',
+      'move "spark": type must be one of normal, fire, water, leaf, electric, rock, wind',
     );
     expect(problemsOf(mutated((d) => delete d.species[0].type)).join('\n')).not.toMatch(/undefined/);
   });

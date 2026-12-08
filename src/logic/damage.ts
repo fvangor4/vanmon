@@ -17,8 +17,8 @@ const BEATS: Record<CreatureType, readonly CreatureType[]> = {
   water: ['fire', 'rock'],
   leaf: ['water', 'electric'],
   electric: ['water', 'wind'],
-  wind: ['leaf', 'rock'],
   rock: ['fire', 'electric'],
+  wind: ['leaf', 'rock'],
 };
 
 const MULTIPLIER: Record<Effectiveness, number> = { super: 2, normal: 1, weak: 0.5 };

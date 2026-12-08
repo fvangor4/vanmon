@@ -9,8 +9,8 @@ export const TYPE_ICON: Record<MoveType, string> = {
   fire: '🔥',
   water: '💧',
   leaf: '🍃',
-  rock: '🪨',
   electric: '⚡',
+  rock: '🪨',
   wind: '💨',
 };
 
