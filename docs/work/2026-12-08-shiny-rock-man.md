@@ -118,6 +118,7 @@ were made by the user on 2026-12-08.
       starter, so the first rock creature that is not rare (and the first wind
       creature) still needs code.
       files: docs/ADDING_CREATURES.md, .claude/skills/add-creature/SKILL.md
+      commits: [d8aa80e]
 
 Ship: after the user's go-ahead in task 2 and the end review, push to `main`,
 watch the deploy run, and check the live `creatures.json` for `"shiny-rock-man"`.
