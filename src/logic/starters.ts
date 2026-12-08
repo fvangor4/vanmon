@@ -9,8 +9,11 @@ export function pickStarters(data: CreatureData): SpeciesDef[] {
   return CREATURE_TYPES.flatMap((type) => data.species.find((s) => s.type === type && s.wild !== false && s.rare !== true) ?? []);
 }
 
-/** The title row across the top of the "Pick your buddy!" screen (title, back and speaker buttons). */
-export const STARTER_TOP_ROW = { y: 80, height: 90 };
+/**
+ * The title row across the top of the "Pick your buddy!" screen (title, back and speaker buttons).
+ * `shadow` is how far a button's shadow reaches below it (BigButton draws it, in src/ui/Button.ts).
+ */
+export const STARTER_TOP_ROW = { y: 80, height: 90, shadow: 6 };
 /** The Yes! and No buttons that appear under the cards once a buddy is tapped. */
 export const STARTER_CONFIRM = { y: 640, height: 100 };
 /** The gold ring around the chosen card: how far outside the card it sits, and how thick its line is. */
@@ -46,9 +49,9 @@ function centres(count: number, spacing: number): number[] {
   return Array.from({ length: count }, (_, i) => GAME_WIDTH / 2 + (i - (count - 1) / 2) * spacing);
 }
 
-/** Centres of one row of cards, and the distance between them: more than three share the width. */
+/** Centres of one row of cards, and the distance between them: four share the width, fewer sit roomy. */
 function row(count: number): { xs: number[]; spacing: number } {
-  const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / Math.max(count, 1)));
+  const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / count));
   return { xs: centres(count, spacing), spacing };
 }
 
@@ -59,9 +62,9 @@ export function starterLayout(count: number): StarterLayout {
     const below = count - TOP_ROW_OF_TWO;
     return {
       xs: [...row(TOP_ROW_OF_TWO).xs, ...row(below).xs],
-      tops: [...Array(TOP_ROW_OF_TWO).fill(142), ...Array(below).fill(366)],
+      tops: [...Array(TOP_ROW_OF_TWO).fill(145), ...Array(below).fill(367)],
       cardWidth: ROOMY_SPACING - 40,
-      cardHeight: 208,
+      cardHeight: 206,
       imageSize: 150,
       imageOffset: 90,
       nameOffset: 185,
@@ -80,7 +83,7 @@ export function starterLayout(count: number): StarterLayout {
     imageSize: cardWidth - (roomy ? 50 : 30),
     imageOffset: 150,
     nameOffset: 300,
-    fontSize: roomy ? 36 : cardWidth >= 200 ? 30 : 24,
+    fontSize: roomy ? 36 : 30,
     bounce: 30,
   };
 }

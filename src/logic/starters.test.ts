@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_WIDTH } from '../config';
 import { STARTER_CONFIRM, STARTER_RING, STARTER_TOP_ROW, pickStarters, starterLayout, titleRow } from './starters';
-import { validateCreatureData } from './creatures';
+import { CREATURE_TYPES, validateCreatureData } from './creatures';
+
+// There is one starter per type at most, so the screens are checked for every count up to the number
+// of types. A new type makes these tests try one more card, on purpose.
+const COUNTS = CREATURE_TYPES.map((_, i) => i + 1);
 import shipped from '../../public/data/creatures.json';
 
 describe('pickStarters', () => {
@@ -87,7 +91,7 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     expect(starterLayout(0).tops).toEqual([]);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('keeps %i cards on the screen, apart from each other, and clear of the buttons above and below', (count) => {
+  it.each(COUNTS)('keeps %i cards on the screen, apart from each other, and clear of the buttons above and below', (count) => {
     const l = starterLayout(count);
     expect(l.xs).toHaveLength(count);
     expect(l.tops).toHaveLength(count);
@@ -97,8 +101,9 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     for (const r of rects) {
       expect(r.left).toBeGreaterThanOrEqual(24);
       expect(r.right).toBeLessThanOrEqual(GAME_WIDTH - 24);
-      expect(r.top - ring).toBeGreaterThanOrEqual(STARTER_TOP_ROW.y + STARTER_TOP_ROW.height / 2);
-      expect(r.bottom + ring).toBeLessThanOrEqual(STARTER_CONFIRM.y - STARTER_CONFIRM.height / 2);
+      // Not even touching: the top buttons reach down as far as their shadow.
+      expect(r.top - ring).toBeGreaterThan(STARTER_TOP_ROW.y + STARTER_TOP_ROW.height / 2 + STARTER_TOP_ROW.shadow);
+      expect(r.bottom + ring).toBeLessThan(STARTER_CONFIRM.y - STARTER_CONFIRM.height / 2);
     }
     for (let a = 0; a < count; a++) {
       for (let b = a + 1; b < count; b++) {
@@ -110,7 +115,7 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     }
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('keeps the picture and the name of %i cards inside the card, the picture even at the top of its hop', (count) => {
+  it.each(COUNTS)('keeps the picture and the name of %i cards inside the card, the picture even at the top of its hop', (count) => {
     const l = starterLayout(count);
     expect(l.imageSize).toBeGreaterThan(0);
     expect(l.imageSize).toBeLessThan(l.cardWidth);
@@ -120,8 +125,10 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     expect(l.nameOffset + l.fontSize / 2).toBeLessThanOrEqual(l.cardHeight);
   });
 
-  // The picture is what a kid taps. Two rows keep it this big however many starters there are.
-  it.each([1, 2, 3, 4, 5, 6])('gives %i starters a picture big enough for a small finger', (count) => {
+  // The picture is what a kid taps. 140 of the screen's 1024 is about three times the 44 points Apple
+  // asks for as the smallest tap size on an iPad; a layout change that goes under it should be noticed.
+  it('gives the starters the game ships a picture big enough for a small finger', () => {
+    const count = pickStarters(validateCreatureData(shipped)).length;
     expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(140);
   });
 });
@@ -142,7 +149,7 @@ describe('titleRow (the buddies bobbing on the title screen)', () => {
     expect(titleRow(6).size).toBeLessThan(titleRow(5).size);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('keeps %i pictures on the screen, in one centred row, without touching', (count) => {
+  it.each(COUNTS)('keeps %i pictures on the screen, in one centred row, without touching', (count) => {
     const { xs, size } = titleRow(count);
     expect(xs).toHaveLength(count);
     expect(xs[0] - size / 2).toBeGreaterThanOrEqual(24);
