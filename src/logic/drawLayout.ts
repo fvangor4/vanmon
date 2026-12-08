@@ -28,6 +28,9 @@ export interface DrawLayout {
   done: Box;
 }
 
+/** The crayon colours, in the order of their buttons. */
+export const CRAYONS: readonly number[] = [0x222222, 0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xf06292];
+
 /** Centres of the four tool columns on the right. */
 const COLS = [700, 780, 860, 940];
 /** Side of a square tool button. */
@@ -52,7 +55,10 @@ const ONE_TYPE_ROW: Rows = { colors: [185, 269], brushes: 355, actions: 440, typ
 /** Two rows of types: every row moves up a little, and Done gets shorter to make room. */
 const TWO_TYPE_ROWS: Rows = { colors: [176, 260], brushes: 344, actions: 428, types: [512, 596], done: { y: 680, height: 72 } };
 
-/** Throws when asked for more buttons than fit, so a new crayon or type can't open a broken screen. */
+/**
+ * Throws when asked for more buttons than fit. A test asks for every crayon and
+ * every type in the game, so one too many fails the build, not the screen.
+ */
 export function drawLayout(typeCount: number, colorCount: number): DrawLayout {
   if (!Number.isInteger(typeCount) || typeCount < 0 || typeCount > MAX_TYPES) {
     throw new RangeError(`the drawing screen has room for 0 to ${MAX_TYPES} types, got ${typeCount}`);

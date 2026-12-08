@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TYPE_ICON } from '../logic/battleText';
 import { CREATURE_TYPES, type CreatureType } from '../logic/creatures';
-import { drawHelp, drawLayout, SWATCH, type Box } from '../logic/drawLayout';
+import { CRAYONS, drawHelp, drawLayout, SWATCH, type Box } from '../logic/drawLayout';
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
 import { floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
@@ -26,7 +26,6 @@ const SHOWN = 576;
 const SCALE = SHOWN / SIZE;
 
 const PAPER = '#ffffff';
-const CRAYONS = [0x222222, 0xe53935, 0xfb8c00, 0xfdd835, 0x43a047, 0x1e88e5, 0x8e24aa, 0xf06292];
 const BRUSH = { thin: 10, thick: 28 } as const;
 /** How different a pixel can be and still get filled: enough to reach into soft crayon edges. */
 const FILL_TOLERANCE = 48;

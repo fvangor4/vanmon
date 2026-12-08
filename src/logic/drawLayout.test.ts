@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE_TYPES } from './creatures';
-import { drawHelp, drawLayout, type Box, type DrawLayout } from './drawLayout';
+import { CRAYONS, drawHelp, drawLayout, type Box, type DrawLayout } from './drawLayout';
 
 const edges = (b: Box) => ({ left: b.x - b.width / 2, right: b.x + b.width / 2, top: b.y - b.height / 2, bottom: b.y + b.height / 2 });
 
@@ -27,15 +27,14 @@ function gap(a: Box, b: Box): number {
   return Math.max(eb.left - ea.right, ea.left - eb.right, eb.top - ea.bottom, ea.top - eb.bottom);
 }
 
-/** The game has eight crayons. */
-const COLORS = 8;
+const COLORS = CRAYONS.length;
 /** How far a chosen button's dark ring reaches past the button (8px away, plus half its 6px line). */
 const RING_REACH = 11;
 /** How far a button's shadow hangs below it. */
 const SHADOW = 6;
-/** The bottom of the close button's shadow, the drawing's right edge, and the inside of the frame's line (right and bottom). */
+/** The bottom of the close button's shadow, the right edge of the drawing's shadow, and the inside of the frame's line (right and bottom). */
 const CLOSE_BOTTOM = 130;
-const DRAWING_RIGHT = 632;
+const DRAWING_RIGHT = 636;
 const FRAME_RIGHT = 997;
 const FRAME_BOTTOM = 741;
 
@@ -64,9 +63,11 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     const [first, second] = [l.types[0].y, l.types[3].y];
     expect(l.types.map((b) => b.y)).toEqual([first, first, first, second, second, second]);
     expect(second).toBeGreaterThan(first);
+    // The speaker button stays beside the first row of types.
+    expect(l.help).toEqual(square(940, first));
   });
 
-  it.each([0, 1, 2, 3, 4, 5, 6])('with %i types, nothing overlaps (rings and shadows included) and everything stays inside the panel', (count) => {
+  it.each([0, 1, 2, 3, 4, 5, 6])('with %i types, no button or its ring touches another button, and everything stays inside the panel', (count) => {
     const boxes = allBoxes(drawLayout(count, COLORS));
     expect(boxes).toHaveLength(COLORS + 7 + count + 2);
     for (const [name, b] of boxes) {
@@ -93,6 +94,12 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
   it('refuses more types than it has room for, and has room for every type in the game', () => {
     for (const bad of [7, -1, 2.5, Number.NaN]) expect(() => drawLayout(bad, COLORS), `${bad} types`).toThrow(RangeError);
     expect(() => drawLayout(CREATURE_TYPES.length, COLORS)).not.toThrow();
+  });
+
+  it('has room for every crayon in the game, eight of them today', () => {
+    expect(CRAYONS).toHaveLength(8);
+    expect(new Set(CRAYONS).size).toBe(CRAYONS.length);
+    expect(drawLayout(CREATURE_TYPES.length, CRAYONS.length).colors).toHaveLength(CRAYONS.length);
   });
 
   it('places as many colors as it is asked for, and refuses more than two rows of them', () => {
