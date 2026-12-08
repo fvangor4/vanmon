@@ -9,28 +9,73 @@ export function pickStarters(data: CreatureData): SpeciesDef[] {
   return CREATURE_TYPES.flatMap((type) => data.species.find((s) => s.type === type && s.wild !== false && s.rare !== true) ?? []);
 }
 
+/** The title row across the top of the "Pick your buddy!" screen (title, back and speaker buttons). */
+export const STARTER_TOP_ROW = { y: 80, height: 90 };
+/** The Yes! and No buttons that appear under the cards once a buddy is tapped. */
+export const STARTER_CONFIRM = { y: 640, height: 100 };
+/** The gold ring around the chosen card: how far outside the card it sits, and how thick its line is. */
+export const STARTER_RING = { gap: 6, line: 10 };
+
 /** Where the starter cards sit on the "Pick your buddy!" screen, and how big they are. */
 export interface StarterLayout {
-  /** Centre of each card, left to right. */
+  /** Centre of each card, in reading order (the top row first). */
   xs: number[];
+  /** Top edge of each card. */
+  tops: number[];
   cardWidth: number;
+  cardHeight: number;
   imageSize: number;
+  /** Centre of the picture, measured down from the card's top. */
+  imageOffset: number;
+  /** Centre of the name, measured down from the card's top. */
+  nameOffset: number;
   fontSize: number;
+  /** How far the picture hops up when its card is tapped. */
+  bounce: number;
 }
 
 /** The roomy cards the screen has always had: up to three fit side by side. */
 const ROOMY_SPACING = 320;
 const SIDE_MARGIN = 24;
+/** One row holds up to four cards. More than that go in two rows, three on top. */
+const MOST_IN_ONE_ROW = 4;
+const TOP_ROW_OF_TWO = 3;
 
-/** One row of cards. More than three share the width, so each gets smaller. */
+/** Centres of one row of cards, and the distance between them: more than three share the width. */
+function row(count: number): { xs: number[]; spacing: number } {
+  const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / Math.max(count, 1)));
+  return { xs: Array.from({ length: count }, (_, i) => GAME_WIDTH / 2 + (i - (count - 1) / 2) * spacing), spacing };
+}
+
 export function starterLayout(count: number): StarterLayout {
-  const spacing = Math.min(ROOMY_SPACING, Math.floor((GAME_WIDTH - 2 * SIDE_MARGIN) / count));
+  if (count > MOST_IN_ONE_ROW) {
+    // Two short rows of roomy-width cards between the title row and Yes!/No. There is one starter
+    // per type at most, so the second row has two or three cards; it is centred under the first.
+    const below = count - TOP_ROW_OF_TWO;
+    return {
+      xs: [...row(TOP_ROW_OF_TWO).xs, ...row(below).xs],
+      tops: [...Array(TOP_ROW_OF_TWO).fill(142), ...Array(below).fill(366)],
+      cardWidth: ROOMY_SPACING - 40,
+      cardHeight: 208,
+      imageSize: 150,
+      imageOffset: 90,
+      nameOffset: 185,
+      fontSize: 28,
+      bounce: 12,
+    };
+  }
+  const { xs, spacing } = row(count);
   const roomy = spacing === ROOMY_SPACING;
   const cardWidth = spacing - (roomy ? 40 : 28);
   return {
-    xs: Array.from({ length: count }, (_, i) => GAME_WIDTH / 2 + (i - (count - 1) / 2) * spacing),
+    xs,
+    tops: Array(count).fill(170),
     cardWidth,
+    cardHeight: 340,
     imageSize: cardWidth - (roomy ? 50 : 30),
+    imageOffset: 150,
+    nameOffset: 300,
     fontSize: roomy ? 36 : cardWidth >= 200 ? 30 : 24,
+    bounce: 30,
   };
 }

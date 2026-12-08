@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_WIDTH } from '../config';
-import { pickStarters, starterLayout } from './starters';
+import { STARTER_CONFIRM, STARTER_RING, STARTER_TOP_ROW, pickStarters, starterLayout } from './starters';
 import { validateCreatureData } from './creatures';
 import shipped from '../../public/data/creatures.json';
 
@@ -58,38 +58,72 @@ describe('pickStarters', () => {
 });
 
 describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
+  // One row, as the screen has always had it: every card 170 from the top and 340 tall.
+  const oneRow = (count: number) => ({ tops: Array(count).fill(170), cardHeight: 340, imageOffset: 150, nameOffset: 300, bounce: 30 });
+
   it("keeps today's big cards for up to three starters", () => {
-    expect(starterLayout(3)).toEqual({ xs: [192, 512, 832], cardWidth: 280, imageSize: 230, fontSize: 36 });
-    expect(starterLayout(2)).toEqual({ xs: [352, 672], cardWidth: 280, imageSize: 230, fontSize: 36 });
-    expect(starterLayout(1)).toEqual({ xs: [512], cardWidth: 280, imageSize: 230, fontSize: 36 });
+    expect(starterLayout(3)).toEqual({ xs: [192, 512, 832], cardWidth: 280, imageSize: 230, fontSize: 36, ...oneRow(3) });
+    expect(starterLayout(2)).toEqual({ xs: [352, 672], cardWidth: 280, imageSize: 230, fontSize: 36, ...oneRow(2) });
+    expect(starterLayout(1)).toEqual({ xs: [512], cardWidth: 280, imageSize: 230, fontSize: 36, ...oneRow(1) });
   });
 
   it('fits four cards across the screen, a little smaller', () => {
-    expect(starterLayout(4)).toEqual({ xs: [146, 390, 634, 878], cardWidth: 216, imageSize: 186, fontSize: 30 });
+    expect(starterLayout(4)).toEqual({ xs: [146, 390, 634, 878], cardWidth: 216, imageSize: 186, fontSize: 30, ...oneRow(4) });
   });
 
-  it('shrinks the cards and names again for five or six', () => {
-    expect(starterLayout(5)).toEqual({ xs: [122, 317, 512, 707, 902], cardWidth: 167, imageSize: 137, fontSize: 24 });
-    expect(starterLayout(6)).toEqual({ xs: [107, 269, 431, 593, 755, 917], cardWidth: 134, imageSize: 104, fontSize: 24 });
+  it('puts five or six cards in two rows: three on top, the rest centred below', () => {
+    const six = starterLayout(6);
+    expect(six.xs).toEqual([192, 512, 832, 192, 512, 832]);
+    expect(six.tops.slice(0, 3)).toEqual([six.tops[0], six.tops[0], six.tops[0]]);
+    expect(six.tops.slice(3)).toEqual([six.tops[3], six.tops[3], six.tops[3]]);
+    expect(six.tops[3]).toBeGreaterThan(six.tops[0]);
+
+    const five = starterLayout(5);
+    expect(five.xs).toEqual([192, 512, 832, 352, 672]);
+    expect(five.tops).toEqual(six.tops.slice(0, 5));
+    expect({ ...five, xs: 0, tops: 0 }).toEqual({ ...six, xs: 0, tops: 0 });
   });
 
   it('has no cards to place when there are no starters', () => {
     expect(starterLayout(0).xs).toEqual([]);
+    expect(starterLayout(0).tops).toEqual([]);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('keeps %i cards on the screen, apart from each other, with the picture inside its card', (count) => {
+  it.each([1, 2, 3, 4, 5, 6])('keeps %i cards on the screen, apart from each other, and clear of the buttons above and below', (count) => {
     const l = starterLayout(count);
     expect(l.xs).toHaveLength(count);
-    expect(l.xs[0] - l.cardWidth / 2).toBeGreaterThanOrEqual(24);
-    expect(l.xs[count - 1] + l.cardWidth / 2).toBeLessThanOrEqual(GAME_WIDTH - 24);
-    for (let i = 1; i < count; i++) expect(l.xs[i] - l.xs[i - 1] - l.cardWidth).toBeGreaterThanOrEqual(24);
-    expect(l.imageSize).toBeLessThan(l.cardWidth);
-    expect(l.imageSize).toBeGreaterThan(0);
+    expect(l.tops).toHaveLength(count);
+    // The gold ring around the chosen card reaches a little outside it.
+    const ring = STARTER_RING.gap + STARTER_RING.line / 2;
+    const rects = l.xs.map((x, i) => ({ left: x - l.cardWidth / 2, right: x + l.cardWidth / 2, top: l.tops[i], bottom: l.tops[i] + l.cardHeight }));
+    for (const r of rects) {
+      expect(r.left).toBeGreaterThanOrEqual(24);
+      expect(r.right).toBeLessThanOrEqual(GAME_WIDTH - 24);
+      expect(r.top - ring).toBeGreaterThanOrEqual(STARTER_TOP_ROW.y + STARTER_TOP_ROW.height / 2);
+      expect(r.bottom + ring).toBeLessThanOrEqual(STARTER_CONFIRM.y - STARTER_CONFIRM.height / 2);
+    }
+    for (let a = 0; a < count; a++) {
+      for (let b = a + 1; b < count; b++) {
+        const apartAcross = rects[b].left - rects[a].right >= 24 || rects[a].left - rects[b].right >= 24;
+        // One card's ring must not touch the card below or above it.
+        const apartDown = rects[b].top - rects[a].bottom >= ring || rects[a].top - rects[b].bottom >= ring;
+        expect(apartAcross || apartDown, `cards ${a} and ${b}`).toBe(true);
+      }
+    }
   });
 
-  // A fifth starter (the first rock or wind creature that is neither prize-only nor rare) would make the cards too small: time for a second row.
-  it('gives the starters the game ships a picture big enough for a small finger', () => {
-    const count = pickStarters(validateCreatureData(shipped)).length;
-    expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(170);
+  it.each([1, 2, 3, 4, 5, 6])('keeps the picture and the name of %i cards inside the card, the picture even at the top of its hop', (count) => {
+    const l = starterLayout(count);
+    expect(l.imageSize).toBeGreaterThan(0);
+    expect(l.imageSize).toBeLessThan(l.cardWidth);
+    expect(l.bounce).toBeGreaterThan(0);
+    expect(l.imageOffset - l.imageSize / 2 - l.bounce).toBeGreaterThanOrEqual(0);
+    expect(l.nameOffset - l.fontSize / 2).toBeGreaterThanOrEqual(l.imageOffset + l.imageSize / 2);
+    expect(l.nameOffset + l.fontSize / 2).toBeLessThanOrEqual(l.cardHeight);
+  });
+
+  // The picture is what a kid taps. Two rows keep it this big however many starters there are.
+  it.each([1, 2, 3, 4, 5, 6])('gives %i starters a picture big enough for a small finger', (count) => {
+    expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(140);
   });
 });
