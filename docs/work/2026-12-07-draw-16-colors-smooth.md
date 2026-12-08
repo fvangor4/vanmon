@@ -122,6 +122,7 @@ tan, light blue or light green), and fast scribbles come out angular.
 - [~] 5. Docs say the type is picked after Done!
       files: README.md, docs/ADDING_CREATURES.md, .claude/skills/add-creature/SKILL.md
       rigor: (docs only; no test to write first)
+      commits: [e7f81d8]
 
 ## Log
 - 2026-12-07: user chose "16 colors + smooth" from four options (bigger fixed
@@ -133,3 +134,13 @@ tan, light blue or light green), and fast scribbles come out angular.
 - task 3: implemented. 16 crayons, four colour rows, white outlined via `needsOutline`. **Gold changed from the plan:** `e0a800` sat only 39 apart from orange `fb8c00` (the floor is 60, the same as the type colours), so gold is `b8860b` (68 from orange, 115 from yellow). Layout tests 38 passed.
 - task 4: implemented. `SmoothStroke` (midpoint curves) drives crayon and eraser; a stroke cut off by Done! or closing is now drawn up to the finger before it is kept. Stroke tests 7 passed, typecheck clean.
 - task 5: implemented. README, ADDING_CREATURES and the add-creature skill say the type is picked after Done!, and what a too-early screenshot looks like.
+- preview check (dev server, 1024×768): panel shows 16 swatches, white outlined, no type buttons, 🔊 beside Done. Brown stroke left `795548` pixels; nine sparse points round a circle drew a smooth ring. Done! → six type buttons + No type; 💧 stored `water` and showed the big 💧; Done! again ringed 💧; No type stored `null` and centred the picture; backing out by tapping the picture left the type unchanged; after a reload the drawing and its type (`rock`, v1) came back and 🪨 was ringed. White crayon painted over brown. No console errors. Not checked on a real iPad.
+- end review (code): verdict **findings**, eight of them.
+  1. Double tap on a type button (or a near miss between buttons) dismissed the picture → fixed: `tapGoesBack` + `DOUBLE_TAP_MS` (tested); during the question only a tap on the picture goes back, and taps within 600 ms of a pick are ignored.
+  2. Crayon test used a different measure from the fill bucket → fixed: `FILL_TOLERANCE` moved to `logic/fill.ts` (outside the tasks' named files, needed so the test can read it) and a test requires every pair to differ by more than it on some channel.
+  3. Scene wiring (pick → keep, ring, finishStroke on Done/shutdown, outline drawn) has no unit test → **not fixed, by choice.** The repo has no scene-test harness and building one is outside this change; the testable decisions were pulled into `logic/` (layout, `tapGoesBack`, `needsOutline`, `SmoothStroke`) and the wiring was exercised in the preview (see the preview check above). Worth knowing: a future edit to the scene's wiring is caught only by a preview check.
+  4. `needsOutline` named the wrong backdrop (cream; the tools sit on the frame's `eaf7ff`) → fixed in comment and test.
+  5. FINISHED test restated the constant → replaced with checks on margins and position.
+  6. "No type" spanning both columns was unasserted → test added.
+  7. Zero-types layout barely checked → bounds and centring tests now include 0; doc says the screen skips the question.
+  8. `clearAll` no longer refreshed the type ring → `refreshTypeStep?.()` added.

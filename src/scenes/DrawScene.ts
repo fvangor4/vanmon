@@ -6,9 +6,9 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TYPE_ICON } from '../logic/battleText';
 import { CREATURE_TYPES, type CreatureType } from '../logic/creatures';
-import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, tapGoesBack, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
-import { floodFill } from '../logic/fill';
+import { FILL_TOLERANCE, floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
 import { SmoothStroke, type Curve } from '../logic/stroke';
 import { UndoHistory } from '../logic/undo';
@@ -28,8 +28,6 @@ const SCALE = SHOWN / SIZE;
 
 const PAPER = '#ffffff';
 const BRUSH = { thin: 10, thick: 28 } as const;
-/** How different a pixel can be and still get filled: enough to reach into soft crayon edges. */
-const FILL_TOLERANCE = 48;
 
 /** The types as a plain list, so "no types at all" stays a case the screen handles. */
 const TYPES: readonly CreatureType[] = CREATURE_TYPES;
@@ -175,7 +173,7 @@ export class DrawScene extends MenuScene {
     const spots = drawLayout(CRAYONS.length);
 
     const colorRing = this.add.graphics();
-    // Drawn over the buttons: a thin dark line round a crayon too pale to show on the panel (white).
+    // Drawn over the buttons: a thin dark line round a crayon too pale to show on the screen behind it (white).
     const paleEdges = this.add.graphics().setDepth(1);
     CRAYONS.forEach((color, i) => {
       if (needsOutline(color)) {
@@ -232,10 +230,16 @@ export class DrawScene extends MenuScene {
     const picture = this.add.image(FINISHED.x, FINISHED.y, TEXTURE).setOrigin(0).setDisplaySize(FINISHED.size, FINISHED.size);
     view.add([bg, picture]);
     let fade: Phaser.Tweens.Tween | null = null;
+    let asking = false;
+    /** When a type was picked (scene time), to tell a double tap on its button from "go back". */
+    let pickedAt: number | null = null;
 
-    // Only a tap that starts here closes it (not the lift of the finger that tapped Done!).
+    // Only a tap that starts here closes it (not the lift of the finger that tapped Done!),
+    // and only where and when logic/drawLayout says a tap means "go back to drawing".
     let pressed = false;
-    bg.on('pointerdown', () => (pressed = true));
+    bg.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      pressed = tapGoesBack({ x: p.x, asking, msSincePick: pickedAt === null ? null : this.time.now - pickedAt });
+    });
     bg.on('pointerup', () => {
       if (!pressed) return;
       speaker.stop();
@@ -276,8 +280,9 @@ export class DrawScene extends MenuScene {
     // Its type: asked every time, with the last pick ringed.
     const spots = typeStepLayout(TYPES.length);
     const typeRing = this.add.graphics();
-    const asking = this.add.container(0, 0, [typeRing]);
-    view.add(asking);
+    const buttons = this.add.container(0, 0, [typeRing]);
+    view.add(buttons);
+    asking = true;
     const showPick = () => {
       const i = drawingType ? TYPES.indexOf(drawingType) : -1;
       if (i >= 0) ring(typeRing, spots.types[i]);
@@ -287,13 +292,15 @@ export class DrawScene extends MenuScene {
       drawingType = type;
       this.keep();
       this.refreshTypeStep = null;
-      asking.destroy();
+      asking = false;
+      pickedAt = this.time.now;
+      buttons.destroy();
       showPicture();
     };
     TYPES.forEach((type, i) => {
-      asking.add(this.button(spots.types[i], { icon: TYPE_ICON[type], color: COLORS[type], onTap: () => pick(type) }));
+      buttons.add(this.button(spots.types[i], { icon: TYPE_ICON[type], color: COLORS[type], onTap: () => pick(type) }));
     });
-    asking.add(this.button(spots.none, { icon: '🚫', label: 'No type', color: COLORS.sky, onTap: () => pick(null) }));
+    buttons.add(this.button(spots.none, { icon: '🚫', label: 'No type', color: COLORS.sky, onTap: () => pick(null) }));
     showPick();
     this.refreshTypeStep = showPick;
     speaker.say(TYPE_QUESTION);
@@ -333,6 +340,7 @@ export class DrawScene extends MenuScene {
     this.dirty = true;
     history.clear();
     drawingType = null;
+    this.refreshTypeStep?.();
     this.updateUndo();
     if (!clearDrawing(drawingStore())) console.warn('VanMon: could not forget the kept drawing (storage blocked)');
   }

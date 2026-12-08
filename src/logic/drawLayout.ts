@@ -45,9 +45,9 @@ export const CRAYONS: readonly number[] = [
 ];
 
 /**
- * True for a colour so pale its button would vanish on the cream panel (white),
- * so the screen draws a dark line around it. Every channel has to be nearly full:
- * yellow and light blue are bright too, but show on their own.
+ * True for a colour so pale its button would vanish on the pale blue screen behind
+ * the tools (white), so the screen draws a dark line around it. Every channel has to
+ * be nearly full: yellow and light blue are bright too, but show on their own.
  */
 export function needsOutline(color: number): boolean {
   return Math.min((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff) >= 0xe0;
@@ -121,6 +121,7 @@ const TYPE_STEP_COLUMNS = 2;
 /**
  * Where the type buttons sit after Done: in the space to the right of the finished
  * picture, centred up and down. Throws when asked for more types than fit, like drawLayout.
+ * With no types there is only "no type" to place, and the screen skips the question.
  */
 export function typeStepLayout(typeCount: number): TypeStepLayout {
   if (!Number.isInteger(typeCount) || typeCount < 0 || typeCount > MAX_TYPES) {
@@ -142,6 +143,20 @@ export function typeStepLayout(typeCount: number): TypeStepLayout {
     })),
     none: { x: centerX, y: top + rows * pitch + NONE_HEIGHT / 2, width: groupWidth, height: NONE_HEIGHT },
   };
+}
+
+/** A second tap this soon after picking a type is a double tap on the button, not "go back to drawing". */
+export const DOUBLE_TAP_MS = 600;
+
+/**
+ * Whether a tap beside the buttons, after Done, goes back to drawing. While the type
+ * is being asked only a tap on the picture does (a near miss between two type buttons
+ * must not), and right after a pick nothing does, so a double tap leaves the picture up.
+ * `msSincePick` is null when no type was asked for.
+ */
+export function tapGoesBack(tap: { x: number; asking: boolean; msSincePick: number | null }): boolean {
+  if (tap.asking) return tap.x <= FINISHED.x + FINISHED.size;
+  return tap.msSincePick === null || tap.msSincePick >= DOUBLE_TAP_MS;
 }
 
 /** What is read out when the type buttons appear; it names the types in the order of their buttons. */

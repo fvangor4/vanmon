@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE_TYPES } from './creatures';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
+import { CRAYONS, DOUBLE_TAP_MS, drawHelp, drawLayout, FINISHED, needsOutline, tapGoesBack, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
+import { FILL_TOLERANCE } from './fill';
 
 const edges = (b: Box) => ({ left: b.x - b.width / 2, right: b.x + b.width / 2, top: b.y - b.height / 2, bottom: b.y + b.height / 2 });
 
@@ -130,12 +131,25 @@ describe('CRAYONS (the colors a kid can draw with)', () => {
       }
     }
   });
+
+  it('has no two crayons the fill bucket would take for the same color', () => {
+    // The bucket fills across pixels within its tolerance on every channel, so each pair must differ by more on at least one.
+    for (let i = 0; i < CRAYONS.length; i++) {
+      for (let j = i + 1; j < CRAYONS.length; j++) {
+        const furthest = Math.max(...rgb(CRAYONS[i]).map((v, c) => Math.abs(v - rgb(CRAYONS[j])[c])));
+        expect(furthest, `${hex(CRAYONS[i])} and ${hex(CRAYONS[j])}`).toBeGreaterThan(FILL_TOLERANCE);
+      }
+    }
+  });
 });
 
-describe('needsOutline (which crayon buttons would vanish on the cream panel)', () => {
-  it('outlines white, and the panel\'s own cream', () => {
+describe('needsOutline (which crayon buttons would vanish on the pale blue screen behind them)', () => {
+  /** What the tool buttons sit on: the fill of the menu frame (scenes/menuBase). */
+  const SCREEN = 0xeaf7ff;
+
+  it('outlines white, and a crayon the color of the screen itself', () => {
     expect(needsOutline(0xffffff)).toBe(true);
-    expect(needsOutline(0xfffbea)).toBe(true);
+    expect(needsOutline(SCREEN)).toBe(true);
   });
 
   it('outlines only the white crayon: every other one shows on its own', () => {
@@ -154,8 +168,11 @@ describe('drawHelp (what the speaker button reads out)', () => {
 });
 
 describe('typeStepLayout (the type buttons beside the finished picture)', () => {
-  it('keeps the finished picture where it has always been: as tall as fits, at the left', () => {
-    expect(FINISHED).toEqual({ x: 40, y: 24, size: GAME_HEIGHT - 48 });
+  it('shows the finished picture as tall as fits, with the same space above and below, nearer the left', () => {
+    expect(FINISHED.y).toBeGreaterThan(0);
+    expect(FINISHED.y * 2 + FINISHED.size).toBe(GAME_HEIGHT);
+    expect(FINISHED.x).toBeGreaterThan(0);
+    expect(GAME_WIDTH - (FINISHED.x + FINISHED.size)).toBeGreaterThan(FINISHED.x);
   });
 
   it('gives six types three rows of two big buttons, with "no type" below them', () => {
@@ -176,7 +193,14 @@ describe('typeStepLayout (the type buttons beside the finished picture)', () => 
     expect(l.none.height).toBeGreaterThanOrEqual(68);
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('with %i types, no button or its ring touches another, the picture or the edge of the screen', (count) => {
+  it.each([0, 1, 2, 3, 4, 5, 6])('makes "no type" as wide as both columns, with %i types', (count) => {
+    const six = typeStepLayout(6);
+    const none = edges(typeStepLayout(count).none);
+    expect(none.left).toBe(edges(six.types[0]).left);
+    expect(none.right).toBe(edges(six.types[1]).right);
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6])('with %i types, no button or its ring touches another, the picture or the edge of the screen', (count) => {
     const l = typeStepLayout(count);
     const boxes: [string, Box][] = [...l.types.map((b, i): [string, Box] => [`type ${i}`, b]), ['none', l.none]];
     expect(boxes).toHaveLength(count + 1);
@@ -194,20 +218,53 @@ describe('typeStepLayout (the type buttons beside the finished picture)', () => 
     }
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('centres the %i-type group up and down on the screen', (count) => {
+  it.each([0, 1, 2, 3, 4, 5, 6])('centres the %i-type group up and down on the screen', (count) => {
     const l = typeStepLayout(count);
-    const top = edges(l.types[0]).top;
+    const top = edges(l.types[0] ?? l.none).top;
     const bottom = edges(l.none).bottom;
     expect(top + bottom).toBe(GAME_HEIGHT);
   });
 
-  it('has no type buttons to place when the game has no types', () => {
-    expect(typeStepLayout(0).types).toEqual([]);
+  it('has only "no type" to place when the game has no types (the screen then skips the question)', () => {
+    const l = typeStepLayout(0);
+    expect(l.types).toEqual([]);
+    expect(l.none.y).toBe(GAME_HEIGHT / 2);
   });
 
   it('refuses more types than it has room for, and has room for every type in the game', () => {
     for (const bad of [7, -1, 2.5, Number.NaN]) expect(() => typeStepLayout(bad), `${bad} types`).toThrow(RangeError);
     expect(() => typeStepLayout(CREATURE_TYPES.length)).not.toThrow();
+  });
+});
+
+describe('tapGoesBack (which taps beside the buttons, after Done, go back to drawing)', () => {
+  const onPicture = FINISHED.x + FINISHED.size / 2;
+  const besideButtons = typeStepLayout(6).types[0].x + 64; // the space between the two columns
+
+  it('goes back from the question only for a tap on the picture, not a near miss between the type buttons', () => {
+    expect(tapGoesBack({ x: onPicture, asking: true, msSincePick: null })).toBe(true);
+    expect(tapGoesBack({ x: besideButtons, asking: true, msSincePick: null })).toBe(false);
+    expect(tapGoesBack({ x: FINISHED.x + FINISHED.size + 1, asking: true, msSincePick: null })).toBe(false);
+  });
+
+  it('ignores the second tap of a double tap on a type button, so the picture to screenshot stays', () => {
+    expect(tapGoesBack({ x: besideButtons, asking: false, msSincePick: 0 })).toBe(false);
+    expect(tapGoesBack({ x: besideButtons, asking: false, msSincePick: DOUBLE_TAP_MS - 1 })).toBe(false);
+    expect(tapGoesBack({ x: onPicture, asking: false, msSincePick: DOUBLE_TAP_MS - 1 })).toBe(false);
+  });
+
+  it('goes back for a tap anywhere once the picture has been up a moment', () => {
+    expect(tapGoesBack({ x: besideButtons, asking: false, msSincePick: DOUBLE_TAP_MS })).toBe(true);
+    expect(tapGoesBack({ x: onPicture, asking: false, msSincePick: 5000 })).toBe(true);
+  });
+
+  it('goes back for a tap anywhere when there was no question (a game with no types)', () => {
+    expect(tapGoesBack({ x: besideButtons, asking: false, msSincePick: null })).toBe(true);
+  });
+
+  it('waits long enough for a kid\'s double tap, but not so long that going back feels stuck', () => {
+    expect(DOUBLE_TAP_MS).toBeGreaterThanOrEqual(400);
+    expect(DOUBLE_TAP_MS).toBeLessThanOrEqual(1000);
   });
 });
 

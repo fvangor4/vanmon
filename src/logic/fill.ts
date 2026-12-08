@@ -3,6 +3,13 @@
 export type Rgba = readonly [number, number, number, number];
 
 /**
+ * How different a pixel can be (on every channel) and still get filled: enough to
+ * reach into soft crayon edges. A test keeps every pair of crayons further apart
+ * than this, so a fill never runs through a line of another colour.
+ */
+export const FILL_TOLERANCE = 48;
+
+/**
  * Fills the area connected to (x, y) that matches the tapped pixel's color, in
  * place. Pixels count as a match when every channel is within `tolerance`, so the
  * fill reaches into the soft edges of crayon lines. Areas connect up, down, left
