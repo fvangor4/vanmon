@@ -230,6 +230,15 @@
       "moves": ["zoom-roll", "vine-swing"],
       "areas": ["valley"],
       "rare": true
+    },
+    {
+      "id": "tidepop",
+      "name": "Tidepop",
+      "type": "water",
+      "image": "tidepop.svg",
+      "baseStats": { "hp": 50, "attack": 50, "defense": 50 },
+      "moves": ["bonk", "splash-shot"],
+      "areas": ["pond"]
     }
   ]
 }
