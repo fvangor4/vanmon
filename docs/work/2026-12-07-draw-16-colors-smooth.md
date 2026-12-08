@@ -164,3 +164,10 @@ tan, light blue or light green), and fast scribbles come out angular.
   5. Untested defensive branch in `GoBackTaps.press` → removed; "newest press wins" is now specified by a test.
   6. A cancelled touch counted as a go-back tap → the background's handler ignores `p.wasCanceled`. Read from the Phaser source; not confirmed on a device.
 - preview check of round 3: Done! then an immediate tap in the gap over the white crayon left the crayon black (it turned white before); double tap on Done! → one overlay; 🪨 picked and shown; tap beside the picture went back; input enabled afterwards. The preview ran at 9–27 fps this time, so the immediate tap may have landed after the first frame anyway: the one-frame wait is not proven by this run.
+- re-review of `94eea5b`: verdict **findings**, six.
+  1. The one-frame input pause dropped lifts for fingers already down; with a finger on Clear that could let the hold run out and wipe the drawing → **pause removed.** The first-frame window goes back to what the game on main does today (a tap within ~1/60 s of Done! lands on the tool underneath); the simple `finishedOpen` guard is back so Done! can't open a second view in that window.
+  2. `p.wasCanceled` check untested → moved into `GoBackTaps.lift(finger, cancelled)` with a test.
+  3. The guard against a second view is untested scene wiring → accepted, as before (no scene-test harness).
+  4. Defensive `input.enabled = true` in `create()` → gone with the pause.
+  5. `TELL_APART` not tied to the type colours' own `60` in `battleText.test.ts` → comment corrected to say they are separate; tying them is outside this change.
+  6. **Outside this change, not fixed:** `BigButton` (`src/ui/Button.ts:89-93`) treats a cancelled touch as a tap, on every screen of the game. Worth its own small change.

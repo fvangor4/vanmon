@@ -105,6 +105,14 @@ describe('GoBackTaps (which taps beside the buttons, after Done, go back to draw
     expect(taps.lift(2)).toBe(true);
   });
 
+  it('does not go back for a touch the iPad took away (a cancelled touch), and forgets that finger', () => {
+    const taps = new GoBackTaps();
+    taps.show(false, 0);
+    taps.press(1, onPicture, LATER);
+    expect(taps.lift(1, true)).toBe(false);
+    expect(taps.lift(1)).toBe(false);
+  });
+
   it('goes back only once for one tap', () => {
     const taps = new GoBackTaps();
     taps.show(false, 0);

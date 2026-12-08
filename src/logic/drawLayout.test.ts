@@ -123,7 +123,8 @@ describe('CRAYONS (the colors a kid can draw with)', () => {
   });
 
   it('has no two crayons a kid could mix up: every pair is well apart in color', () => {
-    // Straight-line distance between the two colors' red, green and blue; the same floor the type colors keep.
+    // Straight-line distance between the two colors' red, green and blue. (The type colors' own test in
+    // battleText.test.ts happens to use the same number; the two are not tied together.)
     expect(TELL_APART).toBe(60);
     const distance = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
     for (let i = 0; i < CRAYONS.length; i++) {

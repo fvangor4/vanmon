@@ -37,14 +37,17 @@ export class GoBackTaps {
     if (settled && inPlace) this.finger = finger;
   }
 
-  /** A finger lifted on the background: true when that completes a tap that goes back. */
-  lift(finger: number): boolean {
+  /**
+   * A finger lifted on the background: true when that completes a tap that goes back.
+   * A touch the iPad took away (`cancelled`, e.g. by a system gesture) never does.
+   */
+  lift(finger: number, cancelled = false): boolean {
     if (finger !== this.finger) return false;
     this.finger = null;
-    return true;
+    return !cancelled;
   }
 
-  /** A finger lifted anywhere, or its touch was cancelled: a press that slid away is forgotten. */
+  /** A finger lifted anywhere, the background or not: a press that slid away is forgotten. */
   release(finger: number): void {
     if (finger === this.finger) this.finger = null;
   }
