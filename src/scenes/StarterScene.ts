@@ -1,11 +1,11 @@
-// "Pick your buddy!": tap one of three creatures, then tap ✅ to choose it.
+// "Pick your buddy!": tap one of the starter creatures, then tap ✅ to choose it.
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { createCreature, type SpeciesDef } from '../logic/creatures';
 import { newGame } from '../logic/gameState';
 import { backupCurrentSave } from '../logic/save';
-import { pickStarters } from '../logic/starters';
+import { pickStarters, starterLayout } from '../logic/starters';
 import { TYPE_ICON } from '../logic/battleText';
 import { creatureTexture, Session, setSession, type BootResult } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
@@ -36,21 +36,22 @@ export class StarterScene extends Phaser.Scene {
 
     this.highlight = this.add.graphics();
     const starters = pickStarters(boot.data);
+    const { xs, cardWidth, imageSize, fontSize } = starterLayout(starters.length);
     starters.forEach((s, i) => {
-      const x = GAME_WIDTH / 2 + (i - (starters.length - 1) / 2) * 320;
+      const x = xs[i];
       const card = this.add.graphics();
-      card.fillStyle(COLORS[s.type], 0.25).fillRoundedRect(x - 140, 170, 280, 340, 32);
-      const img = this.add.image(x, 320, creatureTexture(s.id)).setDisplaySize(230, 230).setInteractive({ useHandCursor: true });
+      card.fillStyle(COLORS[s.type], 0.25).fillRoundedRect(x - cardWidth / 2, 170, cardWidth, 340, 32);
+      const img = this.add.image(x, 320, creatureTexture(s.id)).setDisplaySize(imageSize, imageSize).setInteractive({ useHandCursor: true });
       this.add
-        .text(x, 470, `${TYPE_ICON[s.type]} ${s.name}`, { fontFamily: FONT, fontSize: '36px', fontStyle: 'bold', color: '#1d2b3a' })
+        .text(x, 470, `${TYPE_ICON[s.type]} ${s.name}`, { fontFamily: FONT, fontSize: `${fontSize}px`, fontStyle: 'bold', color: '#1d2b3a' })
         .setOrigin(0.5);
-      img.on('pointerup', () => this.select(s, img, x, boot));
+      img.on('pointerup', () => this.select(s, img, x, cardWidth, boot));
     });
   }
 
-  private select(s: SpeciesDef, img: Phaser.GameObjects.Image, x: number, boot: BootResult): void {
+  private select(s: SpeciesDef, img: Phaser.GameObjects.Image, x: number, cardWidth: number, boot: BootResult): void {
     this.chosen = s;
-    this.highlight.clear().lineStyle(10, COLORS.sunny, 1).strokeRoundedRect(x - 146, 164, 292, 352, 36);
+    this.highlight.clear().lineStyle(10, COLORS.sunny, 1).strokeRoundedRect(x - cardWidth / 2 - 6, 164, cardWidth + 12, 352, 36);
     speaker.say(`${s.name}?`);
     this.tweens.killTweensOf(img);
     img.setY(320);

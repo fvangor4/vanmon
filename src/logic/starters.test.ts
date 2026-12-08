@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pickStarters } from './starters';
+import { GAME_WIDTH } from '../config';
+import { pickStarters, starterLayout } from './starters';
 import { validateCreatureData } from './creatures';
 import shipped from '../../public/data/creatures.json';
 
@@ -11,9 +12,18 @@ describe('pickStarters', () => {
     expect(pickStarters(mixed).map((s) => s.id)).toEqual(['f1', 'w1', 'l1']);
   });
 
+  it('offers the first creature of a newer type after the first three, electric before rock and wind', () => {
+    const data = validateCreatureData(shipped);
+    const sp = (id: string, type: string) => ({ ...data.species[0], id, type: type as 'fire' });
+    const mixed = { ...data, species: [sp('w1', 'wind'), sp('r1', 'rock'), sp('e1', 'electric'), sp('e2', 'electric'), sp('f1', 'fire'), sp('l1', 'leaf'), sp('a1', 'water')] };
+    expect(pickStarters(mixed).map((s) => s.id)).toEqual(['f1', 'a1', 'l1', 'e1', 'r1', 'w1']);
+  });
+
   // Starters are the first of each type in creatures.json, so new creatures must go at the end.
-  it('keeps the shipped starters as Emberpup, Puddlefin and Sproutle', () => {
-    expect(pickStarters(validateCreatureData(shipped)).map((s) => s.id)).toEqual(['emberpup', 'puddlefin', 'sproutle']);
+  // The first creature of a type with none yet (rock, wind) would join them: that needs this test
+  // and the starter screen changed, on purpose.
+  it('keeps the shipped starters as Emberpup, Puddlefin, Sproutle and Zappit', () => {
+    expect(pickStarters(validateCreatureData(shipped)).map((s) => s.id)).toEqual(['emberpup', 'puddlefin', 'sproutle', 'zappit']);
   });
 
   it('never offers a prize-only (wild: false) creature', () => {
@@ -26,6 +36,35 @@ describe('pickStarters', () => {
   it('skips a type with no creatures', () => {
     const data = validateCreatureData(shipped);
     const noWater = { ...data, species: data.species.filter((s) => s.type !== 'water') };
-    expect(pickStarters(noWater).map((s) => s.type)).toEqual(['fire', 'leaf']);
+    // No water creature, and none yet for rock or wind: those types are left out.
+    expect(pickStarters(noWater).map((s) => s.type)).toEqual(['fire', 'leaf', 'electric']);
+  });
+});
+
+describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
+  it("keeps today's big cards for up to three starters", () => {
+    expect(starterLayout(3)).toEqual({ xs: [192, 512, 832], cardWidth: 280, imageSize: 230, fontSize: 36 });
+    expect(starterLayout(2)).toEqual({ xs: [352, 672], cardWidth: 280, imageSize: 230, fontSize: 36 });
+    expect(starterLayout(1)).toEqual({ xs: [512], cardWidth: 280, imageSize: 230, fontSize: 36 });
+  });
+
+  it('fits four cards across the screen, a little smaller', () => {
+    expect(starterLayout(4)).toEqual({ xs: [146, 390, 634, 878], cardWidth: 216, imageSize: 186, fontSize: 30 });
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])('keeps %i cards on the screen, apart from each other, with the picture inside its card', (count) => {
+    const l = starterLayout(count);
+    expect(l.xs).toHaveLength(count);
+    expect(l.xs[0] - l.cardWidth / 2).toBeGreaterThanOrEqual(24);
+    expect(l.xs[count - 1] + l.cardWidth / 2).toBeLessThanOrEqual(GAME_WIDTH - 24);
+    for (let i = 1; i < count; i++) expect(l.xs[i] - l.xs[i - 1] - l.cardWidth).toBeGreaterThanOrEqual(24);
+    expect(l.imageSize).toBeLessThan(l.cardWidth);
+    expect(l.imageSize).toBeGreaterThan(0);
+  });
+
+  // A fifth starter (the first rock or wind creature) would make the cards too small: time for a second row.
+  it('gives the starters the game ships a picture big enough for a small finger', () => {
+    const count = pickStarters(validateCreatureData(shipped)).length;
+    expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(170);
   });
 });

@@ -245,6 +245,15 @@
       "baseStats": { "hp": 50, "attack": 50, "defense": 50 },
       "moves": ["bonk", "splash-shot"],
       "areas": ["pond"]
+    },
+    {
+      "id": "zappit",
+      "name": "Zappit",
+      "type": "electric",
+      "image": "zappit.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "zap"],
+      "areas": ["route"]
     }
   ]
 }
