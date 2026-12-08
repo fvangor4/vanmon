@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 base: e1a1c9c
 rigor:
   tests: tdd
@@ -136,3 +136,4 @@ watch the deploy run, and check the live `creatures.json` for `"shiny-rock-man"`
 - re-review of bc33c72: 2 findings, both low and both wording. "The first rock or wind creature that is not rare" left out prize-only creatures, which `pickStarters` also skips, in the guide, two test comments and one sentence of the skill. Fixed in the next commit: all four say "neither prize-only nor rare", and the comment in starters.ts covers both kinds.
 - re-review of 2af01c9: pass, no findings. All three tasks marked done. The three fix commits are listed on task 3; they also touch comments in the files of tasks 1 and 2.
 - ship gate so far: `npm run build` passes on the final commit; `git diff e1a1c9c..HEAD` touches only the tasks' files and this work file. Still to do, after the user's go-ahead on the picture: archive this file, push to `main`, watch the deploy, check the live creatures.json.
+- 2026-12-08: the user gave the go-ahead ("Yes, publish") after seeing the picture beside the drawing. Archived; pushed with the six creatures added the same day.
