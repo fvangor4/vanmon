@@ -71,8 +71,6 @@ export class DrawScene extends MenuScene {
   /** The texture changed since the last frame (uploaded once per frame, not per finger move). */
   private dirty = false;
   private undoButton!: BigButton;
-  /** True while the after-Done view is up, so a second Done! can't stack another on top. */
-  private finishedOpen = false;
   /** Redraws the ring on the type buttons while they are showing (after Done); null otherwise. */
   private refreshTypeStep: (() => void) | null = null;
   /** What the Undo button last showed, so it's only redrawn on a change (a redraw cancels a press). */
@@ -89,7 +87,7 @@ export class DrawScene extends MenuScene {
     this.stroke = null;
     this.dirty = false;
     this.refreshTypeStep = null;
-    this.finishedOpen = false;
+    this.input.enabled = true;
     this.frame('🎨 Draw a Creature');
     this.setUpCanvas();
     this.drawTools();
@@ -229,9 +227,12 @@ export class DrawScene extends MenuScene {
    * so does a tap anywhere. Double taps and near misses don't (logic/afterDone).
    */
   private showFinished(): void {
-    if (this.finishedOpen) return;
-    this.finishedOpen = true;
     this.finishStroke();
+    // Phaser decides what a tap lands on from the last frame it drew, so until this view
+    // has been drawn once a tap would go to the tool underneath (or to Done! again).
+    // Taps wait for that frame.
+    this.input.enabled = false;
+    this.game.events.once(Phaser.Core.Events.POST_RENDER, () => (this.input.enabled = true));
     const view = this.add.container(0, 0).setDepth(1000);
     const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.panel).setOrigin(0).setInteractive();
     const picture = this.add.image(FINISHED.x, FINISHED.y, TEXTURE).setOrigin(0).setDisplaySize(FINISHED.size, FINISHED.size);
@@ -243,7 +244,8 @@ export class DrawScene extends MenuScene {
     const release = (p: Phaser.Input.Pointer) => taps.release(p.id);
     bg.on('pointerdown', (p: Phaser.Input.Pointer) => taps.press(p.id, p.x, this.time.now));
     bg.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (!taps.lift(p.id)) return;
+      // A touch the iPad took away (a system gesture) is not a tap; the scene's listener below forgets it.
+      if (p.wasCanceled || !taps.lift(p.id)) return;
       speaker.stop();
       fade?.remove();
       this.refreshTypeStep = null;
@@ -253,7 +255,6 @@ export class DrawScene extends MenuScene {
     this.input.on('pointerup', release);
     this.input.on('pointerupoutside', release);
     view.once(Phaser.GameObjects.Events.DESTROY, () => {
-      this.finishedOpen = false;
       this.input.off('pointerup', release);
       this.input.off('pointerupoutside', release);
     });

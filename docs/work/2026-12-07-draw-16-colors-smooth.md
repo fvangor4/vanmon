@@ -156,3 +156,11 @@ tan, light blue or light green), and fast scribbles come out angular.
   7. Two stale comments → rewritten.
   Also added while here: a second Done! can't stack a second overlay (`finishedOpen`); seen as a risk in the low-fps preview.
 - preview check of round 2: double tap on Done!'s icon left one overlay with the question up; tap on the picture went back; double tap on 💧 kept the picture up with type `water`; a later tap beside it went back; a near miss 20 px left of 🔥 left the question up. No console errors.
+- re-review of `9a25083`: verdict **findings**, six.
+  1. The "measures against the screen" test could not tell screen from white → probes that differ added (`ffffc6`, `b4e6ff`).
+  2. The outline threshold was a second copied `60` → `TELL_APART` exported, used by `needsOutline` and the crayon test, and pinned at its boundary.
+  3. Scene wiring still untested (the `taps.show` calls, the release listeners, lift-before-release order) → **accepted, not fixed**, for the reason logged twice above: no scene-test harness. These lines were exercised in the preview (double taps, near miss, go back).
+  4. `finishedOpen` guarded one symptom of the first-frame ordering → replaced by the cause's fix: taps are switched off until the after-Done view has been drawn once (`POST_RENDER`), which also covers the stray tap on the tool underneath logged earlier. `finishedOpen` removed.
+  5. Untested defensive branch in `GoBackTaps.press` → removed; "newest press wins" is now specified by a test.
+  6. A cancelled touch counted as a go-back tap → the background's handler ignores `p.wasCanceled`. Read from the Phaser source; not confirmed on a device.
+- preview check of round 3: Done! then an immediate tap in the gap over the white crayon left the crayon black (it turned white before); double tap on Done! → one overlay; 🪨 picked and shown; tap beside the picture went back; input enabled afterwards. The preview ran at 9–27 fps this time, so the immediate tap may have landed after the first frame anyway: the one-frame wait is not proven by this run.

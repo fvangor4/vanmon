@@ -45,14 +45,19 @@ export const CRAYONS: readonly number[] = [
 ];
 
 /**
+ * How far apart two colours must be to tell them apart at a glance: the straight-line
+ * distance between their red, green and blue. A test holds every pair of crayons to it.
+ */
+export const TELL_APART = 60;
+
+/**
  * True for a crayon too close to the colour of the menu screen for its button to
  * show there (white, on the pale blue), so the screen draws a dark line around it.
- * "Too close" is the same distance that keeps two crayons apart.
  */
 export function needsOutline(color: number): boolean {
   const channels = (c: number) => [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
   const screen = channels(MENU_FILL);
-  return Math.hypot(...channels(color).map((v, i) => v - screen[i])) < 60;
+  return Math.hypot(...channels(color).map((v, i) => v - screen[i])) < TELL_APART;
 }
 
 /** Centres of the four tool columns on the right. */

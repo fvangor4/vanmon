@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE_TYPES } from './creatures';
 import { GAME_HEIGHT, GAME_WIDTH, MENU_FILL } from '../config';
-import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, TELL_APART, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
 import { FILL_TOLERANCE } from './fill';
 
 const edges = (b: Box) => ({ left: b.x - b.width / 2, right: b.x + b.width / 2, top: b.y - b.height / 2, bottom: b.y + b.height / 2 });
@@ -124,10 +124,11 @@ describe('CRAYONS (the colors a kid can draw with)', () => {
 
   it('has no two crayons a kid could mix up: every pair is well apart in color', () => {
     // Straight-line distance between the two colors' red, green and blue; the same floor the type colors keep.
+    expect(TELL_APART).toBe(60);
     const distance = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
     for (let i = 0; i < CRAYONS.length; i++) {
       for (let j = i + 1; j < CRAYONS.length; j++) {
-        expect(distance(CRAYONS[i], CRAYONS[j]), `${hex(CRAYONS[i])} and ${hex(CRAYONS[j])}`).toBeGreaterThanOrEqual(60);
+        expect(distance(CRAYONS[i], CRAYONS[j]), `${hex(CRAYONS[i])} and ${hex(CRAYONS[j])}`).toBeGreaterThanOrEqual(TELL_APART);
       }
     }
   });
@@ -150,8 +151,18 @@ describe('needsOutline (which crayon buttons would vanish on the screen behind t
     expect(needsOutline(0xcff7ff)).toBe(true);
   });
 
-  it('measures against the screen, not against white: pale yellow shows on pale blue', () => {
-    expect(needsOutline(0xfff59d)).toBe(false);
+  it('measures against the screen, not against white', () => {
+    // A cream that is near white but far enough from the pale blue screen shows on its own...
+    expect(needsOutline(0xffffc6)).toBe(false);
+    // ...and a light blue that is far from white but near the screen does not.
+    expect(needsOutline(0xb4e6ff)).toBe(true);
+  });
+
+  it('draws the line exactly where two crayons could no longer be told apart', () => {
+    // The screen's blue is full, so taking a little off it moves that far from the screen.
+    expect(MENU_FILL & 0xff).toBe(0xff);
+    expect(needsOutline(MENU_FILL - (TELL_APART - 1))).toBe(true);
+    expect(needsOutline(MENU_FILL - TELL_APART)).toBe(false);
   });
 
   it('outlines only the white crayon: every other one shows on its own', () => {

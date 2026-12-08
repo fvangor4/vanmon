@@ -96,6 +96,15 @@ describe('GoBackTaps (which taps beside the buttons, after Done, go back to draw
     expect(taps.lift(1)).toBe(true);
   });
 
+  it('goes by the newest press when two fingers both press to go back', () => {
+    const taps = new GoBackTaps();
+    taps.show(true, 1000);
+    taps.press(1, onPicture, 1000 + LATER); // a thumb resting on the picture
+    taps.press(2, onPicture, 1000 + LATER); // a tap by the other hand
+    expect(taps.lift(1)).toBe(false);
+    expect(taps.lift(2)).toBe(true);
+  });
+
   it('goes back only once for one tap', () => {
     const taps = new GoBackTaps();
     taps.show(false, 0);

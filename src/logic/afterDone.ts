@@ -16,7 +16,7 @@ export const NEAR_MISS = 56;
 export class GoBackTaps {
   private asking = false;
   private shownAt = 0;
-  /** The finger whose press means "go back", until it lifts. */
+  /** The finger whose press means "go back", until it lifts: the newest, if two press. */
   private finger: number | null = null;
 
   /** A step appeared: the type question (`asking`), or the picture to screenshot. Presses made before it don't count. */
@@ -35,7 +35,6 @@ export class GoBackTaps {
     const settled = now - this.shownAt >= DOUBLE_TAP_MS;
     const inPlace = !this.asking || x <= FINISHED.x + FINISHED.size - NEAR_MISS;
     if (settled && inPlace) this.finger = finger;
-    else if (this.finger === finger) this.finger = null;
   }
 
   /** A finger lifted on the background: true when that completes a tap that goes back. */
@@ -45,7 +44,7 @@ export class GoBackTaps {
     return true;
   }
 
-  /** A finger lifted anywhere, the background or not: a press that slid away is forgotten. */
+  /** A finger lifted anywhere, or its touch was cancelled: a press that slid away is forgotten. */
   release(finger: number): void {
     if (finger === this.finger) this.finger = null;
   }
