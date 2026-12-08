@@ -112,7 +112,8 @@ were made by the user on 2026-12-08.
       go-ahead before anything is pushed. Depends on task 1: without it the
       starters test fails.
       files: public/creatures/shiny-rock-man.svg, public/data/creatures.json, src/logic/starters.test.ts (comments at :22-23, :39, :74 only)
-- [ ] 3. Docs say the rule as it now is: a starter is the first creature of a
+      commits: [2879e7a]
+- [~] 3. Docs say the rule as it now is: a starter is the first creature of a
       type that is neither prize-only nor rare; rock has a creature but no
       starter, so the first rock creature that is not rare (and the first wind
       creature) still needs code.
@@ -127,3 +128,5 @@ watch the deploy run, and check the live `creatures.json` for `"shiny-rock-man"`
 - 2026-12-08: approved by the user ("Send it !"). The picture check-in in task 2 still comes before any push.
 - task 1: implemented. Two new tests failed first (`expected [ 'shiny-f', 'w1' ] to deeply equal [ 'f1', 'w1' ]`), then 50 passed in the starter and creature test files. Review is at the end.
 - task 2: implemented. `npm run build` passed (397 tests, 35 files saved for offline play). Preview on port 5174: New Game offered Emberpup, Puddlefin, Sproutle and Zappit; a forced meeting at Sparkle Pond (pick 9.25 / 9.5) was with `shiny-rock-man`; it used Pebble Toss; after one turn it had 11 of 16 HP and Puddlefin 19 of 20; the Book read 1/26 and showed it as seen. The preview pane was hidden and ran at one frame a second, so the game was stepped by hand (`__game.step`) for the waits. The test save was removed (there was none before). The user's go-ahead on the picture is still to come.
+- task 3: implemented. The guide and the `add-creature` skill state the rule with rare creatures left out, and that rock has a creature but no starter.
+- noticed, not fixed (outside the tasks): the `add-creature` skill's step 5 says to wait with `setTimeout` in a hidden pane. At one frame a second that was not enough for the battle's reading waits; stepping the game by hand (`__game.step(t, 16.67)` in a loop) was. The skill also has no word for a shiny with no original (stats and picture have nothing to copy).

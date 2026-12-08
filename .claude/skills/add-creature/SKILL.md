@@ -8,7 +8,7 @@ description: Add a kid-drawn creature to VanMon from a drawing (in-game 🎨 scr
 VanMon is played by two kids (5 and 7) on iPads, and the site is public. A new
 creature is one SVG in `public/creatures/` plus one entry at the end of the species
 list in `public/data/creatures.json`. No code changes, with one exception: the first
-creature of a type that has none yet (see step 1, after the facts table).
+creature of a type that has no starter yet (see step 1, after the facts table).
 `docs/ADDING_CREATURES.md` is the human guide: it has the field table and the list
 of moves that exist. Read it instead of guessing.
 
@@ -36,12 +36,15 @@ default marked (Recommended):
 | Where it lives: any of `route` (Grassy Route), `pond` (Sparkle Pond), `valley` (Alien Valley: the TV-show alien heroes, and nobody else) | A shiny lives where the original lives |
 | Rare (`"rare": true`, half as likely) | Shinies are rare; other creatures aren't |
 
-**Once you know the type, check it has a creature already.** The first creature of a
-type that has none yet (rock and wind today) needs code, so this skill doesn't cover
-it. The first creature of every type is a starter, so it would join the New Game
-screen. The build stops it on purpose: one test pins who the starters are, and
-another says the starter cards get too small with a fifth. Tell the user, and use
+**Once you know the type and whether it is rare, check the type has a starter
+already.** The starters are the first creature of each type that is neither
+prize-only (`"wild": false`) nor rare. Rock and wind have none today: wind has no
+creature, and rock's only one, Shiny Rock Man, is rare. The first creature of such a
+type that is not rare needs code, so this skill doesn't cover it: it would join the
+New Game screen. The build stops it on purpose: one test pins who the starters are,
+and another says the starter cards get too small with a fifth. Tell the user, and use
 dev-workflow for it (a second, third... creature of that type is back to this skill).
+A rare creature is never a starter, so this skill covers it whatever its type.
 
 Then decide these yourself, without asking:
 - **id:** lowercase-with-dashes from the name. Never reuse, rename or remove an
@@ -84,7 +87,8 @@ wrong (a stripe that looks like a mouth, a twinkle on a quill).
 ## 3. Add the entry
 
 Append it at the **end** of `"species"`. Starters are the first creature of each
-type in the list, so putting it higher up would change the starters.
+type in the list that is not prize-only or rare, so putting it higher up would
+change the starters.
 Copy the formatting of the entry above it. Add `"rare": true` only for a rare
 creature.
 
