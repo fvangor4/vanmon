@@ -20,9 +20,9 @@ describe('pickStarters', () => {
   });
 
   // Starters are the first of each type in creatures.json that is not prize-only or rare, so new
-  // creatures must go at the end. Rock and wind have no starter yet (the rock creatures so far are
-  // rare, and wind has none). The first rock creature that is not rare, or the first wind creature,
-  // would join the starters: that needs this test and the starter screen changed, on purpose.
+  // creatures must go at the end. Rock and wind have no starter yet. The first rock or wind creature
+  // that is not rare would join the starters: that needs this test and the starter screen changed,
+  // on purpose.
   it('keeps the shipped starters as Emberpup, Puddlefin, Sproutle and Zappit', () => {
     expect(pickStarters(validateCreatureData(shipped)).map((s) => s.id)).toEqual(['emberpup', 'puddlefin', 'sproutle', 'zappit']);
   });
@@ -52,7 +52,7 @@ describe('pickStarters', () => {
   it('skips a type with no creatures', () => {
     const data = validateCreatureData(shipped);
     const noWater = { ...data, species: data.species.filter((s) => s.type !== 'water') };
-    // No water creature, only rare ones for rock, and none yet for wind: those types are left out.
+    // No water creature, and no rock or wind creature that can be a starter: those types are left out.
     expect(pickStarters(noWater).map((s) => s.type)).toEqual(['fire', 'leaf', 'electric']);
   });
 });
@@ -87,7 +87,7 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     expect(l.imageSize).toBeGreaterThan(0);
   });
 
-  // A fifth starter (the first wind creature, or the first rock one that is not rare) would make the cards too small: time for a second row.
+  // A fifth starter (the first rock or wind creature that is not rare) would make the cards too small: time for a second row.
   it('gives the starters the game ships a picture big enough for a small finger', () => {
     const count = pickStarters(validateCreatureData(shipped)).length;
     expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(170);

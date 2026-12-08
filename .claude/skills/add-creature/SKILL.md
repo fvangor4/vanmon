@@ -7,8 +7,8 @@ description: Add a kid-drawn creature to VanMon from a drawing (in-game 🎨 scr
 
 VanMon is played by two kids (5 and 7) on iPads, and the site is public. A new
 creature is one SVG in `public/creatures/` plus one entry at the end of the species
-list in `public/data/creatures.json`. No code changes, with one exception: the first
-creature of a type that has no starter yet (see step 1, after the facts table).
+list in `public/data/creatures.json`. No code changes, with one exception: a creature
+that would be its type's first starter (see step 1, after the facts table).
 `docs/ADDING_CREATURES.md` is the human guide: it has the field table and the list
 of moves that exist. Read it instead of guessing.
 
