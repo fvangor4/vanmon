@@ -2,7 +2,7 @@
 // buttons shown after Done. Worked out here (not in the scene) so a test can check
 // that nothing overlaps and nothing falls off, however many crayons or creature types there are.
 
-import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GAME_HEIGHT, GAME_WIDTH, MENU_FILL } from '../config';
 
 /** A control's place on screen: x and y are its centre. */
 export interface Box {
@@ -45,12 +45,14 @@ export const CRAYONS: readonly number[] = [
 ];
 
 /**
- * True for a colour so pale its button would vanish on the pale blue screen behind
- * the tools (white), so the screen draws a dark line around it. Every channel has to
- * be nearly full: yellow and light blue are bright too, but show on their own.
+ * True for a crayon too close to the colour of the menu screen for its button to
+ * show there (white, on the pale blue), so the screen draws a dark line around it.
+ * "Too close" is the same distance that keeps two crayons apart.
  */
 export function needsOutline(color: number): boolean {
-  return Math.min((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff) >= 0xe0;
+  const channels = (c: number) => [(c >> 16) & 0xff, (c >> 8) & 0xff, c & 0xff];
+  const screen = channels(MENU_FILL);
+  return Math.hypot(...channels(color).map((v, i) => v - screen[i])) < 60;
 }
 
 /** Centres of the four tool columns on the right. */
@@ -143,20 +145,6 @@ export function typeStepLayout(typeCount: number): TypeStepLayout {
     })),
     none: { x: centerX, y: top + rows * pitch + NONE_HEIGHT / 2, width: groupWidth, height: NONE_HEIGHT },
   };
-}
-
-/** A second tap this soon after picking a type is a double tap on the button, not "go back to drawing". */
-export const DOUBLE_TAP_MS = 600;
-
-/**
- * Whether a tap beside the buttons, after Done, goes back to drawing. While the type
- * is being asked only a tap on the picture does (a near miss between two type buttons
- * must not), and right after a pick nothing does, so a double tap leaves the picture up.
- * `msSincePick` is null when no type was asked for.
- */
-export function tapGoesBack(tap: { x: number; asking: boolean; msSincePick: number | null }): boolean {
-  if (tap.asking) return tap.x <= FINISHED.x + FINISHED.size;
-  return tap.msSincePick === null || tap.msSincePick >= DOUBLE_TAP_MS;
 }
 
 /** What is read out when the type buttons appear; it names the types in the order of their buttons. */

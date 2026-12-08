@@ -4,9 +4,10 @@
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { GoBackTaps } from '../logic/afterDone';
 import { TYPE_ICON } from '../logic/battleText';
 import { CREATURE_TYPES, type CreatureType } from '../logic/creatures';
-import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, tapGoesBack, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
 import { FILL_TOLERANCE, floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
@@ -70,6 +71,8 @@ export class DrawScene extends MenuScene {
   /** The texture changed since the last frame (uploaded once per frame, not per finger move). */
   private dirty = false;
   private undoButton!: BigButton;
+  /** True while the after-Done view is up, so a second Done! can't stack another on top. */
+  private finishedOpen = false;
   /** Redraws the ring on the type buttons while they are showing (after Done); null otherwise. */
   private refreshTypeStep: (() => void) | null = null;
   /** What the Undo button last showed, so it's only redrawn on a change (a redraw cancels a press). */
@@ -86,6 +89,7 @@ export class DrawScene extends MenuScene {
     this.stroke = null;
     this.dirty = false;
     this.refreshTypeStep = null;
+    this.finishedOpen = false;
     this.frame('🎨 Draw a Creature');
     this.setUpCanvas();
     this.drawTools();
@@ -221,34 +225,41 @@ export class DrawScene extends MenuScene {
    * After Done!: first the type buttons beside the picture ("What type is it?"),
    * then the picture to screenshot: just the drawing and its type, as big as fits.
    * A short spoken hint says how to take the screenshot, then fades away.
-   * Tap the picture or the space around it, at either step, to go back to drawing.
+   * A tap on the picture goes back to drawing at either step; once the type is picked,
+   * so does a tap anywhere. Double taps and near misses don't (logic/afterDone).
    */
   private showFinished(): void {
+    if (this.finishedOpen) return;
+    this.finishedOpen = true;
     this.finishStroke();
     const view = this.add.container(0, 0).setDepth(1000);
     const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.panel).setOrigin(0).setInteractive();
     const picture = this.add.image(FINISHED.x, FINISHED.y, TEXTURE).setOrigin(0).setDisplaySize(FINISHED.size, FINISHED.size);
     view.add([bg, picture]);
     let fade: Phaser.Tweens.Tween | null = null;
-    let asking = false;
-    /** When a type was picked (scene time), to tell a double tap on its button from "go back". */
-    let pickedAt: number | null = null;
 
-    // Only a tap that starts here closes it (not the lift of the finger that tapped Done!),
-    // and only where and when logic/drawLayout says a tap means "go back to drawing".
-    let pressed = false;
-    bg.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      pressed = tapGoesBack({ x: p.x, asking, msSincePick: pickedAt === null ? null : this.time.now - pickedAt });
-    });
-    bg.on('pointerup', () => {
-      if (!pressed) return;
+    // Which taps on the background mean "go back to drawing" is worked out (and tested) in logic/afterDone.
+    const taps = new GoBackTaps();
+    const release = (p: Phaser.Input.Pointer) => taps.release(p.id);
+    bg.on('pointerdown', (p: Phaser.Input.Pointer) => taps.press(p.id, p.x, this.time.now));
+    bg.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (!taps.lift(p.id)) return;
       speaker.stop();
       fade?.remove();
       this.refreshTypeStep = null;
       view.destroy();
     });
+    // A finger that lifts anywhere else (the scene hears every lift, after the background does) no longer counts.
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
+    view.once(Phaser.GameObjects.Events.DESTROY, () => {
+      this.finishedOpen = false;
+      this.input.off('pointerup', release);
+      this.input.off('pointerupoutside', release);
+    });
 
     const showPicture = () => {
+      taps.show(false, this.time.now);
       if (drawingType) {
         const right = FINISHED.x + FINISHED.size;
         view.add(this.add.text((right + GAME_WIDTH) / 2, GAME_HEIGHT / 2, TYPE_ICON[drawingType], { fontFamily: FONT, fontSize: '150px' }).setOrigin(0.5));
@@ -282,7 +293,7 @@ export class DrawScene extends MenuScene {
     const typeRing = this.add.graphics();
     const buttons = this.add.container(0, 0, [typeRing]);
     view.add(buttons);
-    asking = true;
+    taps.show(true, this.time.now);
     const showPick = () => {
       const i = drawingType ? TYPES.indexOf(drawingType) : -1;
       if (i >= 0) ring(typeRing, spots.types[i]);
@@ -292,8 +303,6 @@ export class DrawScene extends MenuScene {
       drawingType = type;
       this.keep();
       this.refreshTypeStep = null;
-      asking = false;
-      pickedAt = this.time.now;
       buttons.destroy();
       showPicture();
     };

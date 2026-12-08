@@ -144,3 +144,15 @@ tan, light blue or light green), and fast scribbles come out angular.
   6. "No type" spanning both columns was unasserted → test added.
   7. Zero-types layout barely checked → bounds and centring tests now include 0; doc says the screen skips the question.
   8. `clearAll` no longer refreshed the type ring → `refreshTypeStep?.()` added.
+- preview check of the fixes: a double tap on 💧 left the picture and hint up; a tap in the gap between type buttons left the question up; a tap on the picture went back. Test drawing removed, saved game untouched.
+- seen in the preview, not fixed: a tap that lands before the Done overlay's first frame is drawn goes to the tool button underneath (Phaser ranks objects by the last rendered frame, `node_modules/phaser/src/input/InputPlugin.js:2883-2899`). It only showed because the preview ran at ~6 fps and the automated tap came within one frame of Done!. The old Done overlay had the same property; at 60 fps the window is about 16 ms.
+- re-review of the fix commit `efe4350`: verdict **findings**, seven.
+  1. Double tap on Done!'s icon still closed the question → fixed: the 600 ms guard now starts whenever a step appears (question or picture), not only on a pick.
+  2. Scene wiring untested → the whole tap decision moved into `logic/afterDone.ts` (`GoBackTaps`, 12 tests); the scene only forwards presses and lifts. The rest of the scene wiring stays preview-checked only, as logged for the first review.
+  3. `pressed` latch shared by both fingers and never cleared → fixed: `GoBackTaps` tracks the finger's id, forgets it on a pick, and forgets a press that lifts elsewhere (scene-level `pointerup`).
+  4. FINISHED test had no lower bound on size → added (at least 90% of the screen height).
+  5. `needsOutline` used a copied literal and did not measure against the backdrop → `MENU_FILL` now lives in `src/config.ts` (used by `menuBase.ts` and the test; both outside the tasks' named files), and `needsOutline` is a distance from it.
+  6. Near miss beside the left column still closed the question → the go-back zone stops `NEAR_MISS` (56 px) short of the picture's right edge, 72 px from the buttons.
+  7. Two stale comments → rewritten.
+  Also added while here: a second Done! can't stack a second overlay (`finishedOpen`); seen as a risk in the low-fps preview.
+- preview check of round 2: double tap on Done!'s icon left one overlay with the question up; tap on the picture went back; double tap on 💧 kept the picture up with type `water`; a later tap beside it went back; a near miss 20 px left of 🔥 left the question up. No console errors.
