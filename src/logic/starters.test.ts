@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { GAME_WIDTH } from '../config';
 import { STARTER_CONFIRM, STARTER_RING, STARTER_TOP_ROW, pickStarters, starterLayout, titleRow } from './starters';
 import { CREATURE_TYPES, validateCreatureData } from './creatures';
+import shipped from '../../public/data/creatures.json';
 
 // There is one starter per type at most, so the screens are checked for every count up to the number
 // of types. A new type makes these tests try one more card, on purpose.
 const COUNTS = CREATURE_TYPES.map((_, i) => i + 1);
-import shipped from '../../public/data/creatures.json';
+/** The smallest tap size Apple asks for on an iPad, in points. */
+const SMALLEST_TAP = 44;
 
 describe('pickStarters', () => {
   it('offers the first fire, water and leaf creature, in that order', () => {
@@ -125,11 +127,11 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     expect(l.nameOffset + l.fontSize / 2).toBeLessThanOrEqual(l.cardHeight);
   });
 
-  // The picture is what a kid taps. 140 of the screen's 1024 is about three times the 44 points Apple
-  // asks for as the smallest tap size on an iPad; a layout change that goes under it should be noticed.
+  // The picture is what a kid taps. Three times the smallest tap size leaves room for a small finger,
+  // and for the game being drawn a little smaller than one pixel per point (Safari with its toolbars).
   it('gives the starters the game ships a picture big enough for a small finger', () => {
     const count = pickStarters(validateCreatureData(shipped)).length;
-    expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(140);
+    expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(3 * SMALLEST_TAP);
   });
 });
 
@@ -140,13 +142,13 @@ describe('titleRow (the buddies bobbing on the title screen)', () => {
     expect(titleRow(1)).toEqual({ xs: [512], size: 190 });
   });
 
-  it('makes five or six pictures smaller and closer, still big enough to tell apart', () => {
-    for (const count of [5, 6]) {
-      const { size } = titleRow(count);
-      expect(size).toBeLessThan(190);
-      expect(size).toBeGreaterThanOrEqual(130);
-    }
+  it('makes five or six pictures smaller and closer', () => {
+    expect(titleRow(5).size).toBeLessThan(190);
     expect(titleRow(6).size).toBeLessThan(titleRow(5).size);
+  });
+
+  it.each(COUNTS)('keeps %i pictures big enough to tell the buddies apart', (count) => {
+    expect(titleRow(count).size).toBeGreaterThanOrEqual(130);
   });
 
   it.each(COUNTS)('keeps %i pictures on the screen, in one centred row, without touching', (count) => {

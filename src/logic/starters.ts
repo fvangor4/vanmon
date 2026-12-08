@@ -2,7 +2,7 @@
 // Prize-only creatures ("wild": false) and rare ones ("rare": true, the shinies) are
 // never offered, so a type that has only such creatures has no buddy yet.
 
-import { GAME_WIDTH } from '../config';
+import { BUTTON_SHADOW, GAME_WIDTH } from '../config';
 import { CREATURE_TYPES, type CreatureData, type SpeciesDef } from './creatures';
 
 export function pickStarters(data: CreatureData): SpeciesDef[] {
@@ -11,9 +11,9 @@ export function pickStarters(data: CreatureData): SpeciesDef[] {
 
 /**
  * The title row across the top of the "Pick your buddy!" screen (title, back and speaker buttons).
- * `shadow` is how far a button's shadow reaches below it (BigButton draws it, in src/ui/Button.ts).
+ * `shadow` is how far the buttons' shadow reaches below them.
  */
-export const STARTER_TOP_ROW = { y: 80, height: 90, shadow: 6 };
+export const STARTER_TOP_ROW = { y: 80, height: 90, shadow: BUTTON_SHADOW };
 /** The Yes! and No buttons that appear under the cards once a buddy is tapped. */
 export const STARTER_CONFIRM = { y: 640, height: 100 };
 /** The gold ring around the chosen card: how far outside the card it sits, and how thick its line is. */

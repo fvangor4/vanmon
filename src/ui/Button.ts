@@ -2,6 +2,7 @@
 // Every button has an icon and a color so nothing *requires* reading.
 
 import Phaser from 'phaser';
+import { BUTTON_SHADOW } from '../config';
 import { TYPE_COLOR } from '../logic/battleText';
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -124,7 +125,7 @@ export class BigButton extends Phaser.GameObjects.Container {
   private draw(down: boolean): void {
     const { bw: w, bh: h } = this;
     this.bg.clear();
-    this.bg.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + (down ? 2 : 6), w, h, 24);
+    this.bg.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + (down ? 2 : BUTTON_SHADOW), w, h, 24);
     this.bg.fillStyle(this.fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 24);
     this.bg.lineStyle(4, 0xffffff, 0.6).strokeRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 22);
   }
