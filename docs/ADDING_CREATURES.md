@@ -52,9 +52,9 @@ a starter. Creatures with `"wild": false` or `"rare": true` are never starters.)
 > The **first** wind creature, and the first rock creature that is not rare, are
 > different: each would become a new starter on the New Game screen, and that
 > needs code (the starter checks stop `npm run build` until the starter list and
-> the starter screen are updated). Ask Claude for that one. Rock has one creature
-> so far, Shiny Rock Man, and it is rare, so rock still has no starter. A rare
-> creature never needs this, whatever its type.
+> the starter screen are updated). Ask Claude for that one. Rock still has no
+> starter, because the rock creatures so far are rare. A rare creature never needs
+> this, whatever its type.
 
 ```json
 {

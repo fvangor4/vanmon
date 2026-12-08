@@ -38,13 +38,14 @@ default marked (Recommended):
 
 **Once you know the type and whether it is rare, check the type has a starter
 already.** The starters are the first creature of each type that is neither
-prize-only (`"wild": false`) nor rare. Rock and wind have none today: wind has no
-creature, and rock's only one, Shiny Rock Man, is rare. The first creature of such a
-type that is not rare needs code, so this skill doesn't cover it: it would join the
-New Game screen. The build stops it on purpose: one test pins who the starters are,
-and another says the starter cards get too small with a fifth. Tell the user, and use
-dev-workflow for it (a second, third... creature of that type is back to this skill).
-A rare creature is never a starter, so this skill covers it whatever its type.
+prize-only (`"wild": false`) nor rare. Rock and wind have none today (a type with
+no starter has no creature at all, or only rare and prize-only ones). The first
+creature of such a type that is not rare needs code, so this skill doesn't cover it:
+it would join the New Game screen. The build stops it on purpose: one test pins who
+the starters are, and another says the starter cards get too small with a fifth. Tell
+the user, and use dev-workflow for it (once the type has its starter, more creatures
+of that type are back to this skill). A rare creature is never a starter, so this
+skill covers it whatever its type.
 
 Then decide these yourself, without asking:
 - **id:** lowercase-with-dashes from the name. Never reuse, rename or remove an
