@@ -1,6 +1,6 @@
 // The buddies offered at the start: the first creature of each type that has one.
 // Prize-only creatures ("wild": false) and rare ones ("rare": true, the shinies) are
-// never offered, so a type whose only creatures are rare has no buddy yet.
+// never offered, so a type that has only such creatures has no buddy yet.
 
 import { GAME_WIDTH } from '../config';
 import { CREATURE_TYPES, type CreatureData, type SpeciesDef } from './creatures';

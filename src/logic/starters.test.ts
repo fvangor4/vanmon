@@ -21,8 +21,8 @@ describe('pickStarters', () => {
 
   // Starters are the first of each type in creatures.json that is not prize-only or rare, so new
   // creatures must go at the end. Rock and wind have no starter yet. The first rock or wind creature
-  // that is not rare would join the starters: that needs this test and the starter screen changed,
-  // on purpose.
+  // that is neither prize-only nor rare would join the starters: that needs this test and the starter
+  // screen changed, on purpose.
   it('keeps the shipped starters as Emberpup, Puddlefin, Sproutle and Zappit', () => {
     expect(pickStarters(validateCreatureData(shipped)).map((s) => s.id)).toEqual(['emberpup', 'puddlefin', 'sproutle', 'zappit']);
   });
@@ -87,7 +87,7 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
     expect(l.imageSize).toBeGreaterThan(0);
   });
 
-  // A fifth starter (the first rock or wind creature that is not rare) would make the cards too small: time for a second row.
+  // A fifth starter (the first rock or wind creature that is neither prize-only nor rare) would make the cards too small: time for a second row.
   it('gives the starters the game ships a picture big enough for a small finger', () => {
     const count = pickStarters(validateCreatureData(shipped)).length;
     expect(starterLayout(count).imageSize).toBeGreaterThanOrEqual(170);

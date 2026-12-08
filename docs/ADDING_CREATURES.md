@@ -50,10 +50,11 @@ creature of each type in the list, so a new creature put higher up would replace
 a starter. Creatures with `"wild": false` or `"rare": true` are never starters.)
 
 > Rock and wind have no starter yet. The **first** rock or wind creature that is
-> not rare is different: it would become a new starter on the New Game screen,
-> and that needs code (the starter checks stop `npm run build` until the starter
-> list and the starter screen are updated). Ask Claude for that one. A rare
-> creature never needs this, whatever its type.
+> neither rare nor prize-only (`"wild": false`) is different: it would become a
+> new starter on the New Game screen, and that needs code (the starter checks
+> stop `npm run build` until the starter list and the starter screen are
+> updated). Ask Claude for that one. A rare creature never needs this, whatever
+> its type.
 
 ```json
 {
