@@ -97,13 +97,13 @@ were made by the user on 2026-12-08.
       0.5 against 1 (`encounters.ts:12`, `:35`).
 
 ## Tasks
-- [~] 1. `pickStarters` never offers a rare creature: the first of its type that
+- [x] 1. `pickStarters` never offers a rare creature: the first of its type that
       is rare is skipped for the next one that is not, and a type with only rare
       creatures is left out. Tests first. Update the rule's wording in the
       comments of the files below.
       files: src/logic/starters.ts, src/logic/starters.test.ts, src/logic/creatures.ts (comment at :8 only)
       commits: [8386d46]
-- [~] 2. Add Shiny Rock Man: the picture `public/creatures/shiny-rock-man.svg`
+- [x] 2. Add Shiny Rock Man: the picture `public/creatures/shiny-rock-man.svg`
       (house style and shiny twinkles from `.claude/skills/add-creature/SKILL.md`
       step 2, checked at 340 px against the kid's drawing) and its entry at the
       end of `species` (values in Intent). Correct the test comments that say
@@ -113,12 +113,12 @@ were made by the user on 2026-12-08.
       starters test fails.
       files: public/creatures/shiny-rock-man.svg, public/data/creatures.json, src/logic/starters.test.ts (comments at :22-23, :39, :74 only)
       commits: [2879e7a]
-- [~] 3. Docs say the rule as it now is: a starter is the first creature of a
+- [x] 3. Docs say the rule as it now is: a starter is the first creature of a
       type that is neither prize-only nor rare; rock has a creature but no
       starter, so the first rock creature that is not rare (and the first wind
       creature) still needs code.
       files: docs/ADDING_CREATURES.md, .claude/skills/add-creature/SKILL.md
-      commits: [d8aa80e]
+      commits: [d8aa80e, 21d01d8, bc33c72, 2af01c9]
 
 Ship: after the user's go-ahead in task 2 and the end review, push to `main`,
 watch the deploy run, and check the live `creatures.json` for `"shiny-rock-man"`.
@@ -134,3 +134,5 @@ watch the deploy run, and check the live `creatures.json` for `"shiny-rock-man"`
 - end review (code): 2 findings, both low and both wording. (1) The skill's "a second, third... creature of that type is back to this skill" was wrong for rock, whose first creature is rare. (2) Notes naming Shiny Rock Man as rock's only creature would go stale when a second rare rock creature is added with no code change. Both fixed in 21d01d8: the skill counts from the type's first starter, and the notes name no creature and give no count. No findings on the logic, the tests, the picture or the entry.
 - re-review of 21d01d8: 2 findings, both low and both wording. (1) The opening sentence of the skill and of the guide still said "the first creature of a type that has no starter yet", which rock's rare first creature has already used up. (2) The lines about wind ("the first wind creature", "wind has none") would go stale the same way if a rare wind creature is added. Both fixed in the next commit: the exception is "a creature that would be its type's first starter", and the notes say "the first rock or wind creature that is not rare".
 - re-review of bc33c72: 2 findings, both low and both wording. "The first rock or wind creature that is not rare" left out prize-only creatures, which `pickStarters` also skips, in the guide, two test comments and one sentence of the skill. Fixed in the next commit: all four say "neither prize-only nor rare", and the comment in starters.ts covers both kinds.
+- re-review of 2af01c9: pass, no findings. All three tasks marked done. The three fix commits are listed on task 3; they also touch comments in the files of tasks 1 and 2.
+- ship gate so far: `npm run build` passes on the final commit; `git diff e1a1c9c..HEAD` touches only the tasks' files and this work file. Still to do, after the user's go-ahead on the picture: archive this file, push to `main`, watch the deploy, check the live creatures.json.
