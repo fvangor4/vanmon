@@ -8,12 +8,14 @@ exception: the first creature of a type that has none yet (see the note under
 ## The easy way: ask Claude
 
 1. Your child draws a creature, either:
-   - **in the game:** tap 🎨, draw, optionally pick a type, and tap **✅ Done!**.
+   - **in the game:** tap 🎨, draw, and tap **✅ Done!**. The game asks "What type
+     is it?": tap a type, or **🚫 No type**.
      Wait a few seconds for the yellow hint to fade, then take an iPad screenshot
      (top button + volume up; on an iPad with a Home button, top button + Home).
-     The screenshot is in Photos, ready to send to you. The type shows as 🔥, 💧,
+     The screenshot is in Photos, ready to send to you. The type shows as one big 🔥, 💧,
      🍃, ⚡, 🪨 or 💨 beside the drawing if one was picked; ask for anything else
-     (name, where it lives, and the type if none shows); or
+     (name, where it lives, and the type if none shows). A screenshot with six type
+     buttons beside the drawing was taken before the type was picked; or
    - **on paper** (bold markers on white paper work best). Take a photo of it,
      straight on, in good light.
 2. Give Claude the screenshot or photo and a few details:

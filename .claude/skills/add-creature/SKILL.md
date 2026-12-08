@@ -23,8 +23,10 @@ dev-workflow instead.
 
 ## 1. Gather the facts
 
-From the screenshot, the type shows as 🔥/💧/🍃/⚡/🪨/💨 (fire, water, leaf, electric,
-rock, wind) beside the drawing (if the kid picked one). Ask about anything still missing in **one** AskUserQuestion batch, with the
+From the screenshot, the type shows as one big 🔥/💧/🍃/⚡/🪨/💨 (fire, water, leaf, electric,
+rock, wind) beside the drawing (if the kid picked one after tapping Done!). Six type
+buttons beside the drawing mean the screenshot was taken before the pick: a ringed
+button is only the previous pick, so ask. Ask about anything still missing in **one** AskUserQuestion batch, with the
 default marked (Recommended):
 
 | Fact | Default |

@@ -118,7 +118,8 @@ tan, light blue or light green), and fast scribbles come out angular.
 - [~] 4. Smooth strokes: a tested curve-smoothing module, used by crayon and
       eraser
       files: src/logic/stroke.ts, src/logic/stroke.test.ts, src/scenes/DrawScene.ts
-- [ ] 5. Docs say the type is picked after Done!
+      commits: [50c08d3]
+- [~] 5. Docs say the type is picked after Done!
       files: README.md, docs/ADDING_CREATURES.md, .claude/skills/add-creature/SKILL.md
       rigor: (docs only; no test to write first)
 
@@ -131,3 +132,4 @@ tan, light blue or light green), and fast scribbles come out angular.
 - task 2: implemented. Panel has no type buttons; Done is three columns with 🔊 beside it; Done! asks the type first. `drawLayout(colorCount)` and `drawHelp(hasTypes)` changed shape. Layout tests 30 passed, typecheck clean. Not yet seen in the preview.
 - task 3: implemented. 16 crayons, four colour rows, white outlined via `needsOutline`. **Gold changed from the plan:** `e0a800` sat only 39 apart from orange `fb8c00` (the floor is 60, the same as the type colours), so gold is `b8860b` (68 from orange, 115 from yellow). Layout tests 38 passed.
 - task 4: implemented. `SmoothStroke` (midpoint curves) drives crayon and eraser; a stroke cut off by Done! or closing is now drawn up to the finger before it is kept. Stroke tests 7 passed, typecheck clean.
+- task 5: implemented. README, ADDING_CREATURES and the add-creature skill say the type is picked after Done!, and what a too-early screenshot looks like.

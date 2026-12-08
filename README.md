@@ -35,8 +35,9 @@ title screen until the bar fills up. The old game is kept in a backup.
   healed right there so you can try again.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
 - **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met.
-- **🎨 Draw** a new creature with your finger. You can tap 🔥, 💧, 🍃, ⚡, 🪨 or 💨 to pick its type.
-  Tap **✅ Done!**, wait for the yellow hint to disappear, then take a screenshot
+- **🎨 Draw** a new creature with your finger, with sixteen crayons to pick from.
+  Tap **✅ Done!**, then tap 🔥, 💧, 🍃, ⚡, 🪨 or 💨 to pick its type (or **🚫 No type**).
+  Wait for the yellow hint to disappear, then take a screenshot
   (top button + volume up; on an iPad with a Home button, top button + Home) to send
   to a grown-up. Tap the picture to go back to drawing. Your latest drawing stays
   until you hold **🗑️ Clear**.
