@@ -10,6 +10,7 @@ import { CRAYONS, drawHelp, drawLayout, FINISHED, needsOutline, typeQuestion, ty
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
 import { floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
+import { SmoothStroke, type Curve } from '../logic/stroke';
 import { UndoHistory } from '../logic/undo';
 import { BigButton, COLORS, FONT, type ButtonOptions } from '../ui/Button';
 import { HoldButton } from '../ui/HoldButton';
@@ -66,8 +67,8 @@ export class DrawScene extends MenuScene {
   private color = CRAYONS[0];
   private size: number = BRUSH.thick;
   private tool: Tool = 'crayon';
-  /** The finger currently drawing, and where it last was (in drawing pixels). */
-  private stroke: { pointerId: number; x: number; y: number } | null = null;
+  /** The finger currently drawing, and its path so far (in drawing pixels). */
+  private stroke: { pointerId: number; path: SmoothStroke } | null = null;
   /** The texture changed since the last frame (uploaded once per frame, not per finger move). */
   private dirty = false;
   private undoButton!: BigButton;
@@ -115,11 +116,8 @@ export class DrawScene extends MenuScene {
     this.input.on('pointerupoutside', (p: Phaser.Input.Pointer) => this.endStroke(p));
     // Closing mid-stroke (another finger on ❌) still keeps what was drawn.
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.finishStroke();
       if (this.dirty) this.texture.refresh();
-      if (this.stroke) {
-        this.stroke = null;
-        this.keep();
-      }
     });
   }
 
@@ -228,10 +226,7 @@ export class DrawScene extends MenuScene {
    * Tap the picture or the space around it, at either step, to go back to drawing.
    */
   private showFinished(): void {
-    if (this.stroke) {
-      this.stroke = null;
-      this.keep();
-    }
+    this.finishStroke();
     const view = this.add.container(0, 0).setDepth(1000);
     const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.panel).setOrigin(0).setInteractive();
     const picture = this.add.image(FINISHED.x, FINISHED.y, TEXTURE).setOrigin(0).setDisplaySize(FINISHED.size, FINISHED.size);
@@ -369,7 +364,8 @@ export class DrawScene extends MenuScene {
       return;
     }
     this.snapshot();
-    this.stroke = { pointerId: p.id, x, y };
+    this.stroke = { pointerId: p.id, path: new SmoothStroke({ x, y }) };
+    // A dot, so a tap leaves a mark.
     this.ctx.fillStyle = this.paintColor();
     this.ctx.beginPath();
     this.ctx.arc(x, y, this.size / 2, 0, Math.PI * 2);
@@ -379,25 +375,37 @@ export class DrawScene extends MenuScene {
 
   private continueStroke(p: Phaser.Input.Pointer): void {
     if (!this.stroke || p.id !== this.stroke.pointerId || !p.isDown) return;
-    const { x, y } = this.toCanvas(p);
+    this.paint(this.stroke.path.add(this.toCanvas(p)));
+  }
+
+  private endStroke(p: Phaser.Input.Pointer): void {
+    if (!this.stroke || p.id !== this.stroke.pointerId) return;
+    // The lift can be a little past the last move.
+    this.paint(this.stroke.path.add(this.toCanvas(p)));
+    this.finishStroke();
+  }
+
+  /** Ends the stroke in progress, if there is one: draws the line up to the finger and keeps the drawing. */
+  private finishStroke(): void {
+    if (!this.stroke) return;
+    this.paint(this.stroke.path.finish());
+    this.stroke = null;
+    this.keep();
+  }
+
+  /** Paints one piece of a stroke (worked out in logic/stroke) with the crayon or eraser. */
+  private paint(piece: Curve | null): void {
+    if (!piece) return;
     const ctx = this.ctx;
     ctx.strokeStyle = this.paintColor();
     ctx.lineWidth = this.size;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(this.stroke.x, this.stroke.y);
-    ctx.lineTo(x, y);
+    ctx.moveTo(piece.from.x, piece.from.y);
+    ctx.quadraticCurveTo(piece.control.x, piece.control.y, piece.to.x, piece.to.y);
     ctx.stroke();
-    this.stroke.x = x;
-    this.stroke.y = y;
     this.dirty = true;
-  }
-
-  private endStroke(p: Phaser.Input.Pointer): void {
-    if (!this.stroke || p.id !== this.stroke.pointerId) return;
-    this.stroke = null;
-    this.keep();
   }
 
   /** Saves the drawing on this iPad. A failure only costs the drawing after a restart. */
