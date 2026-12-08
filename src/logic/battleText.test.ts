@@ -70,8 +70,16 @@ describe('other battle messages', () => {
   });
 
   it('keeps the type colors apart from each other and from the "Super!" yellow', () => {
+    // Distance between two colors as points in red-green-blue space (0 to 441). Today's closest
+    // pair, fire and electric, is 77 apart; two colors under 60 apart are hard to tell at a glance.
+    const rgb = (color: number) => [16, 8, 0].map((shift) => (color >> shift) & 0xff);
+    const distance = (a: number, b: number) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]));
     const colors = Object.entries(TYPE_COLOR);
-    expect(new Set(colors.map(([, c]) => c)).size).toBe(colors.length);
+    for (const [a, colorA] of colors) {
+      for (const [b, colorB] of colors) {
+        if (a < b) expect(distance(colorA, colorB), `${a} and ${b}`).toBeGreaterThanOrEqual(60);
+      }
+    }
     expect(contrast(TYPE_COLOR.electric, SUNNY)).toBeGreaterThanOrEqual(1.8);
     // Rock beats electric and fire, so it must not look like either: clearly darker than both.
     expect(contrast(TYPE_COLOR.electric, TYPE_COLOR.rock)).toBeGreaterThanOrEqual(1.5);

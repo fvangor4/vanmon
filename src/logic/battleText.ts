@@ -16,7 +16,8 @@ export const TYPE_ICON: Record<MoveType, string> = {
 
 /**
  * Each type's color: its buttons, card borders and the type label on the cream
- * battle cards. A test keeps every one readable on cream and apart from the rest.
+ * battle cards. Tests keep every color apart from the rest, and every creature
+ * type's color readable on cream (normal is a move type only, never a label there).
  */
 export const TYPE_COLOR: Record<MoveType, number> = {
   normal: 0x9e9e9e,
