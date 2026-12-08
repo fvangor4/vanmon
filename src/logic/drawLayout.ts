@@ -2,6 +2,8 @@
 // Worked out here (not in the scene) so a test can check that nothing overlaps
 // and nothing falls off the panel, however many creature types there are.
 
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+
 /** A control's place on screen: x and y are its centre. */
 export interface Box {
   x: number;
@@ -89,9 +91,60 @@ export function drawLayout(typeCount: number, colorCount: number): DrawLayout {
   };
 }
 
+/** "fire, water or leaf": the words as a kid would hear them listed. */
+function spokenList(words: readonly string[]): string {
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words.join('');
+}
+
 /** What the speaker button reads out; it names the types in the order of their buttons (and skips that part when there are none). */
 export function drawHelp(typeWords: readonly string[]): string {
-  const list = typeWords.length > 1 ? `${typeWords.slice(0, -1).join(', ')} or ${typeWords[typeWords.length - 1]}` : typeWords.join('');
-  const pickType = typeWords.length > 0 ? ` Tap ${list} to pick its type.` : '';
+  const pickType = typeWords.length > 0 ? ` Tap ${spokenList(typeWords)} to pick its type.` : '';
   return `Draw a new creature! Pick a color and draw with your finger.${pickType} Then tap Done.`;
+}
+
+/** The finished picture, shown after Done: x and y are its top-left corner, and it is as tall as fits. */
+export const FINISHED = { x: 40, y: 24, size: GAME_HEIGHT - 48 } as const;
+
+export interface TypeStepLayout {
+  /** One per creature type, two to a row. */
+  types: Box[];
+  /** "No type", below the types and as wide as both columns. */
+  none: Box;
+}
+
+/** Side of a type button beside the finished picture, the space between buttons, and how tall "no type" is. */
+const TYPE_BUTTON = 104;
+const TYPE_GAP = 24;
+const NONE_HEIGHT = 88;
+const TYPE_STEP_COLUMNS = 2;
+
+/**
+ * Where the type buttons sit after Done: in the space to the right of the finished
+ * picture, centred up and down. Throws when asked for more types than fit, like drawLayout.
+ */
+export function typeStepLayout(typeCount: number): TypeStepLayout {
+  if (!Number.isInteger(typeCount) || typeCount < 0 || typeCount > MAX_TYPES) {
+    throw new RangeError(`the type step has room for 0 to ${MAX_TYPES} types, got ${typeCount}`);
+  }
+  const rows = Math.ceil(typeCount / TYPE_STEP_COLUMNS);
+  const pitch = TYPE_BUTTON + TYPE_GAP;
+  const groupWidth = TYPE_STEP_COLUMNS * TYPE_BUTTON + (TYPE_STEP_COLUMNS - 1) * TYPE_GAP;
+  const groupHeight = rows * pitch + NONE_HEIGHT;
+  const centerX = (FINISHED.x + FINISHED.size + GAME_WIDTH) / 2;
+  const left = centerX - groupWidth / 2;
+  const top = (GAME_HEIGHT - groupHeight) / 2;
+  return {
+    types: Array.from({ length: typeCount }, (_, i) => ({
+      x: left + TYPE_BUTTON / 2 + (i % TYPE_STEP_COLUMNS) * pitch,
+      y: top + TYPE_BUTTON / 2 + Math.floor(i / TYPE_STEP_COLUMNS) * pitch,
+      width: TYPE_BUTTON,
+      height: TYPE_BUTTON,
+    })),
+    none: { x: centerX, y: top + rows * pitch + NONE_HEIGHT / 2, width: groupWidth, height: NONE_HEIGHT },
+  };
+}
+
+/** What is read out when the type buttons appear; it names the types in the order of their buttons. */
+export function typeQuestion(typeWords: readonly string[]): string {
+  return typeWords.length > 0 ? `What type is it? Tap ${spokenList(typeWords)}.` : '';
 }

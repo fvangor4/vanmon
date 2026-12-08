@@ -1,0 +1,122 @@
+---
+status: approved
+base: 22a271c
+rigor:
+  tests: tdd
+  review: code
+  review_at: end
+  rereview: always
+  execution: inline
+  triggers_fired: []
+---
+
+# Drawing screen: 16 crayons and smooth lines
+
+The 🎨 drawing screen has only eight crayons (no brown, grey, white, gold, navy,
+tan, light blue or light green), and fast scribbles come out angular.
+
+## Intent
+- **Problem:** Kids can't pick several colours their creatures need, and the
+  layout refuses more than eight crayons. Each finger move draws one straight
+  segment, so quick curves look jagged.
+- **Behavior change:**
+  - **16 crayons**, full size (68px), four rows of four. The eight today keep
+    their exact colours. Proposed order and values:
+
+    | Row | 1 | 2 | 3 | 4 |
+    |---|---|---|---|---|
+    | 1 | black `222222` | grey `9e9e9e` | white `ffffff` | brown `795548` |
+    | 2 | red `e53935` | orange `fb8c00` | yellow `fdd835` | gold `e0a800` |
+    | 3 | green `43a047` | light green `9ccc65` | blue `1e88e5` | light blue `4fc3f7` |
+    | 4 | navy `1a3a8a` | purple `8e24aa` | pink `f06292` | tan `d7b28a` |
+
+    The white crayon's button gets a dark outline so it shows on the cream
+    panel. Paper stays white; black stays the starting colour.
+  - **Type picking moves to the Done step.** The tool panel has no type
+    buttons. Tapping ✅ Done! shows the picture with the six type buttons and a
+    "no type" button beside it, and asks "What type is it?" out loud. Tapping a
+    type (or "no type") swaps the buttons for today's finished picture: the big
+    type emoji beside the drawing (or the drawing centred, for no type) and the
+    screenshot hint. Tapping Done! again asks again, with the last pick ringed.
+    Tapping the picture during the question goes back to drawing with the type
+    unchanged. Clear still forgets the type.
+  - **🔊 help moves beside Done:** Done is three columns wide, 🔊 takes the
+    fourth. Its words no longer list the types; it says to tap Done and then
+    pick the type.
+  - **Smooth lines:** crayon and eraser strokes are drawn as curves through the
+    finger's path. A single tap still makes a dot, and the line still ends
+    exactly where the finger lifted.
+- **Out of scope:** Any-colour picker, stamps, mirror mode, redo, vector
+  strokes, Apple Pencil pressure, brush sizes, the fill bucket's behaviour, the
+  stored drawing format (`vanmon.drawing` v1 stays as it is), creature art.
+- **Done when:**
+  - `drawLayout(16)` gives 16 colour boxes of 68×68 in four rows of four; no
+    button or its ring touches another; everything is inside the panel (test).
+  - Asking the layout for 17 colours throws (test).
+  - `CRAYONS` has 16 entries, the first-generation eight unchanged in value,
+    and no two crayons closer than a set colour distance (test).
+  - The type-step layout places six type buttons and "no type" beside the
+    picture with no overlap and nothing off screen, for 0 to 6 types (test).
+  - Stroke smoothing (pure logic, tested): each curve starts where the last
+    ended, the first starts at the touch point, the last ends at the lift
+    point, a tap gives no curve, and points on a straight line stay on it.
+  - In the preview: 16 swatches and no type buttons on the panel; the white
+    swatch is outlined; drawing with brown leaves brown pixels on the canvas.
+  - In the preview: Done! → tap 💧 → big 💧 beside the picture and the stored
+    drawing's type is `water`; Done! again shows 💧 ringed; "no type" gives a
+    centred picture and stored type `null`.
+  - A drawing stored before this change (v1, with a type) still loads with its
+    picture and type.
+  - `npm test` and `npm run build` pass.
+- **If it goes wrong:** a kid can't pick a type, gets stuck on the Done step,
+  or the screenshot has no type emoji. The kids notice first (they can't
+  finish a drawing); a missing emoji is caught when the screenshot is added.
+
+## Open Questions
+- [x] How does picking a type work on the Done step? → ask each time Done! is
+      tapped, with a "no type" button (user, 2026-12-07)
+- [x] Which eight colours are added? → brown, grey, white, gold, navy, tan,
+      light blue, light green (user, 2026-12-07)
+- [x] Where does the 🔊 help button go? → beside Done, which becomes three
+      columns wide (user, 2026-12-07)
+
+## Unknowns
+- [x] Would a white button show on the panel?
+      → No. BigButton draws a shadow, the fill, and a 4px white 60% inner
+      stroke (`src/ui/Button.ts:124-130`); the panel is `0xfffbea`
+      (`src/ui/Button.ts:15`). White on cream is separated only by the shadow,
+      so the scene must draw its own outline. ButtonOptions has no border
+      option (`src/ui/Button.ts:27-36`).
+- [x] Who else uses `drawLayout`, `CRAYONS`, `drawHelp`, `SWATCH`?
+      → Nobody outside DrawScene.ts, drawLayout.ts and drawLayout.test.ts.
+- [x] Which prose describes picking a type or the Done picture?
+      → `README.md:38-41`, `docs/ADDING_CREATURES.md:11-16`,
+      `.claude/skills/add-creature/SKILL.md:26-27,33`.
+- [x] Any pointer smoothing or raw PointerEvent use already?
+      → No. The only input setting is `activePointers: 2` (`src/main.ts:31`);
+      nothing in `src/` reads coalesced events or pressure. Scale mode is FIT
+      (`src/main.ts:27-30`).
+
+## Tasks
+- [~] 1. Type-step layout and its spoken question: where the six type buttons
+      and "no type" sit beside the finished picture, for 0 to 6 types
+      files: src/logic/drawLayout.ts, src/logic/drawLayout.test.ts
+- [ ] 2. Type picking moves from the tool panel to the Done step; 🔊 sits
+      beside a three-column Done; help words updated
+      files: src/scenes/DrawScene.ts, src/logic/drawLayout.ts, src/logic/drawLayout.test.ts
+- [ ] 3. Sixteen crayons in four rows; white swatch outlined; crayons checked
+      for being told apart
+      files: src/logic/drawLayout.ts, src/logic/drawLayout.test.ts, src/scenes/DrawScene.ts
+- [ ] 4. Smooth strokes: a tested curve-smoothing module, used by crayon and
+      eraser
+      files: src/logic/stroke.ts, src/logic/stroke.test.ts, src/scenes/DrawScene.ts
+- [ ] 5. Docs say the type is picked after Done!
+      files: README.md, docs/ADDING_CREATURES.md, .claude/skills/add-creature/SKILL.md
+      rigor: (docs only; no test to write first)
+
+## Log
+- 2026-12-07: user chose "16 colors + smooth" from four options (bigger fixed
+  palette, better brush, any-colour picker, vector strokes).
+- 2026-12-07: user answered the three open questions (all the recommended
+  options). Recon answered four unknowns.
+- task 1: implemented on branch `draw-16-colors-smooth`. `typeStepLayout`, `typeQuestion`, `FINISHED` added; layout tests 39 passed. Awaiting end review.

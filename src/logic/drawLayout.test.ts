@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CREATURE_TYPES } from './creatures';
-import { CRAYONS, drawHelp, drawLayout, type Box, type DrawLayout } from './drawLayout';
+import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, typeQuestion, typeStepLayout, type Box, type DrawLayout } from './drawLayout';
 
 const edges = (b: Box) => ({ left: b.x - b.width / 2, right: b.x + b.width / 2, top: b.y - b.height / 2, bottom: b.y + b.height / 2 });
 
@@ -125,5 +126,76 @@ describe('drawHelp (what the speaker button reads out)', () => {
 
   it('skips the type sentence when there are no types to pick', () => {
     expect(drawHelp([])).toBe('Draw a new creature! Pick a color and draw with your finger. Then tap Done.');
+  });
+});
+
+describe('typeStepLayout (the type buttons beside the finished picture)', () => {
+  it('keeps the finished picture where it has always been: as tall as fits, at the left', () => {
+    expect(FINISHED).toEqual({ x: 40, y: 24, size: GAME_HEIGHT - 48 });
+  });
+
+  it('gives six types three rows of two big buttons, with "no type" below them', () => {
+    const l = typeStepLayout(6);
+    expect(l.types).toHaveLength(6);
+    for (const b of l.types) {
+      expect(b.width).toBeGreaterThanOrEqual(96);
+      expect(b.height).toBeGreaterThanOrEqual(96);
+    }
+    const [left, right] = [l.types[0].x, l.types[1].x];
+    expect(right).toBeGreaterThan(left);
+    expect(l.types.map((b) => b.x)).toEqual([left, right, left, right, left, right]);
+    const ys = [l.types[0].y, l.types[2].y, l.types[4].y];
+    expect(l.types.map((b) => b.y)).toEqual([ys[0], ys[0], ys[1], ys[1], ys[2], ys[2]]);
+    expect(ys[1]).toBeGreaterThan(ys[0]);
+    expect(ys[2]).toBeGreaterThan(ys[1]);
+    expect(l.none.y).toBeGreaterThan(ys[2]);
+    expect(l.none.height).toBeGreaterThanOrEqual(68);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])('with %i types, no button or its ring touches another, the picture or the edge of the screen', (count) => {
+    const l = typeStepLayout(count);
+    const boxes: [string, Box][] = [...l.types.map((b, i): [string, Box] => [`type ${i}`, b]), ['none', l.none]];
+    expect(boxes).toHaveLength(count + 1);
+    for (const [name, b] of boxes) {
+      const e = edges(b);
+      expect(e.left - RING_REACH, `${name} left`).toBeGreaterThan(FINISHED.x + FINISHED.size);
+      expect(e.right + RING_REACH, `${name} right`).toBeLessThan(GAME_WIDTH);
+      expect(e.top - RING_REACH, `${name} top`).toBeGreaterThan(0);
+      expect(e.bottom + Math.max(RING_REACH, SHADOW), `${name} bottom`).toBeLessThan(GAME_HEIGHT);
+    }
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        expect(gap(boxes[i][1], boxes[j][1]), `${boxes[i][0]} and ${boxes[j][0]}`).toBeGreaterThan(RING_REACH);
+      }
+    }
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])('centres the %i-type group up and down on the screen', (count) => {
+    const l = typeStepLayout(count);
+    const top = edges(l.types[0]).top;
+    const bottom = edges(l.none).bottom;
+    expect(top + bottom).toBe(GAME_HEIGHT);
+  });
+
+  it('has no type buttons to place when the game has no types', () => {
+    expect(typeStepLayout(0).types).toEqual([]);
+  });
+
+  it('refuses more types than it has room for, and has room for every type in the game', () => {
+    for (const bad of [7, -1, 2.5, Number.NaN]) expect(() => typeStepLayout(bad), `${bad} types`).toThrow(RangeError);
+    expect(() => typeStepLayout(CREATURE_TYPES.length)).not.toThrow();
+  });
+});
+
+describe('typeQuestion (what is read out when the type buttons appear)', () => {
+  it('asks, then names the types in the order of their buttons', () => {
+    expect(typeQuestion(['fire', 'water', 'leaf'])).toBe('What type is it? Tap fire, water or leaf.');
+    expect(typeQuestion(CREATURE_TYPES)).toBe('What type is it? Tap fire, water, leaf, electric, rock or wind.');
+    expect(typeQuestion(['fire', 'water'])).toBe('What type is it? Tap fire or water.');
+    expect(typeQuestion(['fire'])).toBe('What type is it? Tap fire.');
+  });
+
+  it('asks nothing when there are no types', () => {
+    expect(typeQuestion([])).toBe('');
   });
 });
