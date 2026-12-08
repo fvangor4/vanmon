@@ -2,7 +2,8 @@
 
 Every creature in VanMon is one entry in `public/data/creatures.json` plus one
 picture in `public/creatures/`. Adding a new one needs no code, with one
-exception: the first creature of a type that has none yet (see step 2).
+exception: the first creature of a type that has none yet (see the note under
+"Add the creature to `public/data/creatures.json`" below).
 
 ## The easy way: ask Claude
 
