@@ -63,8 +63,11 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     const [first, second] = [l.types[0].y, l.types[3].y];
     expect(l.types.map((b) => b.y)).toEqual([first, first, first, second, second, second]);
     expect(second).toBeGreaterThan(first);
-    // The speaker button stays beside the first row of types.
-    expect(l.help).toEqual(square(940, first));
+  });
+
+  it.each([1, 2, 3, 4, 5, 6])('keeps the speaker button beside the first row of types, with %i types', (count) => {
+    const l = drawLayout(count, COLORS);
+    expect(l.help).toEqual(square(940, l.types[0].y));
   });
 
   it.each([0, 1, 2, 3, 4, 5, 6])('with %i types, no button or its ring touches another button, and everything stays inside the panel', (count) => {
@@ -72,11 +75,11 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     expect(boxes).toHaveLength(COLORS + 7 + count + 2);
     for (const [name, b] of boxes) {
       const e = edges(b);
-      // A chosen button's ring must clear the drawing and the close button; a button's shadow must stay in the frame.
+      // A chosen button's ring (which reaches further than its shadow) must clear the drawing, the close button and the frame.
       expect(e.left - RING_REACH, `${name} left`).toBeGreaterThan(DRAWING_RIGHT);
       expect(e.right + RING_REACH, `${name} right`).toBeLessThan(FRAME_RIGHT);
       expect(e.top - RING_REACH, `${name} top`).toBeGreaterThan(CLOSE_BOTTOM);
-      expect(e.bottom + SHADOW, `${name} bottom`).toBeLessThan(FRAME_BOTTOM);
+      expect(e.bottom + Math.max(RING_REACH, SHADOW), `${name} bottom`).toBeLessThan(FRAME_BOTTOM);
     }
     for (let i = 0; i < boxes.length; i++) {
       for (let j = i + 1; j < boxes.length; j++) {
