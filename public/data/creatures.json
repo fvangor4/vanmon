@@ -264,6 +264,62 @@
       "moves": ["bonk", "pebble-toss"],
       "areas": ["pond"],
       "rare": true
+    },
+    {
+      "id": "cindertail",
+      "name": "Cindertail",
+      "type": "fire",
+      "image": "cindertail.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["swipe", "flame-dash"],
+      "areas": ["route"]
+    },
+    {
+      "id": "splashwing",
+      "name": "Splashwing",
+      "type": "water",
+      "image": "splashwing.svg",
+      "baseStats": { "hp": 45, "attack": 55, "defense": 50 },
+      "moves": ["swipe", "wave-dash"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "blazepuff",
+      "name": "Blazepuff",
+      "type": "fire",
+      "image": "blazepuff.svg",
+      "baseStats": { "hp": 60, "attack": 45, "defense": 45 },
+      "moves": ["bump", "spark"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "scorcho",
+      "name": "Scorcho",
+      "type": "fire",
+      "image": "scorcho.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "flame-dash"],
+      "areas": ["route"]
+    },
+    {
+      "id": "shiny-zappit",
+      "name": "Shiny Zappit",
+      "type": "electric",
+      "image": "shiny-zappit.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "zap"],
+      "areas": ["route"],
+      "rare": true
+    },
+    {
+      "id": "ghost-zappit",
+      "name": "Ghost Zappit",
+      "type": "wind",
+      "image": "ghost-zappit.svg",
+      "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
+      "moves": ["bump", "whirly-puff"],
+      "areas": ["route"],
+      "rare": true
     }
   ]
 }
