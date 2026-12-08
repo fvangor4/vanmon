@@ -143,12 +143,19 @@ describe('titleRow (the buddies bobbing on the title screen)', () => {
   });
 
   it('makes five or six pictures smaller and closer', () => {
+    const gap = (count: number) => titleRow(count).xs[1] - titleRow(count).xs[0];
     expect(titleRow(5).size).toBeLessThan(190);
     expect(titleRow(6).size).toBeLessThan(titleRow(5).size);
+    expect(gap(5)).toBeLessThan(260);
+    expect(gap(6)).toBeLessThan(gap(5));
   });
 
+  // The title pictures are not tapped, so this is about looks: at about two thirds of the usual 190 the
+  // buddies are still easy to tell apart. If one more type trips this, the row needs a new design
+  // (a second row, say), not a smaller number here.
   it.each(COUNTS)('keeps %i pictures big enough to tell the buddies apart', (count) => {
-    expect(titleRow(count).size).toBeGreaterThanOrEqual(130);
+    const SMALLEST_TITLE_PICTURE = 130;
+    expect(titleRow(count).size).toBeGreaterThanOrEqual(SMALLEST_TITLE_PICTURE);
   });
 
   it.each(COUNTS)('keeps %i pictures on the screen, in one centred row, without touching', (count) => {
