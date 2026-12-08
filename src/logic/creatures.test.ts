@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CREATURE_TYPES,
   CreatureDataError,
+  MOVE_TYPES,
   createCreature,
   statsAtLevel,
   validateCreatureData,
@@ -53,10 +55,28 @@ describe('validateCreatureData', () => {
   });
 
   // Parents add creatures to this file, so check its health, not its exact contents.
-  it('accepts the shipped creatures.json, with every type represented', () => {
+  it('accepts the shipped creatures.json, with the three first types represented', () => {
     const data = validateCreatureData(shipped);
     expect(data.species.length).toBeGreaterThanOrEqual(3);
-    expect(new Set(data.species.map((s) => s.type))).toEqual(new Set(['fire', 'water', 'leaf']));
+    // A newer type (rock, electric, wind) may have no creature yet.
+    const types = new Set(data.species.map((s) => s.type));
+    for (const type of ['fire', 'water', 'leaf'] as const) expect(types, type).toContain(type);
+  });
+
+  it('knows six creature types, and normal on top for moves', () => {
+    expect([...CREATURE_TYPES]).toEqual(['fire', 'water', 'leaf', 'rock', 'electric', 'wind']);
+    expect([...MOVE_TYPES]).toEqual(['normal', 'fire', 'water', 'leaf', 'rock', 'electric', 'wind']);
+  });
+
+  it.each(['rock', 'electric', 'wind'] as const)('accepts a %s creature with a %s move', (type) => {
+    const data = validateCreatureData(
+      mutated((d) => {
+        d.moves.push({ id: 'new-move', name: 'New Move', type, power: 45 });
+        d.species.push({ id: 'newbie', name: 'Newbie', type, image: 'newbie.svg', baseStats: { hp: 50, attack: 50, defense: 50 }, moves: ['bump', 'new-move'] });
+      }),
+    );
+    expect(data.species[1].type).toBe(type);
+    expect(data.moves[3].type).toBe(type);
   });
 
   it('rejects non-object input', () => {
@@ -128,9 +148,12 @@ describe('validateCreatureData', () => {
   });
 
   it('rejects an unknown creature type with just that one message', () => {
-    expect(problemsOf(mutated((d) => (d.species[0].type = 'rock')))).toEqual([
-      'species "emberpup": type must be one of fire, water, leaf',
+    expect(problemsOf(mutated((d) => (d.species[0].type = 'ice')))).toEqual([
+      'species "emberpup": type must be one of fire, water, leaf, rock, electric, wind',
     ]);
+    expect(problemsOf(mutated((d) => (d.moves[1].type = 'ice')))).toContain(
+      'move "spark": type must be one of normal, fire, water, leaf, rock, electric, wind',
+    );
     expect(problemsOf(mutated((d) => delete d.species[0].type)).join('\n')).not.toMatch(/undefined/);
   });
 

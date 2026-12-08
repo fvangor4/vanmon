@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { bookEntries, bookProgress, pageCount, pageOf, type BookRow } from '../logic/menus';
-import { TYPE_ICON } from '../logic/battleText';
+import { creatureKind, TYPE_ICON } from '../logic/battleText';
 import { creatureTexture, session } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
@@ -22,7 +22,6 @@ function onTap(obj: Phaser.GameObjects.GameObject, fn: () => void): void {
     pressed = false;
   });
 }
-const TYPE_WORD = { fire: 'Fire', water: 'Water', leaf: 'Leaf' } as const;
 
 export class BookScene extends MenuScene {
   private page = 0;
@@ -78,7 +77,7 @@ export class BookScene extends MenuScene {
   private showBig(row: BookRow): void {
     const caught = row.status === 'caught';
     const sp = row.species;
-    speaker.say(caught ? `${sp.name}! A ${TYPE_WORD[sp.type]} creature.` : `You saw ${sp.name}. Can you catch one?`);
+    speaker.say(caught ? `${sp.name}! ${creatureKind(sp.type)}` : `You saw ${sp.name}. Can you catch one?`);
     const layer = this.add.container(0, 0).setDepth(100);
     const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.5).setOrigin(0).setInteractive();
     const g = this.add.graphics();

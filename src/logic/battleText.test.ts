@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { battleText, boxText, levelUpText, npcIntroText, prizeText, TYPE_ICON, typeLabel } from './battleText';
+import { battleText, boxText, creatureKind, levelUpText, npcIntroText, prizeText, TYPE_ICON, typeLabel } from './battleText';
 
 const names = { player: (i: number) => ['Emberpup', 'Puddlefin'][i], active: 0, wild: 'Leafbun' };
 
@@ -48,7 +48,8 @@ describe('other battle messages', () => {
   });
 
   it('has an icon for every move type', () => {
-    expect(Object.keys(TYPE_ICON).sort()).toEqual(['fire', 'leaf', 'normal', 'water']);
+    expect(Object.keys(TYPE_ICON).sort()).toEqual(['electric', 'fire', 'leaf', 'normal', 'rock', 'water', 'wind']);
+    expect(new Set(Object.values(TYPE_ICON)).size).toBe(7);
     for (const icon of Object.values(TYPE_ICON)) expect(icon.trim()).not.toBe('');
   });
 
@@ -56,6 +57,18 @@ describe('other battle messages', () => {
     expect(typeLabel('fire')).toBe('🔥 Fire');
     expect(typeLabel('water')).toBe('💧 Water');
     expect(typeLabel('leaf')).toBe('🍃 Leaf');
+    expect(typeLabel('rock')).toBe('🪨 Rock');
+    expect(typeLabel('electric')).toBe('⚡ Electric');
+    expect(typeLabel('wind')).toBe('💨 Wind');
+  });
+
+  it('says what kind of creature it is, with "an" before Electric', () => {
+    expect(creatureKind('fire')).toBe('A Fire creature.');
+    expect(creatureKind('water')).toBe('A Water creature.');
+    expect(creatureKind('leaf')).toBe('A Leaf creature.');
+    expect(creatureKind('rock')).toBe('A Rock creature.');
+    expect(creatureKind('electric')).toBe('An Electric creature.');
+    expect(creatureKind('wind')).toBe('A Wind creature.');
   });
 });
 

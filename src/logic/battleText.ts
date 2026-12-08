@@ -2,18 +2,31 @@
 // Short, cheerful sentences a 5-year-old can follow by ear.
 
 import type { BattleEvent } from './battle';
-import type { MoveType } from './creatures';
+import type { CreatureType, MoveType } from './creatures';
 
 export const TYPE_ICON: Record<MoveType, string> = {
   normal: '⭐',
   fire: '🔥',
   water: '💧',
   leaf: '🍃',
+  rock: '🪨',
+  electric: '⚡',
+  wind: '💨',
 };
 
 /** A type's icon and name, e.g. "🔥 Fire", for the battle cards. */
 export function typeLabel(type: MoveType): string {
-  return `${TYPE_ICON[type]} ${type[0].toUpperCase()}${type.slice(1)}`;
+  return `${TYPE_ICON[type]} ${typeWord(type)}`;
+}
+
+function typeWord(type: MoveType): string {
+  return `${type[0].toUpperCase()}${type.slice(1)}`;
+}
+
+/** What the Creature Book reads aloud about a caught creature, e.g. "An Electric creature." */
+export function creatureKind(type: CreatureType): string {
+  const word = typeWord(type);
+  return `${/^[AEIOU]/.test(word) ? 'An' : 'A'} ${word} creature.`;
 }
 
 export interface BattleNames {

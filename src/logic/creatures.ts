@@ -3,7 +3,8 @@
 // drawings) can be added without touching code. This module checks that file
 // and turns species definitions into individual creatures.
 
-export const CREATURE_TYPES = ['fire', 'water', 'leaf'] as const;
+/** In the order the game shows them. Adding one also needs its row in damage.ts, and its icon, color and room on the drawing screen. */
+export const CREATURE_TYPES = ['fire', 'water', 'leaf', 'rock', 'electric', 'wind'] as const;
 export const MOVE_TYPES = ['normal', ...CREATURE_TYPES] as const;
 
 export type CreatureType = (typeof CREATURE_TYPES)[number];

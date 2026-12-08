@@ -33,6 +33,66 @@ describe('effectiveness (fire > leaf > water > fire)', () => {
   });
 });
 
+describe('effectiveness with all six types (every type beats two and loses to two)', () => {
+  const TYPES = ['fire', 'water', 'leaf', 'electric', 'wind', 'rock'] as const;
+  // One row per move type; one letter per defender, in the order of TYPES.
+  // S = super effective, w = not very effective, . = plain.
+  const CHART: Record<(typeof TYPES)[number], string> = {
+    fire: '.wS.Sw',
+    water: 'S.ww.S',
+    leaf: 'wS.Sw.',
+    electric: '.Sw.Sw',
+    wind: 'w.Sw.S',
+    rock: 'Sw.Sw.',
+  };
+  const WORD = { S: 'super', w: 'weak', '.': 'normal' } as const;
+
+  it('matches the chart for all 36 pairs', () => {
+    for (const moveType of TYPES) {
+      TYPES.forEach((defenderType, i) => {
+        const letter = CHART[moveType][i] as keyof typeof WORD;
+        expect(effectiveness(moveType, defenderType), `${moveType} vs ${defenderType}`).toBe(WORD[letter]);
+        expect(moveHint(moveType, defenderType), `hint: ${moveType} vs ${defenderType}`).toBe(letter === '.' ? null : WORD[letter]);
+      });
+    }
+  });
+
+  it('beats exactly the two types the chart names', () => {
+    const beats = (moveType: (typeof TYPES)[number]) => TYPES.filter((d) => effectiveness(moveType, d) === 'super');
+    expect(beats('fire')).toEqual(['leaf', 'wind']);
+    expect(beats('water')).toEqual(['fire', 'rock']);
+    expect(beats('leaf')).toEqual(['water', 'electric']);
+    expect(beats('electric')).toEqual(['water', 'wind']);
+    expect(beats('wind')).toEqual(['leaf', 'rock']);
+    expect(beats('rock')).toEqual(['fire', 'electric']);
+  });
+
+  it('is weak exactly where the other type is super, so every type also loses to two', () => {
+    for (const a of TYPES) {
+      for (const b of TYPES) {
+        expect(effectiveness(a, b) === 'weak', `${a} vs ${b}`).toBe(effectiveness(b, a) === 'super');
+      }
+      expect(TYPES.filter((d) => effectiveness(d, a) === 'super'), `beats ${a}`).toHaveLength(2);
+    }
+  });
+
+  it('keeps normal moves plain against every type', () => {
+    for (const defenderType of TYPES) {
+      expect(effectiveness('normal', defenderType)).toBe('normal');
+      expect(moveHint('normal', defenderType)).toBeNull();
+    }
+  });
+
+  it('doubles an electric hit on water and halves it on rock', () => {
+    const big = { attacker: { level: 20, attack: 40 }, rng: fixed(0.999) };
+    const zap = (defType: 'fire' | 'water' | 'rock') =>
+      calcDamage(input({ ...big, move: { type: 'electric', power: 50 }, defender: { defense: 10, type: defType } })).damage;
+    expect(zap('fire')).toBe(41); // ×1
+    expect(zap('water')).toBe(83); // ×2
+    expect(zap('rock')).toBe(20); // ×0.5
+  });
+});
+
 describe('moveHint (the badge on a move button)', () => {
   it('flags every move type against every creature type, and stays quiet when neutral', () => {
     const expected = {

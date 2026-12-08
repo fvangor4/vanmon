@@ -1,8 +1,9 @@
 // Type chart and damage formula.
-// Fire beats Leaf, Leaf beats Water, Water beats Fire. Normal moves are never
-// super effective or weak. No same-type bonus: for 5- and 7-year-olds the only
-// rule that matters is "pick the move that beats their color".
-// A type may beat more than one type, so each row of the chart is a list.
+// Every type beats two types and loses to two (the chart below). Fire beats
+// Leaf, Leaf beats Water, Water beats Fire, as it always has. Normal moves are
+// never super effective or weak. No same-type bonus: for 5- and 7-year-olds the
+// only rule that matters is "pick the move that beats their color", and the
+// move buttons show a badge for it.
 
 import type { CreatureType, MoveType } from './creatures';
 
@@ -12,9 +13,12 @@ export type Effectiveness = 'super' | 'normal' | 'weak';
 export type Rng = () => number;
 
 const BEATS: Record<CreatureType, readonly CreatureType[]> = {
-  fire: ['leaf'],
-  leaf: ['water'],
-  water: ['fire'],
+  fire: ['leaf', 'wind'],
+  water: ['fire', 'rock'],
+  leaf: ['water', 'electric'],
+  electric: ['water', 'wind'],
+  wind: ['leaf', 'rock'],
+  rock: ['fire', 'electric'],
 };
 
 const MULTIPLIER: Record<Effectiveness, number> = { super: 2, normal: 1, weak: 0.5 };

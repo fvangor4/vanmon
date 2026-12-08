@@ -71,6 +71,18 @@ describe('drawing storage', () => {
     }
   });
 
+  it.each(['rock', 'electric', 'wind'] as const)('keeps a %s type with the drawing', (type) => {
+    const store = memoryStore();
+    expect(saveDrawing(store, { type, png: PNG })).toBe(true);
+    expect(JSON.parse(store.items[DRAWING_KEY])).toEqual({ v: 1, type, png: PNG });
+    expect(loadDrawing(store)).toEqual({ type, png: PNG });
+  });
+
+  it('still loads a drawing kept before the new types existed', () => {
+    const store = memoryStore({ [DRAWING_KEY]: JSON.stringify({ v: 1, type: 'fire', png: PNG }) });
+    expect(loadDrawing(store)).toEqual({ type: 'fire', png: PNG });
+  });
+
   it('keeps the picture but forgets a type it does not know', () => {
     const store = memoryStore({ [DRAWING_KEY]: JSON.stringify({ v: 1, type: 'lightning', png: PNG }) });
     expect(loadDrawing(store)).toEqual({ type: null, png: PNG });
