@@ -117,7 +117,8 @@ describe('drawHelp (what the speaker button reads out)', () => {
     expect(drawHelp(['fire', 'water', 'leaf'])).toBe(
       'Draw a new creature! Pick a color and draw with your finger. Tap fire, water or leaf to pick its type. Then tap Done.',
     );
-    expect(drawHelp(['fire', 'water', 'leaf', 'rock', 'electric', 'wind'])).toContain('Tap fire, water, leaf, rock, electric or wind to pick its type.');
+    expect(drawHelp(['fire', 'water', 'leaf', 'electric', 'rock', 'wind'])).toContain('Tap fire, water, leaf, electric, rock or wind to pick its type.');
+    expect(drawHelp(CREATURE_TYPES)).toContain('Tap fire, water, leaf, electric, rock or wind to pick its type.');
     expect(drawHelp(['fire', 'water'])).toContain('Tap fire or water to pick its type.');
     expect(drawHelp(['fire'])).toContain('Tap fire to pick its type.');
   });

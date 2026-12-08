@@ -14,6 +14,22 @@ export const TYPE_ICON: Record<MoveType, string> = {
   wind: '💨',
 };
 
+/**
+ * Each type's color: its buttons, card borders and the type label on the cream
+ * battle cards. A test keeps every one readable on cream and apart from the rest.
+ */
+export const TYPE_COLOR: Record<MoveType, number> = {
+  normal: 0x9e9e9e,
+  fire: 0xf26b3a,
+  water: 0x3b8fe0,
+  leaf: 0x4caf50,
+  // A darker gold than the "Super!" badge and the chosen-card border (0xffc83d).
+  electric: 0xc98a00,
+  // Dark enough to tell from electric and fire, the two types rock beats.
+  rock: 0x7d6552,
+  wind: 0x2a9d95,
+};
+
 /** A type's icon and name, e.g. "🔥 Fire", for the battle cards. */
 export function typeLabel(type: MoveType): string {
   return `${TYPE_ICON[type]} ${typeWord(type)}`;

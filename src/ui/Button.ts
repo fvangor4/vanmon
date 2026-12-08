@@ -2,18 +2,12 @@
 // Every button has an icon and a color so nothing *requires* reading.
 
 import Phaser from 'phaser';
+import { TYPE_COLOR } from '../logic/battleText';
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
 
 export const COLORS = {
-  fire: 0xf26b3a,
-  water: 0x3b8fe0,
-  leaf: 0x4caf50,
-  // Electric is a darker gold than `sunny` (the "Super!" badge and the chosen-card border), so the two don't blur.
-  electric: 0xc98a00,
-  rock: 0x9a7b5c,
-  wind: 0x2a9d95,
-  normal: 0x9e9e9e,
+  ...TYPE_COLOR,
   go: 0x4caf50,
   stop: 0xe05252,
   sunny: 0xffc83d,

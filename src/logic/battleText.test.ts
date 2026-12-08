@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { battleText, boxText, creatureKind, levelUpText, npcIntroText, prizeText, TYPE_ICON, typeLabel } from './battleText';
+import { battleText, boxText, creatureKind, levelUpText, npcIntroText, prizeText, TYPE_COLOR, TYPE_ICON, typeLabel } from './battleText';
+import { CREATURE_TYPES } from './creatures';
 
 const names = { player: (i: number) => ['Emberpup', 'Puddlefin'][i], active: 0, wild: 'Leafbun' };
 
@@ -51,6 +52,30 @@ describe('other battle messages', () => {
     expect(Object.keys(TYPE_ICON).sort()).toEqual(['electric', 'fire', 'leaf', 'normal', 'rock', 'water', 'wind']);
     expect(new Set(Object.values(TYPE_ICON)).size).toBe(7);
     for (const icon of Object.values(TYPE_ICON)) expect(icon.trim()).not.toBe('');
+  });
+
+  // WCAG contrast ratio between two 0xRRGGBB colors.
+  const luminance = (color: number) =>
+    [16, 8, 0]
+      .map((shift) => ((color >> shift) & 0xff) / 255)
+      .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const contrast = (a: number, b: number) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  const CREAM_CARD = 0xfffbea;
+  const SUNNY = 0xffc83d; // the "Super!" badge and the chosen-card border
+
+  it('gives every creature type a color its label can be read in on the cream battle card', () => {
+    // Leaf, the faintest of the first three types, is 2.68:1; a new type must do at least as well as 2.6.
+    for (const type of CREATURE_TYPES) expect(contrast(TYPE_COLOR[type], CREAM_CARD), type).toBeGreaterThanOrEqual(2.6);
+  });
+
+  it('keeps the type colors apart from each other and from the "Super!" yellow', () => {
+    const colors = Object.entries(TYPE_COLOR);
+    expect(new Set(colors.map(([, c]) => c)).size).toBe(colors.length);
+    expect(contrast(TYPE_COLOR.electric, SUNNY)).toBeGreaterThanOrEqual(1.8);
+    // Rock beats electric and fire, so it must not look like either: clearly darker than both.
+    expect(contrast(TYPE_COLOR.electric, TYPE_COLOR.rock)).toBeGreaterThanOrEqual(1.5);
+    expect(contrast(TYPE_COLOR.fire, TYPE_COLOR.rock)).toBeGreaterThanOrEqual(1.5);
   });
 
   it('labels each creature type with its icon and name', () => {
