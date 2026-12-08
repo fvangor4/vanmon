@@ -55,16 +55,16 @@ describe('validateCreatureData', () => {
   });
 
   // Parents add creatures to this file, so check its health, not its exact contents.
-  it('accepts the shipped creatures.json, with fire, water, leaf and electric creatures in it', () => {
+  it('accepts the shipped creatures.json, with a creature of every type in it', () => {
     const data = validateCreatureData(shipped);
     expect(data.species.length).toBeGreaterThanOrEqual(3);
-    // A type with no creature yet is fine. (starters.test.ts pins who the starters are.)
+    // (starters.test.ts pins who the starters are.)
     const types = new Set(data.species.map((s) => s.type));
-    for (const type of ['fire', 'water', 'leaf', 'electric'] as const) expect(types, type).toContain(type);
+    for (const type of CREATURE_TYPES) expect(types, type).toContain(type);
   });
 
   it('knows six creature types, and normal on top for moves', () => {
-    // Electric comes first of the new ones: its creature is the 4th starter and keeps that place.
+    // The starters are offered in this order, so a type's place here is its buddy's place on the New Game screen.
     expect([...CREATURE_TYPES]).toEqual(['fire', 'water', 'leaf', 'electric', 'rock', 'wind']);
     expect([...MOVE_TYPES]).toEqual(['normal', 'fire', 'water', 'leaf', 'electric', 'rock', 'wind']);
   });

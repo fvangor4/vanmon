@@ -20,11 +20,9 @@ describe('pickStarters', () => {
   });
 
   // Starters are the first of each type in creatures.json that is not prize-only or rare, so new
-  // creatures must go at the end. Rock and wind have no starter yet. The first rock or wind creature
-  // that is neither prize-only nor rare would join the starters: that needs this test and the starter
-  // screen changed, on purpose.
-  it('keeps the shipped starters as Emberpup, Puddlefin, Sproutle and Zappit', () => {
-    expect(pickStarters(validateCreatureData(shipped)).map((s) => s.id)).toEqual(['emberpup', 'puddlefin', 'sproutle', 'zappit']);
+  // creatures must go at the end. Every type has its starter now, one each.
+  it('keeps the shipped starters as Emberpup, Puddlefin, Sproutle, Zappit, Rock Man and Blastwing', () => {
+    expect(pickStarters(validateCreatureData(shipped)).map((s) => s.id)).toEqual(['emberpup', 'puddlefin', 'sproutle', 'zappit', 'rock-man', 'blastwing']);
   });
 
   it('never offers a prize-only (wild: false) creature', () => {
@@ -52,8 +50,8 @@ describe('pickStarters', () => {
   it('skips a type with no creatures', () => {
     const data = validateCreatureData(shipped);
     const noWater = { ...data, species: data.species.filter((s) => s.type !== 'water') };
-    // No water creature, and no rock or wind creature that can be a starter: those types are left out.
-    expect(pickStarters(noWater).map((s) => s.type)).toEqual(['fire', 'leaf', 'electric']);
+    // No water creature: that type is left out, and the others keep their order.
+    expect(pickStarters(noWater).map((s) => s.type)).toEqual(['fire', 'leaf', 'electric', 'rock', 'wind']);
   });
 });
 

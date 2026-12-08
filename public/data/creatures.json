@@ -320,6 +320,24 @@
       "moves": ["bump", "whirly-puff"],
       "areas": ["route"],
       "rare": true
+    },
+    {
+      "id": "rock-man",
+      "name": "Rock Man",
+      "type": "rock",
+      "image": "rock-man.svg",
+      "baseStats": { "hp": 50, "attack": 45, "defense": 60 },
+      "moves": ["bonk", "pebble-toss"],
+      "areas": ["pond"]
+    },
+    {
+      "id": "blastwing",
+      "name": "Blastwing",
+      "type": "wind",
+      "image": "blastwing.svg",
+      "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
+      "moves": ["swipe", "gust"],
+      "areas": ["route"]
     }
   ]
 }
