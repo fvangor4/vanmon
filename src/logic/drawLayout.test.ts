@@ -15,9 +15,8 @@ function allBoxes(l: DrawLayout): [string, Box][] {
     ['bucket', l.bucket],
     ['undo', l.undo],
     ['clear', l.clear],
-    ...l.types.map((b, i): [string, Box] => [`type ${i}`, b]),
-    ['help', l.help],
     ['done', l.done],
+    ['help', l.help],
   ];
 }
 
@@ -42,38 +41,26 @@ const FRAME_BOTTOM = 741;
 const square = (x: number, y: number): Box => ({ x, y, width: 68, height: 68 });
 
 describe('drawLayout (the tool panel of the drawing screen)', () => {
-  it("keeps today's layout exactly for three types", () => {
-    const l = drawLayout(3, COLORS);
+  it('stacks the rows: colors, brushes, actions, then Done with the speaker button beside it', () => {
+    const l = drawLayout(COLORS);
     expect(l.colors).toEqual([
-      square(700, 185), square(780, 185), square(860, 185), square(940, 185),
-      square(700, 269), square(780, 269), square(860, 269), square(940, 269),
+      square(700, 176), square(780, 176), square(860, 176), square(940, 176),
+      square(700, 260), square(780, 260), square(860, 260), square(940, 260),
     ]);
-    expect([l.thin, l.thick, l.crayon, l.eraser]).toEqual([square(700, 355), square(780, 355), square(860, 355), square(940, 355)]);
-    expect([l.bucket, l.undo]).toEqual([square(700, 440), square(780, 440)]);
-    expect(l.clear).toEqual({ x: 900, y: 440, width: 148, height: 68 });
-    expect(l.types).toEqual([square(700, 525), square(780, 525), square(860, 525)]);
-    expect(l.help).toEqual(square(940, 525));
-    expect(l.done).toEqual({ x: 820, y: 640, width: 308, height: 104 });
+    expect([l.thin, l.thick, l.crayon, l.eraser]).toEqual([square(700, 344), square(780, 344), square(860, 344), square(940, 344)]);
+    expect([l.bucket, l.undo]).toEqual([square(700, 428), square(780, 428)]);
+    expect(l.clear).toEqual({ x: 900, y: 428, width: 148, height: 68 });
+    expect(l.done).toEqual({ x: 780, y: 680, width: 228, height: 72 });
+    expect(l.help).toEqual(square(940, 680));
   });
 
-  it('gives six types two rows of three full-size buttons', () => {
-    const l = drawLayout(6, COLORS);
-    expect(l.types).toHaveLength(6);
-    for (const b of l.types) expect([b.width, b.height]).toEqual([68, 68]);
-    expect(l.types.map((b) => b.x)).toEqual([700, 780, 860, 700, 780, 860]);
-    const [first, second] = [l.types[0].y, l.types[3].y];
-    expect(l.types.map((b) => b.y)).toEqual([first, first, first, second, second, second]);
-    expect(second).toBeGreaterThan(first);
+  it('has no type buttons: the type is picked after Done', () => {
+    expect(drawLayout(COLORS)).not.toHaveProperty('types');
   });
 
-  it.each([1, 2, 3, 4, 5, 6])('keeps the speaker button beside the first row of types, with %i types', (count) => {
-    const l = drawLayout(count, COLORS);
-    expect(l.help).toEqual(square(940, l.types[0].y));
-  });
-
-  it.each([0, 1, 2, 3, 4, 5, 6])('with %i types, no button or its ring touches another button, and everything stays inside the panel', (count) => {
-    const boxes = allBoxes(drawLayout(count, COLORS));
-    expect(boxes).toHaveLength(COLORS + 7 + count + 2);
+  it.each([0, 1, 4, 5, COLORS])('with %i colors, no button or its ring touches another button, and everything stays inside the panel', (count) => {
+    const boxes = allBoxes(drawLayout(count));
+    expect(boxes).toHaveLength(count + 9);
     for (const [name, b] of boxes) {
       const e = edges(b);
       // A chosen button's ring (which reaches further than its shadow) must clear the drawing, the close button and the frame.
@@ -90,42 +77,34 @@ describe('drawLayout (the tool panel of the drawing screen)', () => {
     }
   });
 
-  it('keeps the Done button big enough for a small finger with six types', () => {
-    expect(drawLayout(6, COLORS).done.height).toBeGreaterThanOrEqual(68);
-    expect(drawLayout(6, COLORS).done.width).toBe(308);
-  });
-
-  it('refuses more types than it has room for, and has room for every type in the game', () => {
-    for (const bad of [7, -1, 2.5, Number.NaN]) expect(() => drawLayout(bad, COLORS), `${bad} types`).toThrow(RangeError);
-    expect(() => drawLayout(CREATURE_TYPES.length, COLORS)).not.toThrow();
+  it('keeps the Done button big enough for a small finger, three columns wide', () => {
+    const { done, help } = drawLayout(COLORS);
+    expect(done.height).toBeGreaterThanOrEqual(68);
+    expect(edges(done).left).toBe(700 - 34);
+    expect(edges(done).right).toBe(860 + 34);
+    expect(help.y).toBe(done.y);
   });
 
   it('has room for every crayon in the game, eight of them today', () => {
     expect(CRAYONS).toHaveLength(8);
     expect(new Set(CRAYONS).size).toBe(CRAYONS.length);
-    expect(drawLayout(CREATURE_TYPES.length, CRAYONS.length).colors).toHaveLength(CRAYONS.length);
+    expect(drawLayout(CRAYONS.length).colors).toHaveLength(CRAYONS.length);
   });
 
   it('places as many colors as it is asked for, and refuses more than two rows of them', () => {
-    expect(drawLayout(3, 5).colors).toEqual([square(700, 185), square(780, 185), square(860, 185), square(940, 185), square(700, 269)]);
-    expect(drawLayout(3, 0).colors).toEqual([]);
-    for (const bad of [9, -1, 2.5, Number.NaN]) expect(() => drawLayout(3, bad), `${bad} colors`).toThrow(RangeError);
+    expect(drawLayout(5).colors).toEqual([square(700, 176), square(780, 176), square(860, 176), square(940, 176), square(700, 260)]);
+    expect(drawLayout(0).colors).toEqual([]);
+    for (const bad of [9, -1, 2.5, Number.NaN]) expect(() => drawLayout(bad), `${bad} colors`).toThrow(RangeError);
   });
 });
 
 describe('drawHelp (what the speaker button reads out)', () => {
-  it('names the types from the list', () => {
-    expect(drawHelp(['fire', 'water', 'leaf'])).toBe(
-      'Draw a new creature! Pick a color and draw with your finger. Tap fire, water or leaf to pick its type. Then tap Done.',
-    );
-    expect(drawHelp(['fire', 'water', 'leaf', 'electric', 'rock', 'wind'])).toContain('Tap fire, water, leaf, electric, rock or wind to pick its type.');
-    expect(drawHelp(CREATURE_TYPES)).toContain('Tap fire, water, leaf, electric, rock or wind to pick its type.');
-    expect(drawHelp(['fire', 'water'])).toContain('Tap fire or water to pick its type.');
-    expect(drawHelp(['fire'])).toContain('Tap fire to pick its type.');
+  it('says to pick the type after Done, without listing the types', () => {
+    expect(drawHelp(true)).toBe('Draw a new creature! Pick a color and draw with your finger. Then tap Done and pick its type.');
   });
 
-  it('skips the type sentence when there are no types to pick', () => {
-    expect(drawHelp([])).toBe('Draw a new creature! Pick a color and draw with your finger. Then tap Done.');
+  it('skips the type part when there are no types to pick', () => {
+    expect(drawHelp(false)).toBe('Draw a new creature! Pick a color and draw with your finger. Then tap Done.');
   });
 });
 

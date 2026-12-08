@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { TYPE_ICON } from '../logic/battleText';
 import { CREATURE_TYPES, type CreatureType } from '../logic/creatures';
-import { CRAYONS, drawHelp, drawLayout, SWATCH, type Box } from '../logic/drawLayout';
+import { CRAYONS, drawHelp, drawLayout, FINISHED, typeQuestion, typeStepLayout, type Box } from '../logic/drawLayout';
 import { clearDrawing, loadDrawing, saveDrawing } from '../logic/drawingStore';
 import { floodFill } from '../logic/fill';
 import { browserStore, type KeyValueStore } from '../logic/save';
@@ -30,7 +30,10 @@ const BRUSH = { thin: 10, thick: 28 } as const;
 /** How different a pixel can be and still get filled: enough to reach into soft crayon edges. */
 const FILL_TOLERANCE = 48;
 
-const HELP = drawHelp(CREATURE_TYPES);
+/** The types as a plain list, so "no types at all" stays a case the screen handles. */
+const TYPES: readonly CreatureType[] = CREATURE_TYPES;
+const HELP = drawHelp(TYPES.length > 0);
+const TYPE_QUESTION = typeQuestion(TYPES);
 const SCREENSHOT_HINT = 'Take a picture! Press the top button and the volume up button together.';
 /** How long the screenshot hint stays before fading, so it's gone from the picture. */
 const HINT_MS = 3500;
@@ -48,9 +51,9 @@ const drawingStore = (): KeyValueStore => (store ??= browserStore());
 let restoring = false;
 /** Bumped to cancel a restore still loading (Clear wins over a late-arriving old drawing). */
 let restoreId = 0;
-/** Something changed (a type was picked) while restoring, so it must be kept once the load ends. */
+/** Something changed (a type was picked after Done) while restoring, so it must be kept once the load ends. */
 let changedWhileRestoring = false;
-/** The creature's type, if one was picked. Kept with the drawing. */
+/** The creature's type, if one was picked (after Done). Kept with the drawing. */
 let drawingType: CreatureType | null = null;
 /** How the drawing looked before each stroke or fill. Kept in memory with the texture, never stored. */
 const history = new UndoHistory<ImageData>();
@@ -68,8 +71,8 @@ export class DrawScene extends MenuScene {
   /** The texture changed since the last frame (uploaded once per frame, not per finger move). */
   private dirty = false;
   private undoButton!: BigButton;
-  private typeRing!: Phaser.GameObjects.Graphics;
-  private typeButtons!: Map<CreatureType, BigButton>;
+  /** Redraws the ring on the type buttons while they are showing (after Done); null otherwise. */
+  private refreshTypeStep: (() => void) | null = null;
   /** What the Undo button last showed, so it's only redrawn on a change (a redraw cancels a press). */
   private undoShown: boolean | null = null;
 
@@ -83,6 +86,7 @@ export class DrawScene extends MenuScene {
     this.tool = 'crayon';
     this.stroke = null;
     this.dirty = false;
+    this.refreshTypeStep = null;
     this.frame('🎨 Draw a Creature');
     this.setUpCanvas();
     this.drawTools();
@@ -157,84 +161,65 @@ export class DrawScene extends MenuScene {
       // Blank paper starts a new creature, unless the kid already picked a type for it.
       if (!changedWhileRestoring) {
         drawingType = null;
-        if (this.sys.isActive()) this.showType();
+        if (this.sys.isActive()) this.refreshTypeStep?.();
       }
       finish();
     };
     img.src = saved.png;
   }
 
+  private button(spot: Box, opts: Omit<ButtonOptions, 'width' | 'height'>): BigButton {
+    return new BigButton(this, spot.x, spot.y, { ...opts, width: spot.width, height: spot.height });
+  }
+
   private drawTools(): void {
     // Where everything sits is worked out (and tested) in logic/drawLayout.
-    const spots = drawLayout(CREATURE_TYPES.length, CRAYONS.length);
-    const button = (spot: Box, opts: Omit<ButtonOptions, 'width' | 'height'>) => new BigButton(this, spot.x, spot.y, { ...opts, width: spot.width, height: spot.height });
+    const spots = drawLayout(CRAYONS.length);
 
     const colorRing = this.add.graphics();
     CRAYONS.forEach((color, i) => {
-      const b = button(spots.colors[i], {
+      this.button(spots.colors[i], {
         icon: '',
         color,
         onTap: () => {
           this.color = color;
-          ring(colorRing, b);
+          ring(colorRing, spots.colors[i]);
           // A color means drawing again after erasing; the fill bucket stays, to fill with the new color.
           if (this.tool === 'eraser') {
             this.tool = 'crayon';
-            ring(toolRing, crayon);
+            ring(toolRing, spots.crayon);
           }
         },
       });
-      if (i === 0) ring(colorRing, b);
     });
+    if (spots.colors.length > 0) ring(colorRing, spots.colors[0]);
 
     const sizeRing = this.add.graphics();
-    const thin = button(spots.thin, { icon: '•', color: COLORS.ink, onTap: () => { this.size = BRUSH.thin; ring(sizeRing, thin); } });
-    const thick = button(spots.thick, { icon: '⬤', color: COLORS.ink, onTap: () => { this.size = BRUSH.thick; ring(sizeRing, thick); } });
-    ring(sizeRing, thick);
+    this.button(spots.thin, { icon: '•', color: COLORS.ink, onTap: () => { this.size = BRUSH.thin; ring(sizeRing, spots.thin); } });
+    this.button(spots.thick, { icon: '⬤', color: COLORS.ink, onTap: () => { this.size = BRUSH.thick; ring(sizeRing, spots.thick); } });
+    ring(sizeRing, spots.thick);
 
     const toolRing = this.add.graphics();
-    const crayon = button(spots.crayon, { icon: '🖍️', color: COLORS.sunny, onTap: () => { this.tool = 'crayon'; ring(toolRing, crayon); } });
-    const eraser = button(spots.eraser, { icon: '🧽', color: COLORS.sky, onTap: () => { this.tool = 'eraser'; ring(toolRing, eraser); } });
-    const bucket = button(spots.bucket, { icon: '🪣', color: COLORS.sunny, onTap: () => { this.tool = 'fill'; ring(toolRing, bucket); } });
-    ring(toolRing, crayon);
+    this.button(spots.crayon, { icon: '🖍️', color: COLORS.sunny, onTap: () => { this.tool = 'crayon'; ring(toolRing, spots.crayon); } });
+    this.button(spots.eraser, { icon: '🧽', color: COLORS.sky, onTap: () => { this.tool = 'eraser'; ring(toolRing, spots.eraser); } });
+    this.button(spots.bucket, { icon: '🪣', color: COLORS.sunny, onTap: () => { this.tool = 'fill'; ring(toolRing, spots.bucket); } });
+    ring(toolRing, spots.crayon);
 
     this.undoShown = null;
-    this.undoButton = button(spots.undo, { icon: '↩️', color: COLORS.sky, onTap: () => this.undo() });
+    this.undoButton = this.button(spots.undo, { icon: '↩️', color: COLORS.sky, onTap: () => this.undo() });
     this.updateUndo();
     // Clearing everything needs a long press, so a stray tap can't wipe a drawing.
     new HoldButton(this, spots.clear.x, spots.clear.y, { icon: '🗑️', label: 'Clear', color: COLORS.stop, width: spots.clear.width, height: spots.clear.height, onTap: () => this.clearAll() });
 
-    // Its type: tap to pick, tap again to unpick.
-    this.typeRing = this.add.graphics();
-    this.typeButtons = new Map();
-    CREATURE_TYPES.forEach((type, i) => {
-      const b = button(spots.types[i], {
-        icon: TYPE_ICON[type],
-        color: COLORS[type],
-        onTap: () => {
-          drawingType = drawingType === type ? null : type;
-          this.showType();
-          this.keep();
-        },
-      });
-      this.typeButtons.set(type, b);
-    });
-    this.showType();
-    button(spots.help, { icon: '🔊', color: COLORS.sky, onTap: () => speaker.say(HELP) });
-
-    button(spots.done, { icon: '✅', label: 'Done!', color: COLORS.go, onTap: () => this.showFinished() });
-  }
-
-  private showType(): void {
-    const b = drawingType && this.typeButtons.get(drawingType);
-    if (b) ring(this.typeRing, b);
-    else this.typeRing.clear();
+    this.button(spots.done, { icon: '✅', label: 'Done!', color: COLORS.go, onTap: () => this.showFinished() });
+    this.button(spots.help, { icon: '🔊', color: COLORS.sky, onTap: () => speaker.say(HELP) });
   }
 
   /**
-   * The picture to screenshot: just the drawing and its type, as big as fits.
+   * After Done!: first the type buttons beside the picture ("What type is it?"),
+   * then the picture to screenshot: just the drawing and its type, as big as fits.
    * A short spoken hint says how to take the screenshot, then fades away.
-   * Tap anywhere to go back to drawing.
+   * Tap the picture or the space around it, at either step, to go back to drawing.
    */
   private showFinished(): void {
     if (this.stroke) {
@@ -243,29 +228,9 @@ export class DrawScene extends MenuScene {
     }
     const view = this.add.container(0, 0).setDepth(1000);
     const bg = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, COLORS.panel).setOrigin(0).setInteractive();
-    const big = GAME_HEIGHT - 48;
-    const x = drawingType ? 40 : (GAME_WIDTH - big) / 2;
-    const picture = this.add.image(x, 24, TEXTURE).setOrigin(0).setDisplaySize(big, big);
+    const picture = this.add.image(FINISHED.x, FINISHED.y, TEXTURE).setOrigin(0).setDisplaySize(FINISHED.size, FINISHED.size);
     view.add([bg, picture]);
-    if (drawingType) {
-      const space = GAME_WIDTH - (x + big);
-      view.add(this.add.text(x + big + space / 2, GAME_HEIGHT / 2, TYPE_ICON[drawingType], { fontFamily: FONT, fontSize: '150px' }).setOrigin(0.5));
-    }
-    const hint = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT - 70, `📸 ${SCREENSHOT_HINT}`, {
-        fontFamily: FONT,
-        fontSize: '30px',
-        fontStyle: 'bold',
-        color: '#1d2b3a',
-        backgroundColor: '#ffc83d',
-        padding: { x: 20, y: 14 },
-        align: 'center',
-        wordWrap: { width: GAME_WIDTH - 120 },
-      })
-      .setOrigin(0.5);
-    view.add(hint);
-    const fade = this.tweens.add({ targets: hint, alpha: 0, delay: HINT_MS, duration: 600 });
-    speaker.say(SCREENSHOT_HINT);
+    let fade: Phaser.Tweens.Tween | null = null;
 
     // Only a tap that starts here closes it (not the lift of the finger that tapped Done!).
     let pressed = false;
@@ -273,9 +238,64 @@ export class DrawScene extends MenuScene {
     bg.on('pointerup', () => {
       if (!pressed) return;
       speaker.stop();
-      fade.remove();
+      fade?.remove();
+      this.refreshTypeStep = null;
       view.destroy();
     });
+
+    const showPicture = () => {
+      if (drawingType) {
+        const right = FINISHED.x + FINISHED.size;
+        view.add(this.add.text((right + GAME_WIDTH) / 2, GAME_HEIGHT / 2, TYPE_ICON[drawingType], { fontFamily: FONT, fontSize: '150px' }).setOrigin(0.5));
+      } else {
+        picture.setX((GAME_WIDTH - FINISHED.size) / 2);
+      }
+      const hint = this.add
+        .text(GAME_WIDTH / 2, GAME_HEIGHT - 70, `📸 ${SCREENSHOT_HINT}`, {
+          fontFamily: FONT,
+          fontSize: '30px',
+          fontStyle: 'bold',
+          color: '#1d2b3a',
+          backgroundColor: '#ffc83d',
+          padding: { x: 20, y: 14 },
+          align: 'center',
+          wordWrap: { width: GAME_WIDTH - 120 },
+        })
+        .setOrigin(0.5);
+      view.add(hint);
+      fade = this.tweens.add({ targets: hint, alpha: 0, delay: HINT_MS, duration: 600 });
+      speaker.say(SCREENSHOT_HINT);
+    };
+
+    if (TYPES.length === 0) {
+      showPicture();
+      return;
+    }
+
+    // Its type: asked every time, with the last pick ringed.
+    const spots = typeStepLayout(TYPES.length);
+    const typeRing = this.add.graphics();
+    const asking = this.add.container(0, 0, [typeRing]);
+    view.add(asking);
+    const showPick = () => {
+      const i = drawingType ? TYPES.indexOf(drawingType) : -1;
+      if (i >= 0) ring(typeRing, spots.types[i]);
+      else typeRing.clear();
+    };
+    const pick = (type: CreatureType | null) => {
+      drawingType = type;
+      this.keep();
+      this.refreshTypeStep = null;
+      asking.destroy();
+      showPicture();
+    };
+    TYPES.forEach((type, i) => {
+      asking.add(this.button(spots.types[i], { icon: TYPE_ICON[type], color: COLORS[type], onTap: () => pick(type) }));
+    });
+    asking.add(this.button(spots.none, { icon: '🚫', label: 'No type', color: COLORS.sky, onTap: () => pick(null) }));
+    showPick();
+    this.refreshTypeStep = showPick;
+    speaker.say(TYPE_QUESTION);
   }
 
   private updateUndo(): void {
@@ -312,7 +332,6 @@ export class DrawScene extends MenuScene {
     this.dirty = true;
     history.clear();
     drawingType = null;
-    this.showType();
     this.updateUndo();
     if (!clearDrawing(drawingStore())) console.warn('VanMon: could not forget the kept drawing (storage blocked)');
   }
@@ -387,7 +406,9 @@ export class DrawScene extends MenuScene {
   }
 }
 
-/** Marks the chosen button with a dark ring. */
-function ring(g: Phaser.GameObjects.Graphics, b: BigButton): void {
-  g.clear().lineStyle(6, COLORS.ink).strokeRoundedRect(b.x - SWATCH / 2 - 8, b.y - SWATCH / 2 - 8, SWATCH + 16, SWATCH + 16, 28);
+/** Marks the chosen button with a dark ring around its spot. */
+function ring(g: Phaser.GameObjects.Graphics, spot: Box): void {
+  g.clear()
+    .lineStyle(6, COLORS.ink)
+    .strokeRoundedRect(spot.x - spot.width / 2 - 8, spot.y - spot.height / 2 - 8, spot.width + 16, spot.height + 16, 28);
 }

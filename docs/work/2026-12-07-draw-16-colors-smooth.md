@@ -92,6 +92,11 @@ tan, light blue or light green), and fast scribbles come out angular.
 - [x] Which prose describes picking a type or the Done picture?
       → `README.md:38-41`, `docs/ADDING_CREATURES.md:11-16`,
       `.claude/skills/add-creature/SKILL.md:26-27,33`.
+- [x] Can a BigButton live inside the Done overlay's container?
+      → Yes. It is a `Phaser.GameObjects.Container` that adds itself to the
+      scene (`src/ui/Button.ts:38,95`) and calls `onTap` last in its pointerup
+      handler (`src/ui/Button.ts:89-94`), so it can be re-parented and can be
+      destroyed from its own tap.
 - [x] Any pointer smoothing or raw PointerEvent use already?
       → No. The only input setting is `activePointers: 2` (`src/main.ts:31`);
       nothing in `src/` reads coalesced events or pressure. Scale mode is FIT
@@ -101,7 +106,8 @@ tan, light blue or light green), and fast scribbles come out angular.
 - [~] 1. Type-step layout and its spoken question: where the six type buttons
       and "no type" sit beside the finished picture, for 0 to 6 types
       files: src/logic/drawLayout.ts, src/logic/drawLayout.test.ts
-- [ ] 2. Type picking moves from the tool panel to the Done step; 🔊 sits
+      commits: [f11e142]
+- [~] 2. Type picking moves from the tool panel to the Done step; 🔊 sits
       beside a three-column Done; help words updated
       files: src/scenes/DrawScene.ts, src/logic/drawLayout.ts, src/logic/drawLayout.test.ts
 - [ ] 3. Sixteen crayons in four rows; white swatch outlined; crayons checked
@@ -120,3 +126,4 @@ tan, light blue or light green), and fast scribbles come out angular.
 - 2026-12-07: user answered the three open questions (all the recommended
   options). Recon answered four unknowns.
 - task 1: implemented on branch `draw-16-colors-smooth`. `typeStepLayout`, `typeQuestion`, `FINISHED` added; layout tests 39 passed. Awaiting end review.
+- task 2: implemented. Panel has no type buttons; Done is three columns with 🔊 beside it; Done! asks the type first. `drawLayout(colorCount)` and `drawHelp(hasTypes)` changed shape. Layout tests 30 passed, typecheck clean. Not yet seen in the preview.
