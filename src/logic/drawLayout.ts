@@ -11,7 +11,7 @@ export interface Box {
 }
 
 export interface DrawLayout {
-  /** The eight crayon colours, in two rows of four. */
+  /** One per crayon colour, four to a row. */
   colors: Box[];
   thin: Box;
   thick: Box;
@@ -34,7 +34,9 @@ const COLS = [700, 780, 860, 940];
 export const SWATCH = 68;
 const TYPES_PER_ROW = 3;
 const MAX_TYPE_ROWS = 2;
-const COLOR_COUNT = 8;
+const MAX_TYPES = TYPES_PER_ROW * MAX_TYPE_ROWS;
+/** Two rows of colours, one in every column. */
+const MAX_COLORS = 2 * COLS.length;
 
 /** Row centres, top to bottom: two colour rows, brushes, actions, then one row of types per entry. */
 interface Rows {
@@ -50,9 +52,13 @@ const ONE_TYPE_ROW: Rows = { colors: [185, 269], brushes: 355, actions: 440, typ
 /** Two rows of types: every row moves up a little, and Done gets shorter to make room. */
 const TWO_TYPE_ROWS: Rows = { colors: [176, 260], brushes: 344, actions: 428, types: [512, 596], done: { y: 680, height: 72 } };
 
-export function drawLayout(typeCount: number): DrawLayout {
-  if (!Number.isInteger(typeCount) || typeCount < 0 || typeCount > TYPES_PER_ROW * MAX_TYPE_ROWS) {
-    throw new RangeError(`the drawing screen has room for 0 to ${TYPES_PER_ROW * MAX_TYPE_ROWS} types, got ${typeCount}`);
+/** Throws when asked for more buttons than fit, so a new crayon or type can't open a broken screen. */
+export function drawLayout(typeCount: number, colorCount: number): DrawLayout {
+  if (!Number.isInteger(typeCount) || typeCount < 0 || typeCount > MAX_TYPES) {
+    throw new RangeError(`the drawing screen has room for 0 to ${MAX_TYPES} types, got ${typeCount}`);
+  }
+  if (!Number.isInteger(colorCount) || colorCount < 0 || colorCount > MAX_COLORS) {
+    throw new RangeError(`the drawing screen has room for 0 to ${MAX_COLORS} colors, got ${colorCount}`);
   }
   const rows = typeCount > TYPES_PER_ROW ? TWO_TYPE_ROWS : ONE_TYPE_ROW;
   const square = (col: number, y: number): Box => ({ x: COLS[col], y, width: SWATCH, height: SWATCH });
@@ -63,7 +69,7 @@ export function drawLayout(typeCount: number): DrawLayout {
     height,
   });
   return {
-    colors: Array.from({ length: COLOR_COUNT }, (_, i) => square(i % COLS.length, rows.colors[Math.floor(i / COLS.length)])),
+    colors: Array.from({ length: colorCount }, (_, i) => square(i % COLS.length, rows.colors[Math.floor(i / COLS.length)])),
     thin: square(0, rows.brushes),
     thick: square(1, rows.brushes),
     crayon: square(2, rows.brushes),
@@ -77,8 +83,9 @@ export function drawLayout(typeCount: number): DrawLayout {
   };
 }
 
-/** What the speaker button reads out; it names the types in the order of their buttons. */
+/** What the speaker button reads out; it names the types in the order of their buttons (and skips that part when there are none). */
 export function drawHelp(typeWords: readonly string[]): string {
   const list = typeWords.length > 1 ? `${typeWords.slice(0, -1).join(', ')} or ${typeWords[typeWords.length - 1]}` : typeWords.join('');
-  return `Draw a new creature! Pick a color and draw with your finger. Tap ${list} to pick its type. Then tap Done.`;
+  const pickType = typeWords.length > 0 ? ` Tap ${list} to pick its type.` : '';
+  return `Draw a new creature! Pick a color and draw with your finger.${pickType} Then tap Done.`;
 }

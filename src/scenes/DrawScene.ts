@@ -167,7 +167,7 @@ export class DrawScene extends MenuScene {
 
   private drawTools(): void {
     // Where everything sits is worked out (and tested) in logic/drawLayout.
-    const spots = drawLayout(CREATURE_TYPES.length);
+    const spots = drawLayout(CREATURE_TYPES.length, CRAYONS.length);
     const button = (spot: Box, opts: Omit<ButtonOptions, 'width' | 'height'>) => new BigButton(this, spot.x, spot.y, { ...opts, width: spot.width, height: spot.height });
 
     const colorRing = this.add.graphics();
