@@ -254,6 +254,16 @@
       "baseStats": { "hp": 45, "attack": 60, "defense": 45 },
       "moves": ["bump", "zap"],
       "areas": ["route"]
+    },
+    {
+      "id": "shiny-rock-man",
+      "name": "Shiny Rock Man",
+      "type": "rock",
+      "image": "shiny-rock-man.svg",
+      "baseStats": { "hp": 50, "attack": 45, "defense": 60 },
+      "moves": ["bonk", "pebble-toss"],
+      "areas": ["pond"],
+      "rare": true
     }
   ]
 }

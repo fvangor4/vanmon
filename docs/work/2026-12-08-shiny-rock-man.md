@@ -102,7 +102,8 @@ were made by the user on 2026-12-08.
       creatures is left out. Tests first. Update the rule's wording in the
       comments of the files below.
       files: src/logic/starters.ts, src/logic/starters.test.ts, src/logic/creatures.ts (comment at :8 only)
-- [ ] 2. Add Shiny Rock Man: the picture `public/creatures/shiny-rock-man.svg`
+      commits: [8386d46]
+- [~] 2. Add Shiny Rock Man: the picture `public/creatures/shiny-rock-man.svg`
       (house style and shiny twinkles from `.claude/skills/add-creature/SKILL.md`
       step 2, checked at 340 px against the kid's drawing) and its entry at the
       end of `species` (values in Intent). Correct the test comments that say
@@ -125,3 +126,4 @@ watch the deploy run, and check the live `creatures.json` for `"shiny-rock-man"`
   creature of a type, so this goes through dev-workflow.
 - 2026-12-08: approved by the user ("Send it !"). The picture check-in in task 2 still comes before any push.
 - task 1: implemented. Two new tests failed first (`expected [ 'shiny-f', 'w1' ] to deeply equal [ 'f1', 'w1' ]`), then 50 passed in the starter and creature test files. Review is at the end.
+- task 2: implemented. `npm run build` passed (397 tests, 35 files saved for offline play). Preview on port 5174: New Game offered Emberpup, Puddlefin, Sproutle and Zappit; a forced meeting at Sparkle Pond (pick 9.25 / 9.5) was with `shiny-rock-man`; it used Pebble Toss; after one turn it had 11 of 16 HP and Puddlefin 19 of 20; the Book read 1/26 and showed it as seen. The preview pane was hidden and ran at one frame a second, so the game was stepped by hand (`__game.step`) for the waits. The test save was removed (there was none before). The user's go-ahead on the picture is still to come.
