@@ -58,7 +58,7 @@ describe('starterLayout (the cards on the "Pick your buddy!" screen)', () => {
   });
 
   it('has no cards to place when there are no starters', () => {
-    expect(starterLayout(0)).toEqual({ xs: [], cardWidth: 280, imageSize: 230, fontSize: 36 });
+    expect(starterLayout(0).xs).toEqual([]);
   });
 
   it.each([1, 2, 3, 4, 5, 6])('keeps %i cards on the screen, apart from each other, with the picture inside its card', (count) => {

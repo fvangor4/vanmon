@@ -55,10 +55,10 @@ describe('validateCreatureData', () => {
   });
 
   // Parents add creatures to this file, so check its health, not its exact contents.
-  it('accepts the shipped creatures.json, with every type that has a starter represented', () => {
+  it('accepts the shipped creatures.json, with fire, water, leaf and electric creatures in it', () => {
     const data = validateCreatureData(shipped);
     expect(data.species.length).toBeGreaterThanOrEqual(3);
-    // Rock and wind have no creature yet.
+    // A type with no creature yet is fine. (starters.test.ts pins who the starters are.)
     const types = new Set(data.species.map((s) => s.type));
     for (const type of ['fire', 'water', 'leaf', 'electric'] as const) expect(types, type).toContain(type);
   });
