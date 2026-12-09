@@ -129,7 +129,8 @@ rigor:
       rare flag. Tests for the cases in Done when, and one over the shipped
       data that no species comes back empty.
       files: src/logic/whereFound.ts, src/logic/whereFound.test.ts
-- [ ] 3. Pure `whereText(found)`: the line written and spoken on the pop-up
+      commits: [99c12c3]
+- [~] 3. Pure `whereText(found)`: the line written and spoken on the pop-up
       ("Lives at …", "A prize from … on …", with "Rare!" when rare), with a
       test pinning each wording.
       files: src/logic/whereFound.ts, src/logic/whereFound.test.ts
@@ -154,3 +155,5 @@ rigor:
   from the Gold Kid in Home Town". Told the user at hand-back.
 - task 2: implemented. `whereFound(species, { maps, areas, npcs })`; the wild
   rule is `speciesForArea` itself, so the Book cannot drift from the grass.
+- task 3: implemented. `whereText(found)`. Slip: task 2's commit 99c12c3 also
+  carries task 3's tests (red at that commit, green from task 3's commit on).

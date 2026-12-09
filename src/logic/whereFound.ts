@@ -60,3 +60,23 @@ export function whereFound(species: SpeciesDef, world: World): WhereFound {
   }
   return found;
 }
+
+function listOf(names: string[]): string {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+/**
+ * The line the Book writes under a creature and reads aloud, e.g.
+ * "Lives at Sparkle Pond. Rare!". Empty when there is nowhere to find it.
+ */
+export function whereText(found: WhereFound): string {
+  const lines: string[] = [];
+  if (found.places.length > 0) lines.push(`Lives at ${listOf(found.places.map((p) => p.name))}.`);
+  if (found.prize) {
+    // "The Gold Kid" reads as "the Gold Kid" mid-sentence, the same as in the NPC's own greeting.
+    const giver = found.prize.giver.replace(/^The /, 'the ');
+    lines.push(`A prize from ${giver}${found.prize.place ? ` in ${found.prize.place.name}` : ''}.`);
+  }
+  if (lines.length > 0 && found.rare) lines.push('Rare!');
+  return lines.join(' ');
+}
