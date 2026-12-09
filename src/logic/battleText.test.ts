@@ -130,6 +130,7 @@ describe('battle text against an NPC', () => {
 
   it('announces the next creature a trainer sends in (by its name, given as the current foe)', () => {
     expect(battleText({ kind: 'foeNext', creature: {} as never }, { ...vsGold, wild: 'Zappit' })).toBe('The Gold Kid sends out Zappit!');
+    expect(battleText({ kind: 'foeNext', creature: {} as never }, { ...names, wild: 'Zappit' })).toBe('The trainer sends out Zappit!');
   });
 
   it('introduces the NPC creature, and announces the prize (and where it went)', () => {

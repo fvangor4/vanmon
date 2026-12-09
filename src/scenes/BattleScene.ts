@@ -150,6 +150,8 @@ export class BattleScene extends Phaser.Scene {
   private menu: Phaser.GameObjects.GameObject[] = [];
   /** A trainer's team, one ball each; asleep ones turn grey. Empty in a wild battle. */
   private teamDots: Phaser.GameObjects.Image[] = [];
+  /** How many of those dots are grey (foe creatures asleep so far, counting during playback). */
+  private dotsAsleep = 0;
   /** The NPC being battled, or undefined in a wild battle. */
   private npc?: NpcDef;
   /** An NPC id the launch named that doesn't exist (a bug): the battle is skipped. */
@@ -165,6 +167,7 @@ export class BattleScene extends Phaser.Scene {
     this.battle = startBattle(session().state.party, data.wild, this.npc ? { npcId: this.npc.id } : {});
     this.menu = [];
     this.teamDots = [];
+    this.dotsAsleep = 0;
   }
 
   create(): void {
@@ -471,12 +474,14 @@ export class BattleScene extends Phaser.Scene {
     this.teamDots = Array.from({ length: size }, (_, i) =>
       this.add.image(TEAM_DOTS.x + i * TEAM_DOTS.gap, TEAM_DOTS.y, BALL_TEXTURE).setScale(TEAM_DOTS.scale),
     );
-    this.battle.knockouts.forEach((_, i) => this.dimDot(this.teamDots[i]));
+    this.battle.knockouts.forEach(() => this.markTeamDotAsleep());
   }
 
   private markTeamDotAsleep(): void {
-    const dot = this.teamDots.find((d) => d.alpha === 1);
-    if (dot) this.dimDot(dot);
+    const dot = this.teamDots[this.dotsAsleep];
+    if (!dot) return;
+    this.dimDot(dot);
+    this.dotsAsleep++;
   }
 
   private dimDot(dot: Phaser.GameObjects.Image): void {

@@ -116,6 +116,7 @@ describe('fight', () => {
     expect(events.map((e) => e.kind)).toEqual(['move', 'damage', 'faint', 'won']);
     expect(state.wild.hp).toBe(0);
     expect(state.outcome).toBe('won');
+    expect(state.knockouts).toEqual([{ partyIndex: 0, speciesId: 'leafy', level: 5 }]);
     expect(state.party[0].hp).toBe(s.party[0].hp);
   });
 
@@ -279,7 +280,9 @@ describe('trainer teams', () => {
   it('is won only after the whole team is asleep', () => {
     let s: BattleState = startBattle([mon('firey')], team(), { npcId: 'gk' });
     s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
-    s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    const second = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(second.events.at(-1)).toMatchObject({ kind: 'foeNext', creature: { speciesId: 'firey' } });
+    s = second.state;
     expect(s.outcome).toBeNull();
     expect(s.wild.speciesId).toBe('firey');
     const last = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
@@ -305,12 +308,16 @@ describe('trainer teams', () => {
     expect(() => startBattle([mon('firey')], [mon('leafy'), mon('watery', 5, 0)], { npcId: 'gk' })).toThrow();
   });
 
-  it('does not mutate the team passed in', () => {
+  it('copies the team passed in, and a turn leaves the previous state alone', () => {
     const t = team();
     const s = startBattle([mon('firey')], t, { npcId: 'gk' });
-    takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    s.wild.hp = 99;
+    s.bench[0].hp = 99;
     expect(t.map((c) => c.hp)).toEqual([1, 1, 1]);
-    expect(s.bench).toHaveLength(2);
+    const fresh = startBattle([mon('firey')], team(), { npcId: 'gk' });
+    const before = structuredClone(fresh);
+    takeTurn(fresh, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(fresh).toEqual(before);
   });
 });
 
