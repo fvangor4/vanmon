@@ -338,6 +338,15 @@
       "baseStats": { "hp": 50, "attack": 55, "defense": 45 },
       "moves": ["swipe", "gust"],
       "areas": ["route"]
+    },
+    {
+      "id": "hammerpuff",
+      "name": "Hammerpuff",
+      "type": "rock",
+      "image": "hammerpuff.svg",
+      "baseStats": { "hp": 50, "attack": 60, "defense": 40 },
+      "moves": ["bonk", "boulder-roll"],
+      "areas": ["route", "pond"]
     }
   ]
 }
