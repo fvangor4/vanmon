@@ -1,5 +1,6 @@
 // Data for the Party, Box and Creature Book screens.
 
+import { creatureKind, TYPE_ICON } from './battleText';
 import type { CreatureData, SpeciesDef } from './creatures';
 import type { BookEntry } from './gameState';
 
@@ -22,6 +23,22 @@ export function bookProgress(data: CreatureData, book: Record<string, BookEntry>
     seen: rows.filter((r) => r.status !== 'unknown').length,
     total: rows.length,
   };
+}
+
+/**
+ * The words under the big picture you get by tapping a Book tile, and the words
+ * read aloud with it. `where` is the "Lives at ..." line (see whereFound.ts). A
+ * creature never met keeps its name and type secret: only where to look is told.
+ */
+export function bookBigView(row: BookRow, where: string): { label: string; say: string } {
+  const { species: sp, status } = row;
+  const [label, hello] =
+    status === 'caught'
+      ? [`${TYPE_ICON[sp.type]} ${sp.name}`, `${sp.name}! ${creatureKind(sp.type)}`]
+      : status === 'seen'
+        ? [`${sp.name}?`, `You saw ${sp.name}. Can you catch one?`]
+        : ['???', 'A mystery creature!'];
+  return { label, say: `${hello} ${where}`.trim() };
 }
 
 export function pageCount(items: readonly unknown[], size: number): number {

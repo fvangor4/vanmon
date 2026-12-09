@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookEntries, bookProgress, pageCount, pageOf } from './menus';
+import { bookBigView, bookEntries, bookProgress, pageCount, pageOf } from './menus';
 import type { CreatureData, SpeciesDef } from './creatures';
 
 const sp = (id: string): SpeciesDef => ({
@@ -42,5 +42,35 @@ describe('paging', () => {
     expect(pageOf([], 0, 6)).toEqual([]);
     expect(pageOf(items, 9, 6)).toEqual([12]);
     expect(pageOf(items, -1, 6)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+});
+
+describe('bookBigView (the big picture you get by tapping a Book tile)', () => {
+  const species: SpeciesDef = { ...sp('emberpup'), name: 'Emberpup' };
+  const where = 'Lives at Grassy Route.';
+
+  it('a caught creature shows its type and name, and says them with where it lives', () => {
+    expect(bookBigView({ species, status: 'caught' }, where)).toEqual({
+      label: '🔥 Emberpup',
+      say: 'Emberpup! A Fire creature. Lives at Grassy Route.',
+    });
+  });
+
+  it('a creature only seen shows its name as a question, and asks you to catch one', () => {
+    expect(bookBigView({ species, status: 'seen' }, where)).toEqual({
+      label: 'Emberpup?',
+      say: 'You saw Emberpup. Can you catch one? Lives at Grassy Route.',
+    });
+  });
+
+  it('a creature never met keeps its name and type secret, and still says where to look', () => {
+    const view = bookBigView({ species, status: 'unknown' }, where);
+    expect(view).toEqual({ label: '???', say: 'A mystery creature! Lives at Grassy Route.' });
+    expect(`${view.label} ${view.say}`).not.toMatch(/Emberpup|Fire|🔥/);
+  });
+
+  it('says nothing extra, and leaves no stray space, when there is nowhere to find it', () => {
+    expect(bookBigView({ species, status: 'unknown' }, '').say).toBe('A mystery creature!');
+    expect(bookBigView({ species, status: 'caught' }, '').say).toBe('Emberpup! A Fire creature.');
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { findPath, isBeside, parseMap, type GameMap, type MapDef, type Point } from './map';
 import { AREAS, MAPS, START } from '../data/maps';
 import { TYPE_ICON } from './battleText';
+import { PLACE_ICON, PRIZE_ICON, RARE_ICON } from './whereFound';
 import { NPCS } from './npcs';
 
 function def(rows: string[], extra: Partial<MapDef> = {}): MapDef {
@@ -213,10 +214,10 @@ describe('game maps', () => {
     expect(new Set(icons).size, 'no two places share a picture').toBe(icons.length);
   });
 
-  it('no place picture is also a type picture (💧 in the Book would read as "a water creature")', () => {
-    const typeIcons = Object.values(TYPE_ICON);
+  it('no place picture already means something else in the Book (💧 would read as "a water creature", 🏆 as "a prize")', () => {
+    const taken = [...Object.values(TYPE_ICON), PRIZE_ICON, RARE_ICON, PLACE_ICON];
     for (const d of Object.values(MAPS)) {
-      if (d.icon) expect(typeIcons, `${d.id} ${d.icon}`).not.toContain(d.icon);
+      if (d.icon) expect(taken, `${d.id} ${d.icon}`).not.toContain(d.icon);
     }
   });
 });

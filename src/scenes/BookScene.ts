@@ -6,8 +6,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { AREAS, MAPS } from '../data/maps';
-import { bookEntries, bookProgress, pageCount, pageOf, type BookRow } from '../logic/menus';
-import { creatureKind, TYPE_ICON } from '../logic/battleText';
+import { bookBigView, bookEntries, bookProgress, pageCount, pageOf, type BookRow } from '../logic/menus';
 import type { SpeciesDef } from '../logic/creatures';
 import { NPCS } from '../logic/npcs';
 import { whereFound, whereIcons, whereText, type WhereFound } from '../logic/whereFound';
@@ -17,6 +16,10 @@ import { speaker } from '../ui/speech';
 import { MenuScene } from './menuBase';
 
 const PER_PAGE = 8;
+/** The most room a tile (200 wide) has for its row of place pictures. */
+const STRIP_WIDTH = 176;
+/** The room under the place pictures in the big view, down to the panel's edge. */
+const BIG_LINE = { top: 574, height: 82 };
 
 /** Where a creature can be found, read from the same maps and NPCs the game plays by. */
 function findWhere(species: SpeciesDef): WhereFound {
@@ -73,7 +76,9 @@ export class BookScene extends MenuScene {
     bg.lineStyle(4, row.status === 'caught' ? COLORS[row.species.type] : 0xb0bec5).strokeRoundedRect(-100, -110, 200, 220, 24);
     t.add(bg);
     // The bottom strip is the same on every tile, met or not: where to go looking.
-    t.add(this.add.text(0, 89, whereIcons(findWhere(row.species)).join(' '), { fontFamily: FONT, fontSize: '30px' }).setOrigin(0.5));
+    const strip = this.add.text(0, 89, whereIcons(findWhere(row.species)).join(' '), { fontFamily: FONT, fontSize: '30px' }).setOrigin(0.5);
+    if (strip.width > STRIP_WIDTH) strip.setScale(STRIP_WIDTH / strip.width); // many places: shrink to stay inside the tile
+    t.add(strip);
     t.setSize(200, 220).setInteractive({ useHandCursor: true });
     onTap(t, () => this.showBig(row));
     if (row.status === 'unknown') {
@@ -93,8 +98,8 @@ export class BookScene extends MenuScene {
     const sp = row.species;
     const found = findWhere(sp);
     const where = whereText(found);
-    const hello = caught ? `${sp.name}! ${creatureKind(sp.type)}` : met ? `You saw ${sp.name}. Can you catch one?` : 'A mystery creature!';
-    speaker.say(`${hello} ${where}`.trim());
+    const view = bookBigView(row, where);
+    speaker.say(view.say);
     const layer = this.add.container(0, 0).setDepth(100);
     const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.5).setOrigin(0).setInteractive();
     const g = this.add.graphics();
@@ -106,13 +111,14 @@ export class BookScene extends MenuScene {
       : this.add.text(GAME_WIDTH / 2, 290, '❓', { fontFamily: FONT, fontSize: '200px' }).setOrigin(0.5);
     if (met && !caught) (pic as Phaser.GameObjects.Image).setTintFill(0x5a6b78);
     const label = this.add
-      .text(GAME_WIDTH / 2, 478, caught ? `${TYPE_ICON[sp.type]} ${sp.name}` : met ? `${sp.name}?` : '???', { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#1d2b3a' })
+      .text(GAME_WIDTH / 2, 478, view.label, { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#1d2b3a' })
       .setOrigin(0.5);
     // Where to find it: the same little pictures as on the tile, bigger, then the words read aloud.
     const icons = this.add.text(GAME_WIDTH / 2, 540, whereIcons(found).join(' '), { fontFamily: FONT, fontSize: '44px' }).setOrigin(0.5);
     const line = this.add
-      .text(GAME_WIDTH / 2, 574, where, { fontFamily: FONT, fontSize: '30px', color: '#1d2b3a', align: 'center', wordWrap: { width: 560 } })
+      .text(GAME_WIDTH / 2, BIG_LINE.top, where, { fontFamily: FONT, fontSize: '30px', color: '#1d2b3a', align: 'center', wordWrap: { width: 560 } })
       .setOrigin(0.5, 0);
+    if (line.height > BIG_LINE.height) line.setScale(BIG_LINE.height / line.height); // a very long line: shrink to stay inside the panel
     layer.add([shade, g, pic, label, icons, line]);
     this.tweens.add({ targets: pic, scale: pic.scale * 1.06, yoyo: true, repeat: -1, duration: 500 });
     onTap(shade, () => {

@@ -148,6 +148,7 @@ rigor:
 - [~] 6. Check every Book page in the preview against Done when, then say in
       the creature guide that the Book's place comes from `areas` on its own.
       files: docs/ADDING_CREATURES.md
+      commits: [efc126e]
 
 ## Log
 - approved by the user 2026-12-08 ("Approve, build it"); base 634bbe5.
@@ -181,3 +182,23 @@ rigor:
 - noticed, not fixed (already so before this change): long names such as
   "Shiny Shadehog?" run nearly the full width of a tile.
 - task 6: implemented. Guide says the Book's place comes from `areas` on its own.
+- review (code, whole change 634bbe5..efc126e): findings, 7.
+  1. fallback-picture test passed on `undefined` → fixed: asserts `PLACE_ICON`
+     for none, empty and spaces.
+  2. pop-up words and the "name stays secret" rule were untested in the scene →
+     fixed: pure `bookBigView(row, where)` in `src/logic/menus.ts` with tests;
+     the scene only draws it.
+  3. guide over-promised for `"wild": false`, and the build's message did not
+     say what to fix → fixed: guide reworded; the test's message names the
+     species and the file to change.
+  4. mirror test → fixed: the Book is compared with `speciesForArea` over the
+     shipped data per area, in order, plus a shipped two-home creature in
+     walking order.
+  5. no guard on how much fits → fixed: the tile's row and the pop-up line
+     shrink to their box. Checked in the preview with a made-up creature living
+     in all three places and rare (4 pictures = 140px of 176; line = 2 lines).
+  6. a place picture could equal 🏆 / ✨ / 📍 → fixed: the test forbids those too.
+  7. first NPC / first map wins silently → disagree, not changed: there is one
+     NPC and one spot; which giver the Book should name when two give the same
+     creature is a design question for the day a second one exists, and a rule
+     invented now would be untested guesswork.

@@ -4,7 +4,8 @@ import { AREAS, MAPS } from '../data/maps';
 import { validateCreatureData, type SpeciesDef } from './creatures';
 import type { MapDef } from './map';
 import { NPCS, type NpcDef } from './npcs';
-import { whereFound, whereIcons, whereText, type Place, type World } from './whereFound';
+import { speciesForArea } from './encounters';
+import { PLACE_ICON, whereFound, whereIcons, whereText, type Place, type World } from './whereFound';
 
 const sp = (id: string, extra: Partial<SpeciesDef> = {}): SpeciesDef => ({
   id, name: id, type: 'fire', image: `${id}.svg`, baseStats: { hp: 50, attack: 50, defense: 50 }, moves: ['bump', 'spark'], ...extra,
@@ -65,9 +66,11 @@ describe('whereFound', () => {
     expect(found.places.map((p) => p.id)).toEqual(['route']);
   });
 
-  it('a place with no picture of its own still gets one', () => {
-    const plain: World = { ...world, maps: { ...world.maps, pond: map('pond', 'Sparkle Pond', undefined) } };
-    expect(whereFound(sp('ponder', { areas: ['pond'] }), plain).places[0].icon).not.toBe('');
+  it('a place with no picture of its own (none, or only spaces) gets the plain pin', () => {
+    for (const icon of [undefined, '', '  ']) {
+      const plain: World = { ...world, maps: { ...world.maps, pond: map('pond', 'Sparkle Pond', icon) } };
+      expect(whereFound(sp('ponder', { areas: ['pond'] }), plain).places[0].icon, JSON.stringify(icon)).toBe(PLACE_ICON);
+    }
   });
 });
 
@@ -78,17 +81,24 @@ describe('the shipped game', () => {
   it('every creature in the Book has somewhere to be found: a place, or someone who gives it', () => {
     for (const species of data.species) {
       const found = whereFound(species, shippedWorld);
-      expect(found.places.length + (found.prize ? 1 : 0), species.id).toBeGreaterThan(0);
+      const fix =
+        species.wild === false
+          ? `"${species.id}" is "wild": false, so someone has to give it: make it an NPC's speciesId in src/logic/npcs.ts`
+          : `"${species.id}" lives in no place with tall grass: check its "areas" against AREAS in src/data/maps.ts`;
+      expect(found.places.length > 0 || found.prize !== undefined, fix).toBe(true);
     }
   });
 
-  it('every wild creature is found exactly where the tall grass can meet it', () => {
-    for (const species of data.species) {
-      const expected = Object.keys(AREAS).filter(
-        (id) => species.wild !== false && (!species.areas || species.areas.includes(id)),
-      );
-      expect(whereFound(species, shippedWorld).places.map((p) => p.id).sort(), species.id).toEqual(expected.sort());
+  it('the Book and the tall grass agree: each place lists exactly the creatures you can meet there', () => {
+    for (const id of Object.keys(AREAS)) {
+      const inBook = data.species.filter((s) => whereFound(s, shippedWorld).places.some((p) => p.id === id));
+      expect(inBook.map((s) => s.id), id).toEqual(speciesForArea(data, id).map((s) => s.id));
     }
+  });
+
+  it('lists a creature with two homes in the order you walk to them', () => {
+    const twoHomes = data.species.find((s) => s.areas?.includes('route') && s.areas.includes('pond'))!;
+    expect(whereFound(twoHomes, shippedWorld).places.map((p) => p.name)).toEqual(['Grassy Route', 'Sparkle Pond']);
   });
 
   it('the Gold Kid, in Home Town, gives the prize creature', () => {
