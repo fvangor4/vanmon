@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 base: 634bbe5
 rigor:
   tests: tdd
@@ -118,37 +118,37 @@ rigor:
       a creature exists.
 
 ## Tasks
-- [~] 1. Every area with wild meetings has a place picture next to its name
+- [x] 1. Every area with wild meetings has a place picture next to its name
       (an `icon` on the map def), and a test over the shipped maps checks each
       one has both.
       files: src/logic/map.ts, src/data/maps.ts, src/logic/map.test.ts
       commits: [cd3c036]
-- [~] 2. Pure `whereFound(species, ...)`: from a species, the maps/areas and
+- [x] 2. Pure `whereFound(species, ...)`: from a species, the maps/areas and
       the NPCs (passed in, no scene code) it returns the places (id, name,
       icon, in map order), or the prize giver and the giver's map, plus the
       rare flag. Tests for the cases in Done when, and one over the shipped
       data that no species comes back empty.
       files: src/logic/whereFound.ts, src/logic/whereFound.test.ts
       commits: [99c12c3]
-- [~] 3. Pure `whereText(found)`: the line written and spoken on the pop-up
+- [x] 3. Pure `whereText(found)`: the line written and spoken on the pop-up
       ("Lives at …", "A prize from … on …", with "Rare!" when rare), with a
       test pinning each wording.
       files: src/logic/whereFound.ts, src/logic/whereFound.test.ts
       commits: [6117dbb]
-- [~] 4. Book tiles show the place picture(s), 🏆 for a prize and ✨ for rare,
+- [x] 4. Book tiles show the place picture(s), 🏆 for a prize and ✨ for rare,
       on caught, seen and ❓ tiles alike, clear of the picture and the name.
       Uses task 2's `whereFound`.
       files: src/scenes/BookScene.ts
       commits: [e9a7f53]
-- [~] 5. The big pop-up writes the place line under the name and adds it to
+- [x] 5. The big pop-up writes the place line under the name and adds it to
       the spoken words; ❓ tiles become tappable and open a nameless pop-up
       (big ❓ + place line). Uses task 3's `whereText`.
       files: src/scenes/BookScene.ts
       commits: [f03d2ee]
-- [~] 6. Check every Book page in the preview against Done when, then say in
+- [x] 6. Check every Book page in the preview against Done when, then say in
       the creature guide that the Book's place comes from `areas` on its own.
       files: docs/ADDING_CREATURES.md
-      commits: [efc126e]
+      commits: [efc126e, 231b78d, 1df9fa5, 7103cb3]
 
 ## Log
 - approved by the user 2026-12-08 ("Approve, build it"); base 634bbe5.
@@ -222,3 +222,9 @@ rigor:
      fixed: a made-up creature listing its homes backwards is run against the
      shipped maps and must come out Grassy Route, Sparkle Pond, Alien Valley.
      Also (reviewer's aside) the "no two places share a picture" check trims.
+- re-review of 7103cb3: pass. All six tasks reviewed and done.
+- ship gate: `npm run build` passes at 7103cb3 (type check, 447 tests,
+  production build, offline-cache check). Whole diff 634bbe5..HEAD touches only
+  the files named in the tasks and in the Log entries above.
+- not done: the push. The last Done-when line (the live site's Book shows the
+  place pictures) waits for the user's go-ahead to push to `main`.
