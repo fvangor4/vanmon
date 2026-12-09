@@ -216,3 +216,9 @@ rigor:
   6. the tile's name row has no fit guard ("Shiny Accelerator?") → not changed
      here: already so before this change and outside its scope (see "noticed,
      not fixed" above). Offered to the user as a follow-up.
+- second-round fixes committed in 1df9fa5. Full build: 446 tests pass.
+- re-review of 1df9fa5: findings, 1. Originals 1, 2, 3, 5 confirmed resolved.
+  1. deleting the shipped order test left the order of the real maps unpinned →
+     fixed: a made-up creature listing its homes backwards is run against the
+     shipped maps and must come out Grassy Route, Sparkle Pond, Alien Valley.
+     Also (reviewer's aside) the "no two places share a picture" check trims.

@@ -209,7 +209,7 @@ describe('game maps', () => {
       expect(MAPS[id], id).toBeDefined();
       expect(MAPS[id].name.trim(), `${id} name`).not.toBe('');
       expect((MAPS[id].icon ?? '').trim(), `${id} picture`).not.toBe('');
-      return MAPS[id].icon;
+      return MAPS[id].icon?.trim(); // the Book trims it too
     });
     expect(new Set(icons).size, 'no two places share a picture').toBe(icons.length);
   });

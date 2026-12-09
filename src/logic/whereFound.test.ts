@@ -106,6 +106,16 @@ describe('the shipped game', () => {
     }
   });
 
+  it('lists places in the order you walk to them from home: Grassy Route, Sparkle Pond, Alien Valley', () => {
+    // A made-up creature that lists its homes backwards, so only the order of the real maps can put them right.
+    const backwards = sp('backwards', { areas: ['valley', 'pond', 'route'] });
+    expect(whereFound(backwards, shippedWorld).places.map((p) => p.name)).toEqual([
+      'Grassy Route',
+      'Sparkle Pond',
+      'Alien Valley',
+    ]);
+  });
+
   it('the Gold Kid, in Home Town, gives the prize creature', () => {
     expect(whereFound(data.species.find((s) => s.id === 'super-shadehog')!, shippedWorld)).toEqual({
       places: [],
