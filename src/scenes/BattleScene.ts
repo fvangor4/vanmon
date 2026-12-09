@@ -19,6 +19,8 @@ const WILD_SPOT = { x: 760, y: 230 };
 const PLAYER_SPOT = { x: 270, y: 400 };
 const CREATURE_SIZE = 230;
 const BALL_TEXTURE = 'ball';
+/** Under the foe's card: one ball per creature on a trainer's team. */
+const TEAM_DOTS = { x: 84, y: 176, gap: 34, scale: 0.42 };
 
 const wait = (scene: Phaser.Scene, ms: number) => new Promise<void>((r) => scene.time.delayedCall(ms, r));
 
@@ -146,6 +148,8 @@ export class BattleScene extends Phaser.Scene {
   private wildCard!: HpCard;
   private playerCard!: HpCard;
   private menu: Phaser.GameObjects.GameObject[] = [];
+  /** A trainer's team, one ball each; asleep ones turn grey. Empty in a wild battle. */
+  private teamDots: Phaser.GameObjects.Image[] = [];
   /** The NPC being battled, or undefined in a wild battle. */
   private npc?: NpcDef;
   /** An NPC id the launch named that doesn't exist (a bug): the battle is skipped. */
@@ -160,6 +164,7 @@ export class BattleScene extends Phaser.Scene {
     this.npc = data.npc !== undefined && !this.unknownNpc ? NPCS[data.npc] : undefined;
     this.battle = startBattle(session().state.party, data.wild, this.npc ? { npcId: this.npc.id } : {});
     this.menu = [];
+    this.teamDots = [];
   }
 
   create(): void {
@@ -184,6 +189,7 @@ export class BattleScene extends Phaser.Scene {
     this.wildCard.show(s.speciesById(wild.speciesId), wild);
     this.playerCard = new HpCard(this, 640, 400, true);
     this.playerCard.show(s.speciesById(active.speciesId), active);
+    if (this.npc) this.drawTeamDots();
     this.dialog = new DialogBox(this);
 
     this.cameras.main.fadeIn(250);
@@ -300,10 +306,10 @@ export class BattleScene extends Phaser.Scene {
       // iPad mid-celebration never loses a catch or a level-up.
       const fighter = state.party[state.activeIndex];
       const result = state.outcome ? this.saveOutcome(state) : null;
-      const before = this.battle;
       for (const e of events) {
         if (e.kind === 'swap') this.battle = { ...this.battle, activeIndex: e.partyIndex };
-        await this.play(e, before);
+        if (e.kind === 'foeNext') this.battle = { ...this.battle, wild: e.creature };
+        await this.play(e);
       }
       this.battle = state;
       if (result) {
@@ -330,7 +336,7 @@ export class BattleScene extends Phaser.Scene {
     return { wentToBox: state.outcome === 'caught' && prev.party.length >= PARTY_MAX, prize };
   }
 
-  private async play(e: BattleEvent, before: BattleState): Promise<void> {
+  private async play(e: BattleEvent): Promise<void> {
     const text = battleText(e, this.names());
     switch (e.kind) {
       case 'move': {
@@ -343,7 +349,7 @@ export class BattleScene extends Phaser.Scene {
       case 'damage': {
         const target = e.target === 'wild' ? this.wildSprite : this.playerSprite;
         const card = e.target === 'wild' ? this.wildCard : this.playerCard;
-        const maxHp = e.target === 'wild' ? before.wild.maxHp : this.battle.party[this.battle.activeIndex].maxHp;
+        const maxHp = e.target === 'wild' ? this.battle.wild.maxHp : this.battle.party[this.battle.activeIndex].maxHp;
         target.setTintFill(0xffffff);
         this.cameras.main.shake(e.effectiveness === 'super' ? 250 : 120, e.effectiveness === 'super' ? 0.012 : 0.004);
         this.time.delayedCall(120, () => target.clearTint());
@@ -354,6 +360,7 @@ export class BattleScene extends Phaser.Scene {
       case 'faint': {
         const target = e.side === 'wild' ? this.wildSprite : this.playerSprite;
         this.tweens.add({ targets: target, y: target.y + 40, alpha: 0, duration: 500 });
+        if (e.side === 'wild') this.markTeamDotAsleep();
         if (text) await this.say(text);
         break;
       }
@@ -361,6 +368,15 @@ export class BattleScene extends Phaser.Scene {
         const c = this.battle.party[e.partyIndex];
         this.playerSprite.setTexture(creatureTexture(c.speciesId)).setDisplaySize(CREATURE_SIZE * 1.1, CREATURE_SIZE * 1.1).setAlpha(1).setY(PLAYER_SPOT.y);
         this.playerCard.show(session().speciesById(c.speciesId), c);
+        if (text) await this.say(text);
+        break;
+      }
+      case 'foeNext': {
+        // The trainer's next creature slides in from the right, like the first one.
+        const c = e.creature;
+        this.wildSprite.setTexture(creatureTexture(c.speciesId)).setDisplaySize(CREATURE_SIZE, CREATURE_SIZE).setAlpha(1).setPosition(GAME_WIDTH + 200, WILD_SPOT.y);
+        this.tweens.add({ targets: this.wildSprite, x: WILD_SPOT.x, duration: 600, ease: 'Back.Out' });
+        this.wildCard.show(session().speciesById(c.speciesId), c);
         if (text) await this.say(text);
         break;
       }
@@ -447,6 +463,24 @@ export class BattleScene extends Phaser.Scene {
       .particles(WILD_SPOT.x, WILD_SPOT.y, BALL_TEXTURE, { speed: 220, scale: { start: 0.25, end: 0 }, tint: 0xffd23f, lifespan: 700, quantity: 16, emitting: false })
       .explode(16);
     await this.say(prizeText(this.npc!.name, name, where), true);
+  }
+
+  /** One ball per team creature under the foe's card (trainer battles only). */
+  private drawTeamDots(): void {
+    const size = this.battle.knockouts.length + 1 + this.battle.bench.length;
+    this.teamDots = Array.from({ length: size }, (_, i) =>
+      this.add.image(TEAM_DOTS.x + i * TEAM_DOTS.gap, TEAM_DOTS.y, BALL_TEXTURE).setScale(TEAM_DOTS.scale),
+    );
+    this.battle.knockouts.forEach((_, i) => this.dimDot(this.teamDots[i]));
+  }
+
+  private markTeamDotAsleep(): void {
+    const dot = this.teamDots.find((d) => d.alpha === 1);
+    if (dot) this.dimDot(dot);
+  }
+
+  private dimDot(dot: Phaser.GameObjects.Image): void {
+    dot.setTintFill(0x9e9e9e).setAlpha(0.55);
   }
 
   private leave(): void {

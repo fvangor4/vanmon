@@ -2,7 +2,8 @@
 // a list of events for the battle scene to animate and read aloud.
 // The player always acts first; the wild creature picks a random move.
 // On 'caught', state.wild is the creature to add to the player's collection.
-// In an NPC battle (npcId set), "wild" is the NPC's creature and can't be caught.
+// In an NPC battle (npcId set), "wild" is the NPC's creature out now and can't be
+// caught; the rest of its team waits on the bench and comes out in order.
 // When the player's creature faints and another is awake, the battle waits
 // (mustPick) for a swap to the next one; it's lost only when all are asleep.
 
@@ -16,10 +17,22 @@ export const WILD_DAMAGE_SCALE = 0.6;
 export type Side = 'player' | 'wild';
 export type Outcome = 'won' | 'lost' | 'ran' | 'caught';
 
+/** A foe creature put to sleep, and the party slot of the creature that did it. */
+export interface Knockout {
+  partyIndex: number;
+  speciesId: string;
+  level: number;
+}
+
 export interface BattleState {
   party: Creature[];
   activeIndex: number;
+  /** The foe creature out now (wild or a trainer's). */
   wild: Creature;
+  /** A trainer's creatures still waiting, in the order they come out. Empty in a wild battle. */
+  bench: Creature[];
+  /** Every foe creature put to sleep so far, in order. */
+  knockouts: Knockout[];
   outcome: Outcome | null;
   /** Set when battling an NPC's creature instead of a wild one. */
   npcId?: string;
@@ -40,6 +53,8 @@ export type BattleEvent =
   | { kind: 'swap'; partyIndex: number }
   /** The player's creature fainted and someone else is awake: pick who goes next. */
   | { kind: 'pickNext' }
+  /** A trainer's creature fell asleep and this one comes out next (now state.wild). */
+  | { kind: 'foeNext'; creature: Creature }
   | { kind: 'catch'; wiggles: number; caught: boolean }
   | { kind: 'ran' }
   | { kind: 'won' }
@@ -74,14 +89,20 @@ export function makeBattleContext(data: CreatureData, rng: Rng): BattleContext {
   };
 }
 
-export function startBattle(party: Creature[], wild: Creature, opts: { npcId?: string } = {}): BattleState {
-  if (wild.hp <= 0) throw new Error('cannot battle a wild creature that is already asleep');
+/** `foes`: one wild creature, or a trainer's team (out in order). */
+export function startBattle(party: Creature[], foes: Creature | Creature[], opts: { npcId?: string } = {}): BattleState {
+  const team = Array.isArray(foes) ? foes : [foes];
+  if (team.length === 0) throw new Error('cannot battle a team with no creatures');
+  if (team.some((c) => c.hp <= 0)) throw new Error('cannot battle a creature that is already asleep');
   const activeIndex = party.findIndex((c) => c.hp > 0);
   if (activeIndex === -1) throw new Error('cannot battle: every party creature is asleep');
+  const [first, ...rest] = team;
   return {
     party: party.map((c) => ({ ...c })),
     activeIndex,
-    wild: { ...wild },
+    wild: { ...first },
+    bench: rest.map((c) => ({ ...c })),
+    knockouts: [],
     outcome: null,
     ...(opts.npcId === undefined ? {} : { npcId: opts.npcId }),
   };
@@ -137,6 +158,8 @@ export function takeTurn(prev: BattleState, action: BattleAction, ctx: BattleCon
     ...prev,
     party: prev.party.map((c) => ({ ...c })),
     wild: { ...prev.wild },
+    bench: prev.bench.map((c) => ({ ...c })),
+    knockouts: [...prev.knockouts],
   };
   const events: BattleEvent[] = [];
   if (prev.mustPick && action.kind !== 'swap') throw new Error('pick who goes next first');
@@ -175,8 +198,17 @@ export function takeTurn(prev: BattleState, action: BattleAction, ctx: BattleCon
       if (moveId === undefined) throw new Error(`creature has no move ${action.moveIndex}`);
       attack('player', active, state.wild, ctx.move(moveId), ctx, events);
       if (state.wild.hp === 0) {
-        events.push({ kind: 'faint', side: 'wild' }, { kind: 'won' });
-        state.outcome = 'won';
+        events.push({ kind: 'faint', side: 'wild' });
+        state.knockouts.push({ partyIndex: state.activeIndex, speciesId: state.wild.speciesId, level: state.wild.level });
+        const next = state.bench.shift();
+        if (next) {
+          // The next one just arrived: it waits for the player's move like any turn.
+          state.wild = next;
+          events.push({ kind: 'foeNext', creature: { ...next } });
+        } else {
+          events.push({ kind: 'won' });
+          state.outcome = 'won';
+        }
       } else {
         wildTurn(state, ctx, events);
       }

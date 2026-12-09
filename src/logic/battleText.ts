@@ -76,6 +76,9 @@ export function battleText(e: BattleEvent, n: BattleNames): string | null {
       return `Go, ${n.player(e.partyIndex)}!`;
     case 'pickNext':
       return 'Who will help next? Pick a friend!';
+    case 'foeNext':
+      // The scene names the new creature as the current foe before asking.
+      return npcIntroText(n.npc ?? 'The trainer', n.wild);
     case 'catch':
       if (e.caught) return `Yay! You caught ${n.wild}! 🎉`;
       return ['Oh no! It popped right out!', 'It broke free!', 'Aww! So close!'][e.wiggles] ?? 'It broke free!';

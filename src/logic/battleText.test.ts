@@ -128,6 +128,10 @@ describe('battle text against an NPC', () => {
     expect(battleText({ kind: 'lost' }, names)).toBe("Time for a nap! 💤 Let's go home and rest.");
   });
 
+  it('announces the next creature a trainer sends in (by its name, given as the current foe)', () => {
+    expect(battleText({ kind: 'foeNext', creature: {} as never }, { ...vsGold, wild: 'Zappit' })).toBe('The Gold Kid sends out Zappit!');
+  });
+
   it('introduces the NPC creature, and announces the prize (and where it went)', () => {
     expect(npcIntroText('The Gold Kid', 'Super Shadehog')).toBe('The Gold Kid sends out Super Shadehog!');
     expect(prizeText('The Gold Kid', 'Super Shadehog', 'party')).toBe('The Gold Kid gives you a Super Shadehog to keep! 🎁');

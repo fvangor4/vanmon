@@ -249,6 +249,71 @@ describe('NPC battles', () => {
   });
 });
 
+describe('trainer teams', () => {
+  const team = () => [mon('leafy', 5, 1), mon('watery', 5, 1), mon('firey', 5, 1)];
+
+  it('starts with the first creature out and the rest waiting', () => {
+    const s = startBattle([mon('firey')], team(), { npcId: 'gk' });
+    expect(s.wild.speciesId).toBe('leafy');
+    expect(s.bench.map((c) => c.speciesId)).toEqual(['watery', 'firey']);
+    expect(s.knockouts).toEqual([]);
+  });
+
+  it('a wild battle is a team of one', () => {
+    const s = startBattle([mon('firey')], mon('leafy'));
+    expect(s.bench).toEqual([]);
+  });
+
+  it('sends in the next creature when one falls asleep, and the new one does not attack that turn', () => {
+    const s = startBattle([mon('firey')], team(), { npcId: 'gk' });
+    const { state, events } = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(events.map((e) => e.kind)).toEqual(['move', 'damage', 'faint', 'foeNext']);
+    expect(events.at(-1)).toMatchObject({ kind: 'foeNext', creature: { speciesId: 'watery' } });
+    expect(state.outcome).toBeNull();
+    expect(state.wild.speciesId).toBe('watery');
+    expect(state.wild.hp).toBe(1);
+    expect(state.bench.map((c) => c.speciesId)).toEqual(['firey']);
+    expect(state.party[0].hp).toBe(s.party[0].hp);
+  });
+
+  it('is won only after the whole team is asleep', () => {
+    let s: BattleState = startBattle([mon('firey')], team(), { npcId: 'gk' });
+    s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    expect(s.outcome).toBeNull();
+    expect(s.wild.speciesId).toBe('firey');
+    const last = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(last.events.slice(-2).map((e) => e.kind)).toEqual(['faint', 'won']);
+    expect(last.state.outcome).toBe('won');
+    expect(last.state.bench).toEqual([]);
+  });
+
+  it('records each knockout with the party slot of the creature that did it', () => {
+    let s: BattleState = startBattle([mon('firey'), mon('leafy', 7)], [mon('leafy', 4, 1), mon('watery', 6, 1)], { npcId: 'gk' });
+    s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    s = takeTurn(s, { kind: 'swap', partyIndex: 1 }, ctx(0.5)).state;
+    s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    expect(s.outcome).toBe('won');
+    expect(s.knockouts).toEqual([
+      { partyIndex: 0, speciesId: 'leafy', level: 4 },
+      { partyIndex: 1, speciesId: 'watery', level: 6 },
+    ]);
+  });
+
+  it('refuses a team with no creatures, or one that starts asleep', () => {
+    expect(() => startBattle([mon('firey')], [], { npcId: 'gk' })).toThrow();
+    expect(() => startBattle([mon('firey')], [mon('leafy'), mon('watery', 5, 0)], { npcId: 'gk' })).toThrow();
+  });
+
+  it('does not mutate the team passed in', () => {
+    const t = team();
+    const s = startBattle([mon('firey')], t, { npcId: 'gk' });
+    takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(t.map((c) => c.hp)).toEqual([1, 1, 1]);
+    expect(s.bench).toHaveLength(2);
+  });
+});
+
 describe('catch', () => {
   it('catches the wild creature after 3 wiggles and ends the battle', () => {
     const s = startBattle([mon('firey')], mon('watery'));

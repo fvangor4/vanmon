@@ -147,12 +147,12 @@ rigor:
       battle (BattleScene.ts:178). Player sprite also code-drawn (textures.ts:230-270).
 
 ## Tasks
-- [~] 1. Your side: a faint asks you to pick the next awake creature. The battle is
+- [x] 1. Your side: a faint asks you to pick the next awake creature. The battle is
       lost only when all have fainted (engine + the pick screen in battle).
       files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
       src/logic/battleText.ts, src/logic/battleText.test.ts
-      commits: [5bd7ada]
-- [ ] 2. Foe teams: the engine holds `foes[]`. The next foe is sent in with an
+      commits: [5bd7ada, fbfd857]
+- [~] 2. Foe teams: the engine holds `foes[]`. The next foe is sent in with an
       event and read-aloud text, it's won when all have fainted, and each knockout is
       recorded with which of your creatures did it. The scene shows the "sends in"
       text and the dots for how many are left. Wild battles are a team of one.
@@ -160,7 +160,8 @@ rigor:
       src/logic/battleText.ts, src/logic/battleText.test.ts
 - [ ] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
       run. The prize is given at a given level. Also pin: a won/ran/caught battle
-      after a mid-battle faint saves that creature at hp 0 (not healed).
+      after a mid-battle faint saves that creature at hp 0 (not healed). Every foe
+      that came out is marked seen in the Book.
       files: src/logic/gameState.ts, src/logic/gameState.test.ts,
       src/scenes/BattleScene.ts
 - [ ] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
@@ -194,3 +195,6 @@ commits.
 - 2026-12-09: approved at 22bf3e8.
 - task 1: implemented. `mustPick` + `pickNext` event in engine; only a swap is accepted while waiting; that swap is free (no foe turn); party pick screen without Back, dialog hidden over it. 49 targeted tests pass. Preview check deferred to after task 2 (same screen changes).
 - task 1 review: spec findings: (a) slot-0 refusal untyped → asserted /already out/ (in 5bd7ada); (b) pick screen not tested / Done-when 7 → deferred, preview check after task 2 (repo has no scene tests); (c) heal-on-loss coverage note, no change. Code findings: (1) no test for voluntary swap → faint → pickNext → added; (2) no trainer-battle pick test → added; (3) mustPick set false vs unset → now deleted on pick, test pins shape; (4) a non-lost outcome can now save a party creature at hp 0, unpinned → pin in task 3 (gameState.test.ts is task 3's file); (5) scene mustPick branch untested → preview check after task 2.
+- task 1: re-review of fbfd857 passed. Done.
+- task 2: implemented. `wild` stays the foe out now; `bench` holds the rest, `knockouts` records {partyIndex, speciesId, level}; `foeNext` event carries the new creature; startBattle takes one creature or a team. Scene slides the next one in, shows dots under the foe card (trainer battles). 59 targeted tests pass. Preview (save backed up and restored): wild battle, 1-HP lead faints → pick screen (no Back, asleep one greyed) → Emberpup out at full HP, menu back; Gold Kid launched with a 3-creature team → next ones slide in, dots grey out one by one, 'You beat the Gold Kid!' only after the third. No console errors. Covers task 1's deferred scene check.
+- note for task 3: markSeen uses only battle.wild (last foe); mark every foe that came out as seen.
