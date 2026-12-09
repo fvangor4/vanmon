@@ -1,0 +1,14 @@
+{
+  "trainers": [
+    {
+      "id": "gold-kid",
+      "name": "The Gold Kid",
+      "image": "gold-kid.svg",
+      "team": [{ "species": "super-shadehog", "level": 6 }],
+      "greeting": "Hi! I'm the Gold Kid! ✨ Answer my three math questions, then let's battle!",
+      "rematchGreeting": "Hi again! ✨ Rematch? Answer three new math questions, then let's battle!",
+      "quiz": "addition",
+      "prize": { "species": "super-shadehog", "level": 6 }
+    }
+  ]
+}

@@ -146,6 +146,12 @@ rigor:
       shown on map OverworldScene.ts:100-103 and math screen MathScene.ts:59, not in
       battle (BattleScene.ts:178). Player sprite also code-drawn (textures.ts:230-270).
 
+- [x] Who else reads NPCS (found while starting task 4)?
+      → gameState.ts:8,109-110 (applyBattleOutcome, synchronously), whereFound.ts:8,41,56-58
+      (World.npcs, "who gives this creature"), whereFound.test.ts:6,16,85-97 (shipped
+      world check incl. "prize giver stands on a map"), BookScene.ts:11,26,
+      OverworldScene.ts:10,100,277-281, MathScene.ts:8, BattleScene.ts:11,165-166.
+
 ## Tasks
 - [x] 1. Your side: a faint asks you to pick the next awake creature. The battle is
       lost only when all have fainted (engine + the pick screen in battle).
@@ -159,17 +165,18 @@ rigor:
       files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
       src/logic/battleText.ts, src/logic/battleText.test.ts
       commits: [e0b6598, 88022e4]
-- [~] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
+- [x] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
       run. Also pin: a won/ran/caught battle
       after a mid-battle faint saves that creature at hp 0 (not healed). Every foe
       that came out is marked seen in the Book.
       files: src/logic/gameState.ts, src/logic/gameState.test.ts,
       src/scenes/BattleScene.ts
-- [ ] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
+      commits: [f5ece3d, fcdb59a, aa58256]
+- [~] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
       the creature data and maps, team builder, greeting), with tests against the
       shipped file. Pure, not wired in yet. The Gold Kid entry: Super Shadehog level
       6, today's greetings, quiz, prize level 6.
-      files: public/data/trainers.json, src/logic/trainers.ts,
+      files: src/data/trainers.json (moved from public/data, see Log), src/logic/trainers.ts,
       src/logic/trainers.test.ts
 - [ ] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
       Overworld, Math and Battle use the trainer's team, greeting, quiz flag and
@@ -180,7 +187,9 @@ rigor:
       check-dist caches trainers.json.
       files: src/scenes/BootScene.ts, src/scenes/OverworldScene.ts,
       src/scenes/MathScene.ts, src/scenes/BattleScene.ts, src/logic/npcs.ts,
-      src/logic/npcs.test.ts, scripts/check-dist.mjs
+      src/logic/npcs.test.ts, src/logic/gameState.ts, src/logic/gameState.test.ts,
+      src/logic/whereFound.ts, src/logic/whereFound.test.ts, src/scenes/BookScene.ts,
+      src/logic/map.ts (comment only)
 - [ ] 6. Picture: `public/trainers/gold-kid.svg`, ported shape for shape from
       drawGoldKid. Boot loads trainer images as `trainer:<id>`, and the map and math
       screen use them. Remove drawGoldKid. art test and check-dist cover trainer
@@ -206,3 +215,6 @@ commits.
 - task 3: implemented. applyBattleOutcome gives xpForWin(k.level) per knockout to k.partyIndex on every outcome; a creature at hp 0 stays 0 after a level-up; levelUps is now per slot `{partyIndex, levels}`; every foe that came out marked seen. Scene: active creature fills its EXP bar whenever its XP changed (not only on a win); other slots that grew get a read-aloud level line. "Prize at a given level" moved to task 5 (needs the trainer's prize data). 33 gameState tests pass, tsc clean. Preview of a trainer loss with XP → in the final preview pass after task 5.
 - task 3 review, spec: (1) 'caught' missing from the asleep pin → added; (2) gameState tests hand-build knockouts → the engine side (right partyIndex) is pinned by task 2's "records each knockout with the party slot" test; no change; (3) prize level → task 5, as planned. Code: (1) per-slot merge of level-ups untested → test with one slot growing several levels over two knockouts and a second slot; (2) on a loss the EXP fill ended by filling the asleep creature's HP bar (save already healed) → an asleep creature stays shown asleep; (3) asleep pin passed before the change → it is the pin task 1's review asked for, not a red test; now slot 0 also has a knockout so it goes through the XP path; (4) stale JSDoc removed.
 - task 3 re-review of fcdb59a: (1) asleep pin still didn't level slot 0, so ran/caught never reached the hp-0 rule → slot 0 now starts at 49 XP and grows to 6 in all three outcomes; mutation-checked (dropping the rule fails it); (2) the "stay shown asleep after a loss" fix in BattleScene has no test → ACCEPTED gap: no scene test harness; checked in the final preview pass after task 5.
+- task 3: re-review of aa58256 passed. Done.
+- task 4: DEVIATION from Intent: trainers.json lives at `src/data/trainers.json` and is imported into the bundle (like maps.ts), not fetched from public/data. Reason: NPCS is read synchronously in gameState (applyBattleOutcome), whereFound/Book and three scenes; a runtime fetch would mean threading loaded data through all of them. Still checked at boot and in tests against creatures.json + maps. Consequence: Done-when 5's "check-dist fails if trainers.json is missing from the offline cache" is moot (it's inside the JS bundle, which check-dist already covers); trainer images still need the check (task 6). Task 5's file list grows to cover gameState, whereFound(+test) and BookScene, the other NPCS readers.
+- task 4: implemented. TRAINERS record, validateTrainers (lists every problem: species, levels 1–20, team 1–3, image name, name, greetings, quiz, duplicate ids, map npc not in file, prize giver standing nowhere), trainerTeam, trainerGreeting. Gold Kid entry per plan. 18 tests pass, tsc clean. Not wired in yet.

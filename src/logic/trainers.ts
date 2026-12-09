@@ -1,0 +1,125 @@
+// Trainers: people on the maps who battle with a team. Who they are lives in
+// src/data/trainers.json; where they stand lives in src/data/maps.ts (npcs).
+// Beating one the first time gives its prize (see applyBattleOutcome in gameState.ts).
+
+import { createCreature, type Creature, type CreatureData } from './creatures';
+import type { MapDef } from './map';
+import { LEVEL_CAP } from './xp';
+import shipped from '../data/trainers.json';
+
+export const TEAM_MAX = 3;
+
+export interface TeamMember {
+  species: string;
+  level: number;
+}
+
+export interface TrainerDef {
+  id: string;
+  /** Shown and read aloud, e.g. "The Gold Kid". */
+  name: string;
+  /** A file name in public/trainers/: their picture on the map and the math screen. */
+  image: string;
+  /** 1 to 3 creatures, sent out in this order. */
+  team: TeamMember[];
+  /** Read aloud the first time you talk to them. */
+  greeting: string;
+  /** Read aloud once you've beaten them. */
+  rematchGreeting: string;
+  /** Asks math questions before battling. Without it, the battle starts right after the greeting. */
+  quiz?: 'addition';
+  /** Given the first time you beat them. */
+  prize?: TeamMember;
+}
+
+export class TrainerDataError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`trainers.json has problems:\n- ${problems.join('\n- ')}`);
+    this.name = 'TrainerDataError';
+  }
+}
+
+/** Every trainer by id. Checked against creatures.json and the maps at start-up and in the tests. */
+export const TRAINERS: Record<string, TrainerDef> = Object.fromEntries(
+  (shipped.trainers as TrainerDef[]).map((t) => [t.id, t]),
+);
+
+const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Just a file name in public/trainers/, no folders. */
+const IMAGE_PATTERN = /^[A-Za-z0-9_-]+\.(png|svg|jpe?g|webp)$/i;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+const isLevel = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= LEVEL_CAP;
+
+function checkMember(m: unknown, what: string, label: string, species: Set<string>, problems: string[]): void {
+  const rec = isRecord(m) ? m : {};
+  if (!isText(rec.species) || !species.has(rec.species)) {
+    problems.push(`${label}: ${what} "${String(rec.species)}" is not in creatures.json`);
+  }
+  if (!isLevel(rec.level)) problems.push(`${label}: ${what.replace(/ ".*/, '')} needs a level from 1 to ${LEVEL_CAP}`);
+}
+
+function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: string[]): void {
+  const t = isRecord(raw) ? raw : {};
+  const label = isText(t.id) ? `trainer "${t.id}"` : `trainer ${i + 1}`;
+  if (!isText(t.id)) problems.push(`${label}: missing id`);
+  else if (!ID_PATTERN.test(t.id)) problems.push(`${label}: id must be lowercase letters, numbers and dashes (like "gold-kid")`);
+  if (!isText(t.name)) problems.push(`${label}: missing name`);
+  if (!isText(t.image) || !IMAGE_PATTERN.test(t.image)) {
+    problems.push(`${label}: image must be a file name in public/trainers/ (like "${isText(t.id) ? t.id : 'trainer'}.svg")`);
+  }
+  if (!Array.isArray(t.team) || t.team.length < 1 || t.team.length > TEAM_MAX) {
+    problems.push(`${label}: team must have 1 to ${TEAM_MAX} creatures`);
+  } else {
+    t.team.forEach((m, j) => checkMember(m, `team creature ${j + 1}`, label, species, problems));
+  }
+  if (!isText(t.greeting)) problems.push(`${label}: missing greeting`);
+  if (!isText(t.rematchGreeting)) problems.push(`${label}: missing rematchGreeting`);
+  if (t.quiz !== undefined && t.quiz !== 'addition') problems.push(`${label}: quiz can only be "addition"`);
+  if (t.prize !== undefined) checkMember(t.prize, 'prize', label, species, problems);
+}
+
+/** Checks raw trainers.json against the creatures and maps; returns it typed, or throws listing every problem. */
+export function validateTrainers(raw: unknown, data: CreatureData, maps: Record<string, MapDef>): TrainerDef[] {
+  if (!isRecord(raw) || !Array.isArray(raw.trainers)) {
+    throw new TrainerDataError(['file must contain a JSON object with a "trainers" list']);
+  }
+  const list: unknown[] = raw.trainers;
+  const problems: string[] = [];
+  const species = new Set(data.species.map((s) => s.id));
+  list.forEach((t, i) => checkTrainer(t, i, species, problems));
+
+  const ids = list.filter(isRecord).map((t) => t.id).filter(isText);
+  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) problems.push(`duplicate trainer id "${id}"`);
+
+  const standing = new Set<string>();
+  for (const m of Object.values(maps)) {
+    for (const n of m.npcs ?? []) {
+      standing.add(n.id);
+      if (!ids.includes(n.id)) problems.push(`map "${m.id}" has "${n.id}" standing on it, who is not in trainers.json`);
+    }
+  }
+  for (const t of list.filter(isRecord)) {
+    if (t.prize !== undefined && isText(t.id) && !standing.has(t.id)) {
+      problems.push(`trainer "${t.id}" gives a prize but stands on no map: add them to a map's npcs in src/data/maps.ts`);
+    }
+  }
+
+  if (problems.length > 0) throw new TrainerDataError(problems);
+  return list as TrainerDef[];
+}
+
+/** The trainer's creatures, in order, at their levels, wide awake. */
+export function trainerTeam(trainer: TrainerDef, data: CreatureData): Creature[] {
+  return trainer.team.map((m) => {
+    const species = data.species.find((s) => s.id === m.species);
+    if (!species) throw new Error(`${trainer.name}'s creature "${m.species}" is not in creatures.json`);
+    return createCreature(species, m.level);
+  });
+}
+
+/** What the trainer says when you walk up and talk to them (read aloud). */
+export function trainerGreeting(trainer: TrainerDef, beatenBefore: boolean): string {
+  return beatenBefore ? trainer.rematchGreeting : trainer.greeting;
+}

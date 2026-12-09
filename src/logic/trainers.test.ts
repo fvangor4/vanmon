@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import { validateCreatureData, type CreatureData } from './creatures';
+import type { MapDef } from './map';
+import { TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
+import { MAPS } from '../data/maps';
+import shippedCreatures from '../../public/data/creatures.json';
+import shippedTrainers from '../data/trainers.json';
+
+const data: CreatureData = {
+  moves: [
+    { id: 'bump', name: 'Bump', type: 'normal', power: 35 },
+    { id: 'spark', name: 'Spark', type: 'fire', power: 45 },
+  ],
+  species: [
+    { id: 'firey', name: 'Firey', type: 'fire', image: 'f.svg', baseStats: { hp: 50, attack: 50, defense: 50 }, moves: ['bump', 'spark'] },
+    { id: 'blazey', name: 'Blazey', type: 'fire', image: 'b.svg', baseStats: { hp: 60, attack: 55, defense: 45 }, moves: ['bump', 'spark'] },
+  ],
+};
+const map = (id: string, npcs: MapDef['npcs'] = []): MapDef => ({ id, name: id, rows: ['...'], warps: [], npcs });
+const maps = { town: map('town', [{ id: 'coach', x: 0, y: 0 }]) };
+
+const coach = (patch: Record<string, unknown> = {}): Record<string, unknown> => ({
+  id: 'coach',
+  name: 'Coach Flame',
+  image: 'coach.svg',
+  team: [
+    { species: 'firey', level: 8 },
+    { species: 'blazey', level: 10 },
+  ],
+  greeting: "I'm Coach Flame! Let's battle!",
+  rematchGreeting: 'Back for more?',
+  prize: { species: 'blazey', level: 10 },
+  ...patch,
+});
+const file = (...trainers: unknown[]) => ({ trainers });
+
+/** The problems the validator lists for a file (empty when it passes). */
+function problems(raw: unknown, mapDefs: Record<string, MapDef> = maps): string[] {
+  try {
+    validateTrainers(raw, data, mapDefs);
+    return [];
+  } catch (e) {
+    if (e instanceof TrainerDataError) return e.problems;
+    throw e;
+  }
+}
+
+describe('the shipped trainers.json', () => {
+  it('passes the checks against the shipped creatures and maps', () => {
+    const creatures = validateCreatureData(shippedCreatures);
+    expect(() => validateTrainers(shippedTrainers, creatures, MAPS)).not.toThrow();
+  });
+
+  it('has the Gold Kid as before: Super Shadehog at level 6, the same greetings, math first, and a level-6 prize', () => {
+    expect(TRAINERS['gold-kid']).toEqual({
+      id: 'gold-kid',
+      name: 'The Gold Kid',
+      image: 'gold-kid.svg',
+      team: [{ species: 'super-shadehog', level: 6 }],
+      greeting: "Hi! I'm the Gold Kid! ✨ Answer my three math questions, then let's battle!",
+      rematchGreeting: "Hi again! ✨ Rematch? Answer three new math questions, then let's battle!",
+      quiz: 'addition',
+      prize: { species: 'super-shadehog', level: 6 },
+    });
+  });
+
+  it('TRAINERS holds every trainer in the file, by id', () => {
+    expect(Object.keys(TRAINERS).sort()).toEqual(shippedTrainers.trainers.map((t) => t.id).sort());
+  });
+});
+
+describe('validateTrainers', () => {
+  it('accepts a good trainer and returns it typed', () => {
+    const [t] = validateTrainers(file(coach()), data, maps);
+    expect(t.name).toBe('Coach Flame');
+    expect(t.team).toHaveLength(2);
+  });
+
+  it('accepts a trainer with no prize and no quiz, standing nowhere yet', () => {
+    expect(problems(file(coach({ prize: undefined })), { town: map('town') })).toEqual([]);
+  });
+
+  it('names a creature that is not in creatures.json, in the team or the prize', () => {
+    expect(problems(file(coach({ team: [{ species: 'nope', level: 5 }] })))).toEqual([
+      'trainer "coach": team creature 1 "nope" is not in creatures.json',
+    ]);
+    expect(problems(file(coach({ prize: { species: 'nada', level: 5 } })))).toEqual([
+      'trainer "coach": prize "nada" is not in creatures.json',
+    ]);
+  });
+
+  it('wants levels from 1 to 20, whole numbers', () => {
+    for (const level of [0, 21, 5.5, '5']) {
+      expect(problems(file(coach({ team: [{ species: 'firey', level }] }))), String(level)).toEqual([
+        'trainer "coach": team creature 1 needs a level from 1 to 20',
+      ]);
+    }
+    expect(problems(file(coach({ prize: { species: 'firey', level: 25 } })))).toEqual([
+      'trainer "coach": prize needs a level from 1 to 20',
+    ]);
+  });
+
+  it('wants a team of 1 to 3 creatures', () => {
+    expect(problems(file(coach({ team: [] })))).toEqual(['trainer "coach": team must have 1 to 3 creatures']);
+    const four = Array.from({ length: 4 }, () => ({ species: 'firey', level: 5 }));
+    expect(problems(file(coach({ team: four })))).toEqual(['trainer "coach": team must have 1 to 3 creatures']);
+    expect(problems(file(coach({ team: 'firey' })))).toEqual(['trainer "coach": team must have 1 to 3 creatures']);
+  });
+
+  it('wants a picture file name, a name and both greetings', () => {
+    expect(problems(file(coach({ image: undefined })))).toEqual([
+      'trainer "coach": image must be a file name in public/trainers/ (like "coach.svg")',
+    ]);
+    expect(problems(file(coach({ image: '../x.svg' })))).toHaveLength(1);
+    expect(problems(file(coach({ name: ' ' })))).toEqual(['trainer "coach": missing name']);
+    expect(problems(file(coach({ greeting: '' })))).toEqual(['trainer "coach": missing greeting']);
+    expect(problems(file(coach({ rematchGreeting: undefined })))).toEqual(['trainer "coach": missing rematchGreeting']);
+  });
+
+  it('only knows the addition quiz', () => {
+    expect(problems(file(coach({ quiz: 'addition' })))).toEqual([]);
+    expect(problems(file(coach({ quiz: 'spelling' })))).toEqual(['trainer "coach": quiz can only be "addition"']);
+  });
+
+  it('refuses a missing or badly written id, and the same id twice', () => {
+    expect(problems(file(coach({ id: 'Coach Flame' })))[0]).toMatch(/id must be lowercase/);
+    expect(problems(file(coach(), coach()))).toEqual(['duplicate trainer id "coach"']);
+  });
+
+  it('refuses someone standing on a map who is not in trainers.json', () => {
+    const withStranger = { town: map('town', [{ id: 'coach', x: 0, y: 0 }, { id: 'stranger', x: 1, y: 0 }]) };
+    expect(problems(file(coach()), withStranger)).toEqual(['map "town" has "stranger" standing on it, who is not in trainers.json']);
+  });
+
+  it('refuses a prize giver who stands on no map (the prize could never be won)', () => {
+    expect(problems(file(coach()), { town: map('town') })).toEqual([
+      'trainer "coach" gives a prize but stands on no map: add them to a map\'s npcs in src/data/maps.ts',
+    ]);
+  });
+
+  it('lists every problem at once', () => {
+    expect(problems(file(coach({ name: '', team: [] }), coach({ id: 'x', image: 'nope', prize: undefined })))).toHaveLength(3);
+  });
+
+  it('refuses a file that is not an object with a trainers list', () => {
+    expect(problems([])).toEqual(['file must contain a JSON object with a "trainers" list']);
+    expect(problems({ trainers: {} })).toEqual(['file must contain a JSON object with a "trainers" list']);
+  });
+});
+
+describe('trainerTeam', () => {
+  const t = validateTrainers(file(coach()), data, maps)[0];
+
+  it("is the trainer's creatures in order, at their levels, wide awake", () => {
+    const team = trainerTeam(t, data);
+    expect(team.map((c) => [c.speciesId, c.level])).toEqual([
+      ['firey', 8],
+      ['blazey', 10],
+    ]);
+    for (const c of team) expect(c.hp).toBe(c.maxHp);
+  });
+
+  it('refuses a creature missing from creatures.json', () => {
+    expect(() => trainerTeam(t, { ...data, species: [data.species[0]] })).toThrow(/blazey/);
+  });
+});
+
+describe('trainerGreeting', () => {
+  const t = TRAINERS['gold-kid'] as TrainerDef;
+  it('greets a first visit, and a rematch once beaten', () => {
+    expect(trainerGreeting(t, false)).toBe(t.greeting);
+    expect(trainerGreeting(t, true)).toBe(t.rematchGreeting);
+  });
+});
