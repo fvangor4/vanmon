@@ -122,10 +122,59 @@ describe('party and Box', () => {
 });
 
 describe('applyBattleOutcome', () => {
-  const finished = (g: GameState, wild: Creature, patch: Partial<BattleState>): BattleState => ({
-    ...startBattle(g.party, { ...wild, hp: wild.maxHp }),
-    wild,
-    ...patch,
+  /** A finished battle as the engine leaves it: a win has knocked out the foe with the active creature. */
+  const finished = (g: GameState, wild: Creature, patch: Partial<BattleState>): BattleState => {
+    const b: BattleState = { ...startBattle(g.party, { ...wild, hp: wild.maxHp }), wild, ...patch };
+    if (b.outcome === 'won' && !patch.knockouts) b.knockouts = [{ partyIndex: b.activeIndex, speciesId: wild.speciesId, level: wild.level }];
+    return b;
+  };
+  const ko = (partyIndex: number, speciesId: string, level: number) => ({ partyIndex, speciesId, level });
+
+  it('XP: each foe put to sleep gives its XP to the creature that did it', () => {
+    const g = withParty([mon('firey'), mon('firey'), mon('watery')]);
+    const b = finished(g, mon('watery', 6, 0), { outcome: 'won', activeIndex: 1, knockouts: [ko(0, 'firey', 4), ko(1, 'watery', 6)] });
+    const { state } = applyBattleOutcome(g, b, data);
+    expect(state.party.map((c) => c.xp)).toEqual([xpForWin(4), xpForWin(6), 0]);
+  });
+
+  it('XP: one creature that put two foes to sleep gets both', () => {
+    const g = withParty([mon('firey')]);
+    const b = finished(g, mon('watery', 6, 0), { outcome: 'won', knockouts: [ko(0, 'firey', 2), ko(0, 'watery', 3)] });
+    expect(applyBattleOutcome(g, b, data).state.party[0].xp).toBe(xpForWin(2) + xpForWin(3));
+  });
+
+  it('XP: kept after a loss or a run (beating 2 of 3 still counts)', () => {
+    const g = withParty([mon('firey'), mon('firey')]);
+    for (const outcome of ['lost', 'ran'] as const) {
+      const b = finished(g, mon('watery'), { outcome, knockouts: [ko(1, 'firey', 4)] });
+      expect(applyBattleOutcome(g, b, data).state.party[1].xp, outcome).toBe(xpForWin(4));
+    }
+  });
+
+  it('XP: a creature that fell asleep after its knockout stays asleep after a win, even if it grows a level', () => {
+    const g = withParty([{ ...mon('firey'), xp: 49 }, mon('firey')]);
+    const b = finished(g, mon('watery', 5, 0), { outcome: 'won', activeIndex: 1, knockouts: [ko(0, 'firey', 5), ko(1, 'watery', 5)] });
+    b.party[0] = { ...b.party[0], hp: 0 };
+    const { state, levelUps } = applyBattleOutcome(g, b, data);
+    expect(state.party[0].level).toBe(6);
+    expect(state.party[0].hp).toBe(0);
+    expect(levelUps).toEqual([{ partyIndex: 0, levels: [6] }]);
+  });
+
+  it('a creature asleep at the end of a won or run battle is saved asleep (not healed)', () => {
+    const g = withParty([mon('firey'), mon('firey')]);
+    for (const outcome of ['won', 'ran'] as const) {
+      const b = finished(g, mon('watery', 5, outcome === 'won' ? 0 : 3), { outcome, activeIndex: 1 });
+      b.party[0] = { ...b.party[0], hp: 0 };
+      expect(applyBattleOutcome(g, b, data).state.party[0].hp, outcome).toBe(0);
+    }
+  });
+
+  it('marks every foe that came out as seen, not just the last one', () => {
+    const g = withParty([mon('firey')]);
+    const b = finished(g, mon('firey', 5, 0), { outcome: 'won', knockouts: [ko(0, 'watery', 4), ko(0, 'firey', 5)] });
+    const g2 = { ...g, book: {} };
+    expect(applyBattleOutcome(g2, b, data).state.book).toEqual({ watery: 'seen', firey: 'seen' });
   });
 
   it('won: keeps HP from the battle, marks the wild species seen, and gives XP to the creature that fought', () => {
@@ -145,7 +194,7 @@ describe('applyBattleOutcome', () => {
     const g = withParty([{ ...mon('firey'), xp: 49 }]);
     const wild = mon('watery', 5, 0);
     const { state, levelUps } = applyBattleOutcome(g, finished(g, wild, { outcome: 'won', wild }), data);
-    expect(levelUps).toEqual([6]);
+    expect(levelUps).toEqual([{ partyIndex: 0, levels: [6] }]);
     expect(state.party[0].level).toBe(6);
   });
 
@@ -229,6 +278,7 @@ describe('applyBattleOutcome in a Gold Kid battle', () => {
     ...startBattle(g.party, { ...foe, hp: foe.maxHp }, { npcId: 'gold-kid' }),
     wild: foe,
     outcome,
+    knockouts: outcome === 'won' ? [{ partyIndex: 0, speciesId: foe.speciesId, level: foe.level }] : [],
   });
 
   it('first win: XP, plus a fresh Super Shadehog at the battle level, and the win is remembered', () => {

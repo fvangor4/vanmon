@@ -316,9 +316,10 @@ export class BattleScene extends Phaser.Scene {
       }
       this.battle = state;
       if (result) {
-        // Only a win earns XP; the fighter's party slot is the same in the saved game.
-        const xp = state.outcome === 'won' ? { before: fighter, after: session().state.party[state.activeIndex] } : null;
-        await this.celebrate(xp, result.wentToBox, result.prize);
+        // XP comes from every knockout, whatever the ending; party slots are the same in the saved game.
+        const after = session().state.party[state.activeIndex];
+        const xp = after.level !== fighter.level || after.xp !== fighter.xp ? { before: fighter, after } : null;
+        await this.celebrate(xp, result.levelUps, result.wentToBox, result.prize);
       } else if (state.mustPick) this.showSwapMenu(true);
       else this.showMainMenu();
     } catch (err) {
@@ -329,14 +330,14 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private saveOutcome(state: BattleState): { wentToBox: boolean; prize: OutcomeResult['prize'] } {
+  private saveOutcome(state: BattleState): { wentToBox: boolean; prize: OutcomeResult['prize']; levelUps: OutcomeResult['levelUps'] } {
     const s = session();
     const prev = s.state;
-    const { state: next, prize } = applyBattleOutcome(prev, state, s.data);
+    const { state: next, prize, levelUps } = applyBattleOutcome(prev, state, s.data);
     s.state = next;
     s.stepsSinceBattle = 0;
     s.save();
-    return { wentToBox: state.outcome === 'caught' && prev.party.length >= PARTY_MAX, prize };
+    return { wentToBox: state.outcome === 'caught' && prev.party.length >= PARTY_MAX, prize, levelUps };
   }
 
   private async play(e: BattleEvent): Promise<void> {
@@ -427,10 +428,20 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private async celebrate(xp: { before: Creature; after: Creature } | null, wentToBox: boolean, prize: OutcomeResult['prize']): Promise<void> {
+  private async celebrate(
+    xp: { before: Creature; after: Creature } | null,
+    levelUps: OutcomeResult['levelUps'],
+    wentToBox: boolean,
+    prize: OutcomeResult['prize'],
+  ): Promise<void> {
     const n = this.names();
     if (wentToBox) await this.say(boxText(n.wild), true);
+    // The creature out now fills its EXP bar; others who earned a level just hear it.
     if (xp) await this.fillXp(xp.before, xp.after, n.player(this.battle.activeIndex));
+    for (const { partyIndex, levels } of levelUps) {
+      if (partyIndex === this.battle.activeIndex) continue;
+      for (const level of levels) await this.say(levelUpText(n.player(partyIndex), level), true);
+    }
     if (prize && this.npc) await this.givePrize(prize.creature, prize.where);
     this.leave();
   }

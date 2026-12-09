@@ -90,7 +90,8 @@ export function withdrawFromBox(state: GameState, boxIndex: number): GameState {
 export interface OutcomeResult {
   state: GameState;
   /** Levels the creature that fought reached (for the celebration). */
-  levelUps: number[];
+  /** Party slots that grew, and the levels each reached (for the celebration). */
+  levelUps: { partyIndex: number; levels: number[] }[];
   /** The creature won for beating an NPC the first time. */
   prize?: { creature: Creature; where: 'party' | 'box' };
 }
@@ -113,18 +114,29 @@ export function applyBattleOutcome(
     battle.party.length === prev.party.length && battle.party.every((c, i) => c.uid === prev.party[i].uid);
   if (!sameParty) throw new Error('battle result is for a different party');
   checkSlot(battle.party, battle.activeIndex, 'party');
-  let state: GameState = markSeen({ ...prev, party: battle.party.map((c) => ({ ...c })) }, battle.wild.speciesId);
-  let levelUps: number[] = [];
+  let state: GameState = { ...prev, party: battle.party.map((c) => ({ ...c })) };
+  // Every foe that came out goes in the Book, not just the last one.
+  for (const id of [...battle.knockouts.map((k) => k.speciesId), battle.wild.speciesId]) state = markSeen(state, id);
+  const levelUps: OutcomeResult['levelUps'] = [];
+  // Each foe put to sleep gives its XP to the creature that did it, however the battle ended.
+  for (const k of battle.knockouts) {
+    checkSlot(state.party, k.partyIndex, 'party');
+    const before = state.party[k.partyIndex];
+    const species = data.species.find((s) => s.id === before.speciesId);
+    if (!species) throw new Error(`unknown species "${before.speciesId}"`);
+    const result = gainXp(before, xpForWin(k.level), species);
+    // Growing a level doesn't wake up a creature that fell asleep later in the battle.
+    state.party[k.partyIndex] = before.hp === 0 ? { ...result.creature, hp: 0 } : result.creature;
+    if (result.levelUps.length > 0) {
+      const entry = levelUps.find((l) => l.partyIndex === k.partyIndex);
+      if (entry) entry.levels.push(...result.levelUps);
+      else levelUps.push({ partyIndex: k.partyIndex, levels: result.levelUps });
+    }
+  }
   let prize: OutcomeResult['prize'];
 
   switch (battle.outcome) {
     case 'won': {
-      const fighter = state.party[battle.activeIndex];
-      const species = data.species.find((s) => s.id === fighter.speciesId);
-      if (!species) throw new Error(`unknown species "${fighter.speciesId}"`);
-      const result = gainXp(fighter, xpForWin(battle.wild.level), species);
-      levelUps = result.levelUps;
-      state.party[battle.activeIndex] = result.creature;
       if (npc && !state.npcsBeaten.includes(npc.id)) {
         const prizeSpecies = data.species.find((s) => s.id === npc.speciesId);
         if (!prizeSpecies) throw new Error(`unknown species "${npc.speciesId}"`);

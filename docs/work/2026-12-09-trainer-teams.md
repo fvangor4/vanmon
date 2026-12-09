@@ -152,14 +152,15 @@ rigor:
       files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
       src/logic/battleText.ts, src/logic/battleText.test.ts
       commits: [5bd7ada, fbfd857]
-- [~] 2. Foe teams: the engine holds `foes[]`. The next foe is sent in with an
+- [x] 2. Foe teams: the engine holds `foes[]`. The next foe is sent in with an
       event and read-aloud text, it's won when all have fainted, and each knockout is
       recorded with which of your creatures did it. The scene shows the "sends in"
       text and the dots for how many are left. Wild battles are a team of one.
       files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
       src/logic/battleText.ts, src/logic/battleText.test.ts
-- [ ] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
-      run. The prize is given at a given level. Also pin: a won/ran/caught battle
+      commits: [e0b6598, 88022e4]
+- [~] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
+      run. Also pin: a won/ran/caught battle
       after a mid-battle faint saves that creature at hp 0 (not healed). Every foe
       that came out is marked seen in the Book.
       files: src/logic/gameState.ts, src/logic/gameState.test.ts,
@@ -172,7 +173,9 @@ rigor:
       src/logic/trainers.test.ts
 - [ ] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
       Overworld, Math and Battle use the trainer's team, greeting, quiz flag and
-      prize. A trainer with no quiz battles straight after the greeting. Remove
+      prize, and the prize comes at the trainer's prize level (moved here from
+      task 3: npcs.ts has no level until trainers.json is wired). A trainer with
+      no quiz battles straight after the greeting. Remove
       src/logic/npcs.ts and npcs.test.ts, and move their tests to trainers.test.ts.
       check-dist caches trainers.json.
       files: src/scenes/BootScene.ts, src/scenes/OverworldScene.ts,
@@ -199,3 +202,5 @@ commits.
 - task 2: implemented. `wild` stays the foe out now; `bench` holds the rest, `knockouts` records {partyIndex, speciesId, level}; `foeNext` event carries the new creature; startBattle takes one creature or a team. Scene slides the next one in, shows dots under the foe card (trainer battles). 59 targeted tests pass. Preview (save backed up and restored): wild battle, 1-HP lead faints → pick screen (no Back, asleep one greyed) → Emberpup out at full HP, menu back; Gold Kid launched with a 3-creature team → next ones slide in, dots grey out one by one, 'You beat the Gold Kid!' only after the third. No console errors. Covers task 1's deferred scene check.
 - note for task 3: markSeen uses only battle.wild (last foe); mark every foe that came out as seen.
 - task 2 review, spec: (1) "sends out" vs intent's "sends in" → DISAGREE, kept "sends out": it's the line the kids already hear for the first creature (npcIntroText), and a different verb for later ones would sound inconsistent; the wording is not a Done-when; (2) no foeNext check for the third foe → added; (3) foeNext text relies on the scene setting state.wild before play() → DISAGREE on adding a test: no scene test harness in the repo; verified in preview (names the incoming creature). Code: (1) applyBattleOutcome reads only the last foe (markSeen, prize level) → already task 3 scope (see note above); (2) mutation test vacuous → rewritten to mutate the started state and compare prev state; (3) wild knockout unpinned → asserted in the wild-win test; (4) 'The trainer' fallback untested → added; ordering same as spec (3); (5) dot greying keyed on alpha → now a counter; (6) one ball for a one-creature trainer → intended ("how many are left").
+- task 2: re-review of 88022e4 passed. Done.
+- task 3: implemented. applyBattleOutcome gives xpForWin(k.level) per knockout to k.partyIndex on every outcome; a creature at hp 0 stays 0 after a level-up; levelUps is now per slot `{partyIndex, levels}`; every foe that came out marked seen. Scene: active creature fills its EXP bar whenever its XP changed (not only on a win); other slots that grew get a read-aloud level line. "Prize at a given level" moved to task 5 (needs the trainer's prize data). 33 gameState tests pass, tsc clean. Preview of a trainer loss with XP → in the final preview pass after task 5.
