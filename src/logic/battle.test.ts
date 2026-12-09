@@ -119,13 +119,14 @@ describe('fight', () => {
     expect(state.party[0].hp).toBe(s.party[0].hp);
   });
 
-  it('loses (nap time) when the active creature runs out of HP', () => {
-    const s = startBattle([mon('firey', 5, 1), mon('watery')], mon('watery'));
+  it('loses (nap time) when the last awake creature runs out of HP', () => {
+    const s = startBattle([mon('firey', 5, 1), mon('watery', 5, 0)], mon('watery'));
     const { state, events } = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
     expect(events.slice(-2).map((e) => e.kind)).toEqual(['faint', 'lost']);
     expect(events.at(-2)).toMatchObject({ side: 'player' });
     expect(state.party[0].hp).toBe(0);
     expect(state.outcome).toBe('lost');
+    expect(state.mustPick).toBeFalsy();
   });
 
   it('never drops HP below 0 and reports only the HP actually lost', () => {
@@ -147,9 +148,10 @@ describe('swap', () => {
     expect(state.party[0].hp).toBe(s.party[0].hp);
   });
 
-  it('loses if the creature swapped in runs out of HP', () => {
+  it('loses if the creature swapped in runs out of HP and nobody else is awake', () => {
     const s = startBattle([mon('firey'), mon('leafy', 5, 1)], mon('watery'));
-    const { state, events } = takeTurn(s, { kind: 'swap', partyIndex: 1 }, ctx());
+    const tired = { ...s, party: [{ ...s.party[0], hp: 0 }, s.party[1]] };
+    const { state, events } = takeTurn(tired, { kind: 'swap', partyIndex: 1 }, ctx());
     expect(events.map((e) => e.kind)).toEqual(['swap', 'move', 'damage', 'faint', 'lost']);
     expect(state.outcome).toBe('lost');
     expect(state.party[1].hp).toBe(0);
@@ -160,6 +162,55 @@ describe('swap', () => {
     expect(() => takeTurn(s, { kind: 'swap', partyIndex: 0 }, ctx())).toThrow();
     expect(() => takeTurn(s, { kind: 'swap', partyIndex: 1 }, ctx())).toThrow();
     expect(() => takeTurn(s, { kind: 'swap', partyIndex: 5 }, ctx())).toThrow();
+  });
+});
+
+describe('when your creature faints', () => {
+  it('asks you to pick the next one while another is still awake, instead of losing', () => {
+    const s = startBattle([mon('firey', 5, 1), mon('watery', 5, 0), mon('leafy')], mon('watery'));
+    const { state, events } = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(events.slice(-2)).toEqual([{ kind: 'faint', side: 'player' }, { kind: 'pickNext' }]);
+    expect(state.outcome).toBeNull();
+    expect(state.mustPick).toBe(true);
+    expect(state.party[0].hp).toBe(0);
+  });
+
+  it('the pick brings the new creature out and the foe does not get a free hit', () => {
+    const s = startBattle([mon('firey', 5, 1), mon('leafy')], mon('watery'));
+    const fainted = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    const { state, events } = takeTurn(fainted, { kind: 'swap', partyIndex: 1 }, ctx());
+    expect(events).toEqual([{ kind: 'swap', partyIndex: 1 }]);
+    expect(state.activeIndex).toBe(1);
+    expect(state.mustPick).toBe(false);
+    expect(state.party[1].hp).toBe(s.party[1].hp);
+    expect(state.wild.hp).toBe(fainted.wild.hp);
+  });
+
+  it('only a pick of an awake creature is accepted while waiting for one', () => {
+    const s = startBattle([mon('firey', 5, 1), mon('watery', 5, 0), mon('leafy')], mon('watery'));
+    const fainted = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    expect(() => takeTurn(fainted, { kind: 'swap', partyIndex: 0 }, ctx())).toThrow(/already out/);
+    expect(() => takeTurn(fainted, { kind: 'swap', partyIndex: 1 }, ctx())).toThrow(/asleep/);
+    expect(() => takeTurn(fainted, { kind: 'fight', moveIndex: 0 }, ctx())).toThrow(/pick/);
+    expect(() => takeTurn(fainted, { kind: 'catch' }, ctx())).toThrow(/pick/);
+    expect(() => takeTurn(fainted, { kind: 'run' }, ctx())).toThrow(/pick/);
+  });
+
+  it('goes on through the whole party and is lost only when everyone is asleep', () => {
+    let s: BattleState = startBattle([mon('firey', 5, 1), mon('leafy', 5, 1)], mon('watery'));
+    s = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx()).state;
+    expect(s.outcome).toBeNull();
+    s = takeTurn(s, { kind: 'swap', partyIndex: 1 }, ctx()).state;
+    const last = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(last.events.slice(-2).map((e) => e.kind)).toEqual(['faint', 'lost']);
+    expect(last.state.outcome).toBe('lost');
+  });
+
+  it('works the same after a failed catch in a wild battle', () => {
+    const s = startBattle([mon('firey', 5, 1), mon('leafy')], mon('watery'));
+    const { state, events } = takeTurn(s, { kind: 'catch' }, makeBattleContext(data, seq(0.99, 0.5, 0.5)));
+    expect(events.at(-1)).toEqual({ kind: 'pickNext' });
+    expect(state.mustPick).toBe(true);
   });
 });
 

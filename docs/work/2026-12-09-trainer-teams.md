@@ -1,0 +1,193 @@
+---
+status: approved
+base: 22bf3e8
+rigor:
+  tests: tdd
+  review: spec+code
+  review_at: per-task
+  rereview: always
+  execution: inline
+  triggers_fired: [serialization-shape]
+---
+
+# Trainers get teams, and live in trainers.json
+
+## Intent
+- **Problem:** A trainer battle today is one creature at the player's lead level,
+  and the only trainer (the Gold Kid) is written into the code, picture included.
+  Gyms need leaders with 2–3 creatures, and adding a trainer should be data work
+  like adding a creature. This is the first step toward gyms.
+- **Behavior change:**
+  - **Your side, all battles (wild and trainer):** when your creature faints and
+    another one in the party is still awake, the battle waits while you pick which
+    one goes in next. Only awake creatures can be picked, and the foe doesn't get a
+    free hit. You lose only when every party creature has fainted. Losing heals
+    everyone as today: a wild loss sends you to START, a trainer loss keeps you where
+    you are.
+  - **Trainer teams:** a trainer has 1–3 creatures, in order. When one faints and
+    more are left, the next is sent in, with text read aloud ("The Gold Kid sends in
+    Zappit!"). You win when the whole team has fainted. The battle screen shows how
+    many of the trainer's creatures are left, as a row of dots.
+  - **XP:** each foe creature that faints gives XP (`xpForWin(its level)`) to the
+    creature of yours that knocked it out. You keep that XP however the battle ends
+    (won, lost or ran), so beating 2 of 3 gym creatures still counts. Level-ups are
+    shown at the end, as today.
+  - **trainers.json** (`public/data/trainers.json`, fetched and checked at boot like
+    creatures.json) holds each trainer's `id`, `name`, `image` (a file in
+    `public/trainers/`), `team` (`[{ species, level }]`, 1–3 entries, fixed levels),
+    `greeting`, `rematchGreeting`, an optional `quiz: "addition"`, and an optional
+    `prize: { species, level }`. Where a trainer stands stays in `src/data/maps.ts`
+    (`npcs: [{ id, x, y }]`). A trainer with no quiz battles right after the
+    greeting.
+  - **Gold Kid:** the same as today except for one change you asked for. His one
+    creature is Super Shadehog at a **fixed level 6** (today it copies your lead's
+    level). The prize Super Shadehog also comes at level 6. Same id `gold-kid`, the
+    same greeting text, still asks math questions, same spot in town.
+  - **Gold Kid picture:** becomes `public/trainers/gold-kid.svg`, copied shape for
+    shape from `drawGoldKid`, so he looks the same on the map and on the math
+    screen. The code drawing is removed. The player's own sprite is unchanged.
+- **Out of scope:** gyms, badges, indoor maps or tiles, new areas, save export, an
+  add-trainer skill or doc, showing the trainer's picture in battle, changing Run
+  (still allowed in trainer battles), new trainers.
+- **Existing behavior to keep:** catching is wild only; first win gives the prize
+  once, keyed by `npcsBeaten` (a rematch gives XP only); a trainer loss heals on the
+  spot; old saves load unchanged. **No save change:** `npcsBeaten` already keys by
+  trainer id, so there's no version bump.
+- **Decided (2026-12-09, user):** when your creature faints you pick the next one,
+  in all battles; fixed levels for every trainer; the Gold Kid stays one creature at
+  level 6; pictures come from config for everyone, with the Gold Kid ported to SVG.
+- **Done when:**
+  1. Engine test: with 2+ awake creatures, your active one fainting doesn't end the
+     battle. It asks for a pick, and picking a fainted creature is refused. The
+     battle is `lost` only when all have fainted.
+  2. Engine test: against a 3-creature team, the battle goes on through the second
+     and third foes, a "sends in" event fires for each, and it's `won` only after
+     the third faints.
+  3. gameState test: XP goes per knocked-out foe to the creature that knocked it
+     out, after a win, a loss and a run. The prize is given once, at the prize level.
+  4. Validator test: the shipped trainers.json passes. Bad entries are reported:
+     an unknown species, a level outside 1–20, an empty team or one over 3, a missing
+     image, a duplicate id, a map npc id that isn't in trainers.json, and a prize
+     giver that stands on no map.
+  5. art test: every trainer image exists and is a valid SVG with width and height.
+     check-dist fails the build if trainers.json or a trainer image is missing from
+     the offline cache.
+  6. `grep -r "drawGoldKid\|GOLD_KID" src` finds nothing.
+  7. In the preview: the Gold Kid looks the same on the map and on the math screen.
+     The math screen leads into a battle against a level-6 Super Shadehog. In a wild
+     battle where the lead faints, the pick screen appears and the battle goes on.
+     All of this is done with the save backed up first.
+  8. `npm run build` is green, which includes the tests and check-dist.
+
+## Open Questions
+- [x] Your creature faints → pick next? → yes, in all battles
+- [x] Trainer levels? → fixed for everyone
+- [x] Gold Kid team? → stays one creature, level 6
+- [x] Pictures? → config (image files), Gold Kid ported to SVG
+
+## Unknowns
+- [x] Save shape, version, trainer fields?
+      → `{ version, savedAt, state }` under localStorage `vanmon.save`, backup
+      `vanmon.save.backup` (src/logic/save.ts:12-13, 55-59, 75). `SAVE_VERSION = 2`
+      (save.ts:14). `MIGRATIONS[n]` upgrades v n → n+1; only entry 1 adds
+      `npcsBeaten: []` (save.ts:18-26); loadGame runs them, protectSave on failure
+      (save.ts:217-227). GameState: party, box, book, position, `npcsBeaten: string[]`
+      (src/logic/gameState.ts:20-28, 36). No separate prize flag: membership in
+      npcsBeaten is the flag, keyed by id; Gold Kid id `'gold-kid'`
+      (src/logic/npcs.ts:20); prize given only if id absent, then added
+      (gameState.ts:128-133); load filters to non-empty strings, dedupes
+      (save.ts:273-274).
+- [x] How is the Gold Kid wired end to end?
+      → Constant `GOLD_KID = { id:'gold-kid', name:'The Gold Kid',
+      speciesId:'super-shadehog', texture:'gold-kid' }` (src/logic/npcs.ts:20),
+      registered in `NPCS` (npcs.ts:22); sprite drawn in code
+      (src/scenes/textures.ts:244,254). Placed by `npcs: [{ id:'gold-kid', x:12, y:4 }]`
+      in town (src/data/maps.ts:36, TS module). Greeting hard-coded in `npcGreeting`
+      (npcs.ts:32-36), first vs rematch via npcsBeaten (src/scenes/OverworldScene.ts:286).
+      Overworld starts 'Math' with `{npc:id}` (OverworldScene.ts:288-290); MathScene
+      3 questions (src/scenes/MathScene.ts:44; src/logic/mathQuiz.ts:6-7), ✖ leaves
+      (MathScene.ts:145-148); `startBattle` launches 'Battle' with `npcCreature`
+      (MathScene.ts:128-134); level = `state.party[0].level` (npcs.ts:28). Outcome via
+      `applyBattleOutcome` (src/scenes/BattleScene.ts:320): first win gives a copy at
+      battle level + adds id to npcsBeaten (src/logic/gameState.ts:128-133), prize
+      shown BattleScene.ts:405,429-439; rematch XP only; loss heals in place
+      (gameState.ts:141). Win/loss wording is built from the name in
+      src/logic/battleText.ts:86 (stays templated).
+- [x] How does the battle engine hold the foe and end a battle?
+      → Single foe. `BattleState = { party, activeIndex, wild: Creature, outcome:
+      'won'|'lost'|'ran'|'caught'|null, npcId? }` (src/logic/battle.ts:15-24),
+      `Side = 'player'|'wild'` (battle.ts:14). Foe faints → `outcome='won'`
+      (battle.ts:162-164). **Player loses as soon as the active creature faints, no
+      forced swap, no whole-party check** (battle.ts:116-118). Engine gives no XP:
+      `applyBattleOutcome` does `gainXp(fighter, xpForWin(wild.level))` on win
+      (src/logic/gameState.ts:121-127). npcId set at startBattle (battle.ts:71,80) from
+      BattleScene.ts:161; catching an NPC creature throws (battle.ts:138;
+      gameState.ts:111); no Catch button (BattleScene.ts:240-242); Run allowed in both
+      (battle.ts:132-134). Engine is pure (state + events, `ctx.rng`, battle.ts:45,
+      122-172); scene calls `takeTurn` / `applyBattleOutcome` (BattleScene.ts:293,320).
+- [x] How is creature data stored, loaded, validated?
+      → `public/data/creatures.json` (`moves`, `species`), fetched at runtime
+      (src/scenes/BootScene.ts:29, `publicUrl` src/session.ts:64-66).
+      `validateCreatureData` (src/logic/creatures.ts:91-215) then `validateAreas`
+      (src/logic/encounters.ts:70-92, BootScene.ts:41); errors shown on screen
+      (BootScene.ts:73-76). Tests import the shipped JSON and validate it
+      (src/logic/creatures.test.ts:11,58); art.test.ts:6-27 checks image files;
+      scripts/check-dist.mjs:23-28 fails the build if creatures.json or an image is
+      missing from the offline cache. Images in `public/creatures/`, loaded as
+      `creature:<id>` (BootScene.ts:47-51; session.ts:59-60). Maps are TS in
+      src/data/maps.ts (`MAPS` :8, `AREAS` :129-133).
+- [x] Tests, and how the Gold Kid is drawn?
+      → Vitest, `npm test` (`npm run build` also runs it); tests in
+      src/logic/*.test.ts, src/ui/*.test.ts. Relevant: battle.test.ts (NPC battles
+      166-178), npcs.test.ts (species 20, lead level 29, greeting 47),
+      battleText.test.ts:109-127, gameState.test.ts:215-279, save.test.ts:105,314,324.
+      Gold Kid drawn in code: `drawGoldKid` src/scenes/textures.ts:244-250 (the
+      player's code-drawn kid in GOLD_COLORS :231, registered :254, built :272-277);
+      shown on map OverworldScene.ts:100-103 and math screen MathScene.ts:59, not in
+      battle (BattleScene.ts:178). Player sprite also code-drawn (textures.ts:230-270).
+
+## Tasks
+- [~] 1. Your side: a faint asks you to pick the next awake creature. The battle is
+      lost only when all have fainted (engine + the pick screen in battle).
+      files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
+      src/logic/battleText.ts, src/logic/battleText.test.ts
+- [ ] 2. Foe teams: the engine holds `foes[]`. The next foe is sent in with an
+      event and read-aloud text, it's won when all have fainted, and each knockout is
+      recorded with which of your creatures did it. The scene shows the "sends in"
+      text and the dots for how many are left. Wild battles are a team of one.
+      files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
+      src/logic/battleText.ts, src/logic/battleText.test.ts
+- [ ] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
+      run. The prize is given at a given level.
+      files: src/logic/gameState.ts, src/logic/gameState.test.ts,
+      src/scenes/BattleScene.ts
+- [ ] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
+      the creature data and maps, team builder, greeting), with tests against the
+      shipped file. Pure, not wired in yet. The Gold Kid entry: Super Shadehog level
+      6, today's greetings, quiz, prize level 6.
+      files: public/data/trainers.json, src/logic/trainers.ts,
+      src/logic/trainers.test.ts
+- [ ] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
+      Overworld, Math and Battle use the trainer's team, greeting, quiz flag and
+      prize. A trainer with no quiz battles straight after the greeting. Remove
+      src/logic/npcs.ts and npcs.test.ts, and move their tests to trainers.test.ts.
+      check-dist caches trainers.json.
+      files: src/scenes/BootScene.ts, src/scenes/OverworldScene.ts,
+      src/scenes/MathScene.ts, src/scenes/BattleScene.ts, src/logic/npcs.ts,
+      src/logic/npcs.test.ts, scripts/check-dist.mjs
+- [ ] 6. Picture: `public/trainers/gold-kid.svg`, ported shape for shape from
+      drawGoldKid. Boot loads trainer images as `trainer:<id>`, and the map and math
+      screen use them. Remove drawGoldKid. art test and check-dist cover trainer
+      images. Check in the preview that he looks the same.
+      files: public/trainers/gold-kid.svg, src/scenes/textures.ts,
+      src/scenes/BootScene.ts, src/scenes/OverworldScene.ts, src/scenes/MathScene.ts,
+      src/logic/art.test.ts, scripts/check-dist.mjs
+
+Tasks 5 and 6 go over the ~3-file guide. Each is a single swap of where something
+comes from (code to data), and splitting it would leave the game half-wired between
+commits.
+
+## Log
+- 2026-12-09: plan drafted; 4 design questions answered by user (see Decided).
+- 2026-12-09: approved at 22bf3e8.
+- task 1: implemented. `mustPick` + `pickNext` event in engine; only a swap is accepted while waiting; that swap is free (no foe turn); party pick screen without Back, dialog hidden over it. 49 targeted tests pass. Preview check deferred to after task 2 (same screen changes).

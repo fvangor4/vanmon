@@ -265,7 +265,10 @@ export class BattleScene extends Phaser.Scene {
     this.menu.push(new BigButton(this, 270, GAME_HEIGHT - 70, { icon: '⬅️', label: 'Back', color: COLORS.normal, width: 420, height: 92, onTap: () => this.showMainMenu() }));
   }
 
-  private showSwapMenu(): void {
+  /** `mustPick`: your creature fell asleep, so there's no Back, only who goes next. */
+  private showSwapMenu(mustPick = false): void {
+    // The message box would sit over the second row of party buttons.
+    this.dialog.hide();
     this.clearMenu();
     const s = session();
     const cols = 3;
@@ -281,7 +284,9 @@ export class BattleScene extends Phaser.Scene {
       });
       return b.setEnabled(i !== this.battle.activeIndex && c.hp > 0);
     });
-    this.menu.push(new BigButton(this, 180, GAME_HEIGHT - 70, { icon: '⬅️', label: 'Back', color: COLORS.normal, width: 316, height: 92, onTap: () => this.showMainMenu() }));
+    if (!mustPick) {
+      this.menu.push(new BigButton(this, 180, GAME_HEIGHT - 70, { icon: '⬅️', label: 'Back', color: COLORS.normal, width: 316, height: 92, onTap: () => this.showMainMenu() }));
+    }
   }
 
   // ---- turns -------------------------------------------------------------
@@ -305,7 +310,8 @@ export class BattleScene extends Phaser.Scene {
         // Only a win earns XP; the fighter's party slot is the same in the saved game.
         const xp = state.outcome === 'won' ? { before: fighter, after: session().state.party[state.activeIndex] } : null;
         await this.celebrate(xp, result.wentToBox, result.prize);
-      } else this.showMainMenu();
+      } else if (state.mustPick) this.showSwapMenu(true);
+      else this.showMainMenu();
     } catch (err) {
       // Never leave a child stuck on a screen with no buttons.
       console.error('VanMon battle error', err);
@@ -358,6 +364,10 @@ export class BattleScene extends Phaser.Scene {
         if (text) await this.say(text);
         break;
       }
+      case 'pickNext':
+        // Read the question, then the party buttons come up (no tap needed).
+        if (text) await this.say(text);
+        break;
       case 'catch':
         await this.throwBall(e.wiggles, e.caught);
         if (text) await this.say(text, e.caught);

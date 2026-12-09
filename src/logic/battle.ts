@@ -3,6 +3,8 @@
 // The player always acts first; the wild creature picks a random move.
 // On 'caught', state.wild is the creature to add to the player's collection.
 // In an NPC battle (npcId set), "wild" is the NPC's creature and can't be caught.
+// When the player's creature faints and another is awake, the battle waits
+// (mustPick) for a swap to the next one; it's lost only when all are asleep.
 
 import type { Creature, CreatureData, MoveDef, SpeciesDef } from './creatures';
 import { rollCatch } from './catch';
@@ -21,6 +23,8 @@ export interface BattleState {
   outcome: Outcome | null;
   /** Set when battling an NPC's creature instead of a wild one. */
   npcId?: string;
+  /** The active creature fainted and another is awake: only a swap is accepted next. */
+  mustPick?: boolean;
 }
 
 export type BattleAction =
@@ -34,6 +38,8 @@ export type BattleEvent =
   | { kind: 'damage'; target: Side; amount: number; hpAfter: number; effectiveness: Effectiveness }
   | { kind: 'faint'; side: Side }
   | { kind: 'swap'; partyIndex: number }
+  /** The player's creature fainted and someone else is awake: pick who goes next. */
+  | { kind: 'pickNext' }
   | { kind: 'catch'; wiggles: number; caught: boolean }
   | { kind: 'ran' }
   | { kind: 'won' }
@@ -114,8 +120,14 @@ function wildTurn(state: BattleState, ctx: BattleContext, events: BattleEvent[])
   const active = state.party[state.activeIndex];
   attack('wild', state.wild, active, ctx.move(moveId), ctx, events);
   if (active.hp === 0) {
-    events.push({ kind: 'faint', side: 'player' }, { kind: 'lost' });
-    state.outcome = 'lost';
+    events.push({ kind: 'faint', side: 'player' });
+    if (state.party.some((c) => c.hp > 0)) {
+      events.push({ kind: 'pickNext' });
+      state.mustPick = true;
+    } else {
+      events.push({ kind: 'lost' });
+      state.outcome = 'lost';
+    }
   }
 }
 
@@ -127,6 +139,7 @@ export function takeTurn(prev: BattleState, action: BattleAction, ctx: BattleCon
     wild: { ...prev.wild },
   };
   const events: BattleEvent[] = [];
+  if (prev.mustPick && action.kind !== 'swap') throw new Error('pick who goes next first');
 
   switch (action.kind) {
     case 'run':
@@ -150,7 +163,9 @@ export function takeTurn(prev: BattleState, action: BattleAction, ctx: BattleCon
       if (next.hp === 0) throw new Error('that creature is asleep');
       state.activeIndex = action.partyIndex;
       events.push({ kind: 'swap', partyIndex: action.partyIndex });
-      wildTurn(state, ctx, events);
+      // Replacing a creature that fell asleep is free; a swap by choice costs a turn.
+      if (state.mustPick) state.mustPick = false;
+      else wildTurn(state, ctx, events);
       break;
     }
 

@@ -22,6 +22,10 @@ describe('battleText', () => {
     expect(battleText({ kind: 'faint', side: 'player' }, names)).toBe('Emberpup is sleepy! 💤');
   });
 
+  it('asks who goes next when your creature falls asleep and others are awake', () => {
+    expect(battleText({ kind: 'pickNext' }, names)).toBe('Who will help next? Pick a friend!');
+  });
+
   it('uses the newly sent-out creature after a swap', () => {
     expect(battleText({ kind: 'swap', partyIndex: 1 }, names)).toBe('Go, Puddlefin!');
     expect(battleText({ kind: 'move', side: 'player', moveId: 'x', moveName: 'Splash Shot' }, { ...names, active: 1 })).toBe('Puddlefin used Splash Shot!');
