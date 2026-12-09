@@ -9,6 +9,7 @@ export const MAPS: Record<string, MapDef> = {
   town: {
     id: 'town',
     name: 'Home Town',
+    icon: '🏠',
     home: { x: 7, y: 4 },
     rows: [
     'TTTTTTTTT..TTTTTTTTT',
@@ -37,6 +38,7 @@ export const MAPS: Record<string, MapDef> = {
   route: {
     id: 'route',
     name: 'Grassy Route',
+    icon: '🌿',
     rows: [
     'TTTTTTTTTTTTTTTTTTTTTTTT',
     'T......""""""........TTT',
@@ -67,6 +69,7 @@ export const MAPS: Record<string, MapDef> = {
   pond: {
     id: 'pond',
     name: 'Sparkle Pond',
+    icon: '💧',
     rows: [
     'TTTTTTTTTTTTTTTTTTTT',
     'T..""""......""""..T',
@@ -94,6 +97,7 @@ export const MAPS: Record<string, MapDef> = {
   valley: {
     id: 'valley',
     name: 'Alien Valley',
+    icon: '👽',
     rows: [
     'TTTTTTTTT..TTTTTTTTT',
     'T..................T',

@@ -46,6 +46,8 @@ export interface NpcSpot extends Point {
 export interface MapDef {
   id: string;
   name: string;
+  /** A little picture for the place, so a kid who can't read yet can tell places apart (the Book shows it). */
+  icon?: string;
   rows: string[];
   warps: Warp[];
   /** The home door: stepping on it heals the party. */

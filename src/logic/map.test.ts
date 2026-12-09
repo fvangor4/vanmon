@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findPath, isBeside, parseMap, type GameMap, type MapDef, type Point } from './map';
-import { MAPS, START } from '../data/maps';
+import { AREAS, MAPS, START } from '../data/maps';
 import { NPCS } from './npcs';
 
 function def(rows: string[], extra: Partial<MapDef> = {}): MapDef {
@@ -200,6 +200,16 @@ describe('game maps', () => {
     expect(toValley.length).toBeGreaterThan(0);
     for (const w of toValley) expect(w.y, 'on the bottom row').toBe(pond.height - 1);
     expect(MAPS.valley.name).toBe('Alien Valley');
+  });
+
+  it('every place with wild creatures has a name and its own little picture (the Book shows them)', () => {
+    const icons = Object.keys(AREAS).map((id) => {
+      expect(MAPS[id], id).toBeDefined();
+      expect(MAPS[id].name.trim(), `${id} name`).not.toBe('');
+      expect((MAPS[id].icon ?? '').trim(), `${id} picture`).not.toBe('');
+      return MAPS[id].icon;
+    });
+    expect(new Set(icons).size, 'no two places share a picture').toBe(icons.length);
   });
 });
 
