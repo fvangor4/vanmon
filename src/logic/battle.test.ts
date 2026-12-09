@@ -181,7 +181,8 @@ describe('when your creature faints', () => {
     const { state, events } = takeTurn(fainted, { kind: 'swap', partyIndex: 1 }, ctx());
     expect(events).toEqual([{ kind: 'swap', partyIndex: 1 }]);
     expect(state.activeIndex).toBe(1);
-    expect(state.mustPick).toBe(false);
+    // Back to the same shape as a battle that never needed a pick.
+    expect(state).not.toHaveProperty('mustPick');
     expect(state.party[1].hp).toBe(s.party[1].hp);
     expect(state.wild.hp).toBe(fainted.wild.hp);
   });
@@ -204,6 +205,22 @@ describe('when your creature faints', () => {
     const last = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
     expect(last.events.slice(-2).map((e) => e.kind)).toEqual(['faint', 'lost']);
     expect(last.state.outcome).toBe('lost');
+  });
+
+  it('asks for a pick when the creature you chose to swap in falls asleep', () => {
+    const s = startBattle([mon('firey'), mon('leafy', 5, 1)], mon('watery'));
+    const { state, events } = takeTurn(s, { kind: 'swap', partyIndex: 1 }, ctx());
+    expect(events.map((e) => e.kind)).toEqual(['swap', 'move', 'damage', 'faint', 'pickNext']);
+    expect(state.outcome).toBeNull();
+    expect(state.mustPick).toBe(true);
+  });
+
+  it('works the same in a trainer battle', () => {
+    const s = startBattle([mon('firey', 5, 1), mon('leafy')], mon('watery'), { npcId: 'gold-kid' });
+    const { state, events } = takeTurn(s, { kind: 'fight', moveIndex: 0 }, ctx());
+    expect(events.at(-1)).toEqual({ kind: 'pickNext' });
+    expect(state.outcome).toBeNull();
+    expect(state.mustPick).toBe(true);
   });
 
   it('works the same after a failed catch in a wild battle', () => {

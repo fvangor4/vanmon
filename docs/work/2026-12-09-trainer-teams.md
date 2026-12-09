@@ -151,6 +151,7 @@ rigor:
       lost only when all have fainted (engine + the pick screen in battle).
       files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
       src/logic/battleText.ts, src/logic/battleText.test.ts
+      commits: [5bd7ada]
 - [ ] 2. Foe teams: the engine holds `foes[]`. The next foe is sent in with an
       event and read-aloud text, it's won when all have fainted, and each knockout is
       recorded with which of your creatures did it. The scene shows the "sends in"
@@ -158,7 +159,8 @@ rigor:
       files: src/logic/battle.ts, src/logic/battle.test.ts, src/scenes/BattleScene.ts,
       src/logic/battleText.ts, src/logic/battleText.test.ts
 - [ ] 3. XP per knocked-out foe to whoever knocked it out, kept on a win, loss or
-      run. The prize is given at a given level.
+      run. The prize is given at a given level. Also pin: a won/ran/caught battle
+      after a mid-battle faint saves that creature at hp 0 (not healed).
       files: src/logic/gameState.ts, src/logic/gameState.test.ts,
       src/scenes/BattleScene.ts
 - [ ] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
@@ -191,3 +193,4 @@ commits.
 - 2026-12-09: plan drafted; 4 design questions answered by user (see Decided).
 - 2026-12-09: approved at 22bf3e8.
 - task 1: implemented. `mustPick` + `pickNext` event in engine; only a swap is accepted while waiting; that swap is free (no foe turn); party pick screen without Back, dialog hidden over it. 49 targeted tests pass. Preview check deferred to after task 2 (same screen changes).
+- task 1 review: spec findings: (a) slot-0 refusal untyped → asserted /already out/ (in 5bd7ada); (b) pick screen not tested / Done-when 7 → deferred, preview check after task 2 (repo has no scene tests); (c) heal-on-loss coverage note, no change. Code findings: (1) no test for voluntary swap → faint → pickNext → added; (2) no trainer-battle pick test → added; (3) mustPick set false vs unset → now deleted on pick, test pins shape; (4) a non-lost outcome can now save a party creature at hp 0, unpinned → pin in task 3 (gameState.test.ts is task 3's file); (5) scene mustPick branch untested → preview check after task 2.

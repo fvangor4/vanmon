@@ -164,7 +164,7 @@ export function takeTurn(prev: BattleState, action: BattleAction, ctx: BattleCon
       state.activeIndex = action.partyIndex;
       events.push({ kind: 'swap', partyIndex: action.partyIndex });
       // Replacing a creature that fell asleep is free; a swap by choice costs a turn.
-      if (state.mustPick) state.mustPick = false;
+      if (state.mustPick) delete state.mustPick;
       else wildTurn(state, ctx, events);
       break;
     }
