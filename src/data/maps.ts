@@ -38,7 +38,7 @@ export const MAPS: Record<string, MapDef> = {
   route: {
     id: 'route',
     name: 'Grassy Route',
-    icon: '🌿',
+    icon: '🌾',
     rows: [
     'TTTTTTTTTTTTTTTTTTTTTTTT',
     'T......""""""........TTT',
@@ -69,7 +69,7 @@ export const MAPS: Record<string, MapDef> = {
   pond: {
     id: 'pond',
     name: 'Sparkle Pond',
-    icon: '💧',
+    icon: '🌊',
     rows: [
     'TTTTTTTTTTTTTTTTTTTT',
     'T..""""......""""..T',

@@ -19,8 +19,8 @@ const grass = { chance: 0.15, minLevel: 2, maxLevel: 4 };
 const world: World = {
   maps: {
     town: map('town', 'Home Town', '🏠', { npcs: [{ id: 'gold-kid', x: 0, y: 0 }] }),
-    route: map('route', 'Grassy Route', '🌿'),
-    pond: map('pond', 'Sparkle Pond', '💧'),
+    route: map('route', 'Grassy Route', '🌾'),
+    pond: map('pond', 'Sparkle Pond', '🌊'),
     valley: map('valley', 'Alien Valley', '👽'),
   },
   // Listed out of map order on purpose: the Book follows the maps, not this list.
@@ -31,7 +31,7 @@ const world: World = {
 describe('whereFound', () => {
   it('names the one place a creature lives, with its picture', () => {
     expect(whereFound(sp('ponder', { areas: ['pond'] }), world)).toEqual({
-      places: [{ id: 'pond', name: 'Sparkle Pond', icon: '💧' }],
+      places: [{ id: 'pond', name: 'Sparkle Pond', icon: '🌊' }],
       rare: false,
     });
   });
@@ -101,8 +101,8 @@ describe('the shipped game', () => {
 });
 
 describe('whereText (the line the Book writes and reads aloud)', () => {
-  const route: Place = { id: 'route', name: 'Grassy Route', icon: '🌿' };
-  const pond: Place = { id: 'pond', name: 'Sparkle Pond', icon: '💧' };
+  const route: Place = { id: 'route', name: 'Grassy Route', icon: '🌾' };
+  const pond: Place = { id: 'pond', name: 'Sparkle Pond', icon: '🌊' };
   const valley: Place = { id: 'valley', name: 'Alien Valley', icon: '👽' };
   const town: Place = { id: 'town', name: 'Home Town', icon: '🏠' };
   const prize = { giver: 'The Gold Kid', place: town };
@@ -145,12 +145,12 @@ describe('whereText (the line the Book writes and reads aloud)', () => {
 });
 
 describe('whereIcons (the little pictures on a Book tile)', () => {
-  const route: Place = { id: 'route', name: 'Grassy Route', icon: '🌿' };
-  const pond: Place = { id: 'pond', name: 'Sparkle Pond', icon: '💧' };
+  const route: Place = { id: 'route', name: 'Grassy Route', icon: '🌾' };
+  const pond: Place = { id: 'pond', name: 'Sparkle Pond', icon: '🌊' };
   const prize = { giver: 'The Gold Kid', place: { id: 'town', name: 'Home Town', icon: '🏠' } };
 
   it('shows one picture per place, in order', () => {
-    expect(whereIcons({ places: [route, pond], rare: false })).toEqual(['🌿', '💧']);
+    expect(whereIcons({ places: [route, pond], rare: false })).toEqual(['🌾', '🌊']);
   });
 
   it('shows a trophy for a prize creature, not the picture of where the giver stands', () => {
@@ -158,8 +158,8 @@ describe('whereIcons (the little pictures on a Book tile)', () => {
   });
 
   it('puts the sparkle for a rare creature last', () => {
-    expect(whereIcons({ places: [pond], rare: true })).toEqual(['💧', '✨']);
-    expect(whereIcons({ places: [pond], prize, rare: true })).toEqual(['💧', '🏆', '✨']);
+    expect(whereIcons({ places: [pond], rare: true })).toEqual(['🌊', '✨']);
+    expect(whereIcons({ places: [pond], prize, rare: true })).toEqual(['🌊', '🏆', '✨']);
   });
 
   it('shows nothing for a creature with nowhere to be found', () => {

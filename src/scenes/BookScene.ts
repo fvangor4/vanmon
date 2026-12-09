@@ -1,6 +1,7 @@
 // The Creature Book: every creature, shown if caught, a shadow if only seen,
 // and ❓ if not met yet. Every tile also shows where to find it: a little
-// picture for each place. Tap one to see it big and hear its name.
+// picture for each place. Tap one to see it big and hear its name and where
+// it lives (a ❓ keeps its name secret, but still says where to look).
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
@@ -9,7 +10,7 @@ import { bookEntries, bookProgress, pageCount, pageOf, type BookRow } from '../l
 import { creatureKind, TYPE_ICON } from '../logic/battleText';
 import type { SpeciesDef } from '../logic/creatures';
 import { NPCS } from '../logic/npcs';
-import { whereFound, whereIcons, type WhereFound } from '../logic/whereFound';
+import { whereFound, whereIcons, whereText, type WhereFound } from '../logic/whereFound';
 import { creatureTexture, session } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
@@ -73,6 +74,8 @@ export class BookScene extends MenuScene {
     t.add(bg);
     // The bottom strip is the same on every tile, met or not: where to go looking.
     t.add(this.add.text(0, 89, whereIcons(findWhere(row.species)).join(' '), { fontFamily: FONT, fontSize: '30px' }).setOrigin(0.5));
+    t.setSize(200, 220).setInteractive({ useHandCursor: true });
+    onTap(t, () => this.showBig(row));
     if (row.status === 'unknown') {
       t.add(this.add.text(0, -22, '❓', { fontFamily: FONT, fontSize: '80px' }).setOrigin(0.5));
       return t;
@@ -81,26 +84,36 @@ export class BookScene extends MenuScene {
     if (row.status === 'seen') pic.setTintFill(0x5a6b78);
     const name = row.status === 'caught' ? row.species.name : `${row.species.name}?`;
     t.add([pic, this.add.text(0, 54, name, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a' }).setOrigin(0.5)]);
-    t.setSize(200, 220).setInteractive({ useHandCursor: true });
-    onTap(t, () => this.showBig(row));
     return t;
   }
 
   private showBig(row: BookRow): void {
     const caught = row.status === 'caught';
+    const met = row.status !== 'unknown';
     const sp = row.species;
-    speaker.say(caught ? `${sp.name}! ${creatureKind(sp.type)}` : `You saw ${sp.name}. Can you catch one?`);
+    const found = findWhere(sp);
+    const where = whereText(found);
+    const hello = caught ? `${sp.name}! ${creatureKind(sp.type)}` : met ? `You saw ${sp.name}. Can you catch one?` : 'A mystery creature!';
+    speaker.say(`${hello} ${where}`.trim());
     const layer = this.add.container(0, 0).setDepth(100);
     const shade = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.5).setOrigin(0).setInteractive();
     const g = this.add.graphics();
     g.fillStyle(COLORS.panel).fillRoundedRect(GAME_WIDTH / 2 - 300, 110, 600, 560, 40);
-    g.lineStyle(8, COLORS[sp.type]).strokeRoundedRect(GAME_WIDTH / 2 - 300, 110, 600, 560, 40);
-    const pic = this.add.image(GAME_WIDTH / 2, 340, creatureTexture(sp.id)).setDisplaySize(340, 340);
-    if (!caught) pic.setTintFill(0x5a6b78);
+    // A creature not met yet keeps its type secret too, so its frame is plain grey.
+    g.lineStyle(8, met ? COLORS[sp.type] : 0xb0bec5).strokeRoundedRect(GAME_WIDTH / 2 - 300, 110, 600, 560, 40);
+    const pic = met
+      ? this.add.image(GAME_WIDTH / 2, 290, creatureTexture(sp.id)).setDisplaySize(290, 290)
+      : this.add.text(GAME_WIDTH / 2, 290, '❓', { fontFamily: FONT, fontSize: '200px' }).setOrigin(0.5);
+    if (met && !caught) (pic as Phaser.GameObjects.Image).setTintFill(0x5a6b78);
     const label = this.add
-      .text(GAME_WIDTH / 2, 580, caught ? `${TYPE_ICON[sp.type]} ${sp.name}` : `${sp.name}?`, { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#1d2b3a' })
+      .text(GAME_WIDTH / 2, 478, caught ? `${TYPE_ICON[sp.type]} ${sp.name}` : met ? `${sp.name}?` : '???', { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#1d2b3a' })
       .setOrigin(0.5);
-    layer.add([shade, g, pic, label]);
+    // Where to find it: the same little pictures as on the tile, bigger, then the words read aloud.
+    const icons = this.add.text(GAME_WIDTH / 2, 540, whereIcons(found).join(' '), { fontFamily: FONT, fontSize: '44px' }).setOrigin(0.5);
+    const line = this.add
+      .text(GAME_WIDTH / 2, 574, where, { fontFamily: FONT, fontSize: '30px', color: '#1d2b3a', align: 'center', wordWrap: { width: 560 } })
+      .setOrigin(0.5, 0);
+    layer.add([shade, g, pic, label, icons, line]);
     this.tweens.add({ targets: pic, scale: pic.scale * 1.06, yoyo: true, repeat: -1, duration: 500 });
     onTap(shade, () => {
       this.tweens.killTweensOf(pic);

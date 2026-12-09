@@ -139,7 +139,8 @@ rigor:
       on caught, seen and ❓ tiles alike, clear of the picture and the name.
       Uses task 2's `whereFound`.
       files: src/scenes/BookScene.ts
-- [ ] 5. The big pop-up writes the place line under the name and adds it to
+      commits: [e9a7f53]
+- [~] 5. The big pop-up writes the place line under the name and adds it to
       the spoken words; ❓ tiles become tappable and open a nameless pop-up
       (big ❓ + place line). Uses task 3's `whereText`.
       files: src/scenes/BookScene.ts
@@ -162,3 +163,19 @@ rigor:
   30px row of pictures along the bottom. Outside the task's file list: added
   pure `whereIcons(found)` + tests to `src/logic/whereFound.ts` (which pictures
   a tile shows is logic, so it is tested there, not drawn ad hoc in the scene).
+- task 5: implemented. Pop-up: picture 290 (was 340) moved up, name at 478, a
+  44px row of the same pictures, then the 30px line. ❓ tiles open a nameless
+  pop-up with a grey frame (the type stays secret) and say "A mystery
+  creature!" ("creature" is the game's own word, as in "Creature Book").
+  Outside the task's file list: Grassy Route is now 🌾 and Sparkle Pond 🌊
+  (`src/data/maps.ts`), because 🌿 and 💧 looked like the leaf and water type
+  pictures beside a name; `src/logic/map.test.ts` now forbids a place picture
+  that is also a type picture.
+- preview (dev server, book filled in memory, save left untouched): all 5 pages
+  show the pictures clear of the picture and name; pop-ups checked for a
+  caught, a seen, a ❓, Super Shadehog (🏆, "A prize from the Gold Kid in Home
+  Town.") and shinies (✨, "Rare!"); words handed to speech, e.g. "You saw
+  Shiny Zoomhog. Can you catch one? Lives at Sparkle Pond. Rare!" and "A
+  mystery creature! Lives at Grassy Route and Sparkle Pond."; no console errors.
+- noticed, not fixed (already so before this change): long names such as
+  "Shiny Shadehog?" run nearly the full width of a tile.
