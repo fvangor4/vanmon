@@ -4,7 +4,7 @@ import { AREAS, MAPS } from '../data/maps';
 import { validateCreatureData, type SpeciesDef } from './creatures';
 import type { MapDef } from './map';
 import { NPCS, type NpcDef } from './npcs';
-import { whereFound, whereText, type Place, type World } from './whereFound';
+import { whereFound, whereIcons, whereText, type Place, type World } from './whereFound';
 
 const sp = (id: string, extra: Partial<SpeciesDef> = {}): SpeciesDef => ({
   id, name: id, type: 'fire', image: `${id}.svg`, baseStats: { hp: 50, attack: 50, defense: 50 }, moves: ['bump', 'spark'], ...extra,
@@ -141,5 +141,28 @@ describe('whereText (the line the Book writes and reads aloud)', () => {
   it('says nothing at all for a creature with nowhere to be found', () => {
     expect(whereText({ places: [], rare: false })).toBe('');
     expect(whereText({ places: [], rare: true })).toBe('');
+  });
+});
+
+describe('whereIcons (the little pictures on a Book tile)', () => {
+  const route: Place = { id: 'route', name: 'Grassy Route', icon: '🌿' };
+  const pond: Place = { id: 'pond', name: 'Sparkle Pond', icon: '💧' };
+  const prize = { giver: 'The Gold Kid', place: { id: 'town', name: 'Home Town', icon: '🏠' } };
+
+  it('shows one picture per place, in order', () => {
+    expect(whereIcons({ places: [route, pond], rare: false })).toEqual(['🌿', '💧']);
+  });
+
+  it('shows a trophy for a prize creature, not the picture of where the giver stands', () => {
+    expect(whereIcons({ places: [], prize, rare: false })).toEqual(['🏆']);
+  });
+
+  it('puts the sparkle for a rare creature last', () => {
+    expect(whereIcons({ places: [pond], rare: true })).toEqual(['💧', '✨']);
+    expect(whereIcons({ places: [pond], prize, rare: true })).toEqual(['💧', '🏆', '✨']);
+  });
+
+  it('shows nothing for a creature with nowhere to be found', () => {
+    expect(whereIcons({ places: [], rare: true })).toEqual([]);
   });
 });

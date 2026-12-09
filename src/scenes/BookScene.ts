@@ -1,16 +1,26 @@
 // The Creature Book: every creature, shown if caught, a shadow if only seen,
-// and ❓ if not met yet. Tap one to see it big and hear its name.
+// and ❓ if not met yet. Every tile also shows where to find it: a little
+// picture for each place. Tap one to see it big and hear its name.
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
+import { AREAS, MAPS } from '../data/maps';
 import { bookEntries, bookProgress, pageCount, pageOf, type BookRow } from '../logic/menus';
 import { creatureKind, TYPE_ICON } from '../logic/battleText';
+import type { SpeciesDef } from '../logic/creatures';
+import { NPCS } from '../logic/npcs';
+import { whereFound, whereIcons, type WhereFound } from '../logic/whereFound';
 import { creatureTexture, session } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
 import { MenuScene } from './menuBase';
 
 const PER_PAGE = 8;
+
+/** Where a creature can be found, read from the same maps and NPCs the game plays by. */
+function findWhere(species: SpeciesDef): WhereFound {
+  return whereFound(species, { maps: MAPS, areas: AREAS, npcs: NPCS });
+}
 
 /** Taps that start and end on the same object (not a slide from elsewhere, or a second finger). */
 function onTap(obj: Phaser.GameObjects.GameObject, fn: () => void): void {
@@ -61,14 +71,16 @@ export class BookScene extends MenuScene {
     bg.fillStyle(0xffffff).fillRoundedRect(-100, -110, 200, 220, 24);
     bg.lineStyle(4, row.status === 'caught' ? COLORS[row.species.type] : 0xb0bec5).strokeRoundedRect(-100, -110, 200, 220, 24);
     t.add(bg);
+    // The bottom strip is the same on every tile, met or not: where to go looking.
+    t.add(this.add.text(0, 89, whereIcons(findWhere(row.species)).join(' '), { fontFamily: FONT, fontSize: '30px' }).setOrigin(0.5));
     if (row.status === 'unknown') {
-      t.add(this.add.text(0, -10, '❓', { fontFamily: FONT, fontSize: '80px' }).setOrigin(0.5));
+      t.add(this.add.text(0, -22, '❓', { fontFamily: FONT, fontSize: '80px' }).setOrigin(0.5));
       return t;
     }
-    const pic = this.add.image(0, -25, creatureTexture(row.species.id)).setDisplaySize(150, 150);
+    const pic = this.add.image(0, -34, creatureTexture(row.species.id)).setDisplaySize(140, 140);
     if (row.status === 'seen') pic.setTintFill(0x5a6b78);
     const name = row.status === 'caught' ? row.species.name : `${row.species.name}?`;
-    t.add([pic, this.add.text(0, 75, name, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a' }).setOrigin(0.5)]);
+    t.add([pic, this.add.text(0, 54, name, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a' }).setOrigin(0.5)]);
     t.setSize(200, 220).setInteractive({ useHandCursor: true });
     onTap(t, () => this.showBig(row));
     return t;

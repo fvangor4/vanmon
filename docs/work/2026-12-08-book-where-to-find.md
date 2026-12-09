@@ -134,7 +134,8 @@ rigor:
       ("Lives at …", "A prize from … on …", with "Rare!" when rare), with a
       test pinning each wording.
       files: src/logic/whereFound.ts, src/logic/whereFound.test.ts
-- [ ] 4. Book tiles show the place picture(s), 🏆 for a prize and ✨ for rare,
+      commits: [6117dbb]
+- [~] 4. Book tiles show the place picture(s), 🏆 for a prize and ✨ for rare,
       on caught, seen and ❓ tiles alike, clear of the picture and the name.
       Uses task 2's `whereFound`.
       files: src/scenes/BookScene.ts
@@ -157,3 +158,7 @@ rigor:
   rule is `speciesForArea` itself, so the Book cannot drift from the grass.
 - task 3: implemented. `whereText(found)`. Slip: task 2's commit 99c12c3 also
   carries task 3's tests (red at that commit, green from task 3's commit on).
+- task 4: implemented. Tile: picture 140 (was 150) moved up, name moved up, a
+  30px row of pictures along the bottom. Outside the task's file list: added
+  pure `whereIcons(found)` + tests to `src/logic/whereFound.ts` (which pictures
+  a tile shows is logic, so it is tested there, not drawn ad hoc in the scene).

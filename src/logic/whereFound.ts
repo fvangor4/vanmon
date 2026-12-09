@@ -80,3 +80,11 @@ export function whereText(found: WhereFound): string {
   if (lines.length > 0 && found.rare) lines.push('Rare!');
   return lines.join(' ');
 }
+
+/** The little pictures on a Book tile: one per place, a trophy for a prize, a sparkle for rare. */
+export function whereIcons(found: WhereFound): string[] {
+  const icons = found.places.map((p) => p.icon);
+  if (found.prize) icons.push(PRIZE_ICON);
+  if (icons.length > 0 && found.rare) icons.push(RARE_ICON);
+  return icons;
+}
