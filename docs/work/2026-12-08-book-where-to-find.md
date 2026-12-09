@@ -122,7 +122,8 @@ rigor:
       (an `icon` on the map def), and a test over the shipped maps checks each
       one has both.
       files: src/logic/map.ts, src/data/maps.ts, src/logic/map.test.ts
-- [ ] 2. Pure `whereFound(species, ...)`: from a species, the maps/areas and
+      commits: [cd3c036]
+- [~] 2. Pure `whereFound(species, ...)`: from a species, the maps/areas and
       the NPCs (passed in, no scene code) it returns the places (id, name,
       icon, in map order), or the prize giver and the giver's map, plus the
       rare flag. Tests for the cases in Done when, and one over the shipped
@@ -151,3 +152,5 @@ rigor:
   town `npcs`), not on Grassy Route as the recon answer and the question put to
   the user said. The line is worked out from the data, so it will read "A prize
   from the Gold Kid in Home Town". Told the user at hand-back.
+- task 2: implemented. `whereFound(species, { maps, areas, npcs })`; the wild
+  rule is `speciesForArea` itself, so the Book cannot drift from the grass.
