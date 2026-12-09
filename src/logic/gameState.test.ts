@@ -161,13 +161,15 @@ describe('applyBattleOutcome', () => {
     expect(levelUps).toEqual([{ partyIndex: 0, levels: [6] }]);
   });
 
-  it('a creature asleep at the end of a won, run or catch battle is saved asleep (not healed)', () => {
-    const g = withParty([mon('firey'), mon('firey')]);
+  it('a creature asleep at the end of a won, run or catch battle is saved asleep, even after growing a level', () => {
+    const g = withParty([{ ...mon('firey'), xp: 49 }, mon('firey')]);
     for (const outcome of ['won', 'ran', 'caught'] as const) {
-      // Slot 0 put a foe to sleep before it fell asleep itself.
-      const b = finished(g, mon('watery', 5, outcome === 'won' ? 0 : 3), { outcome, activeIndex: 1, knockouts: [ko(0, 'firey', 2)] });
+      // Slot 0 put a foe to sleep (enough XP to grow) before it fell asleep itself.
+      const b = finished(g, mon('watery', 5, outcome === 'won' ? 0 : 3), { outcome, activeIndex: 1, knockouts: [ko(0, 'firey', 5)] });
       b.party[0] = { ...b.party[0], hp: 0 };
-      expect(applyBattleOutcome(g, b, data).state.party[0].hp, outcome).toBe(0);
+      const saved = applyBattleOutcome(g, b, data).state.party[0];
+      expect(saved.level, outcome).toBe(6);
+      expect(saved.hp, outcome).toBe(0);
     }
   });
 
