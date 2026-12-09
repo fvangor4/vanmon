@@ -41,6 +41,11 @@ export function bookBigView(row: BookRow, where: string): { label: string; say: 
   return { label, say: `${hello} ${where}`.trim() };
 }
 
+/** How much to scale something `size` big so it fits in `room`: 1 when it already fits. */
+export function fitScale(size: number, room: number): number {
+  return size > room ? room / size : 1;
+}
+
 export function pageCount(items: readonly unknown[], size: number): number {
   return Math.max(1, Math.ceil(items.length / size));
 }

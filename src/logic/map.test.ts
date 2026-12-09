@@ -217,7 +217,7 @@ describe('game maps', () => {
   it('no place picture already means something else in the Book (💧 would read as "a water creature", 🏆 as "a prize")', () => {
     const taken = [...Object.values(TYPE_ICON), PRIZE_ICON, RARE_ICON, PLACE_ICON];
     for (const d of Object.values(MAPS)) {
-      if (d.icon) expect(taken, `${d.id} ${d.icon}`).not.toContain(d.icon);
+      if (d.icon) expect(taken, `${d.id} ${d.icon}`).not.toContain(d.icon.trim()); // the Book trims it too
     }
   });
 });

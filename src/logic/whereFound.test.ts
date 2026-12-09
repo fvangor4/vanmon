@@ -5,7 +5,7 @@ import { validateCreatureData, type SpeciesDef } from './creatures';
 import type { MapDef } from './map';
 import { NPCS, type NpcDef } from './npcs';
 import { speciesForArea } from './encounters';
-import { PLACE_ICON, whereFound, whereIcons, whereText, type Place, type World } from './whereFound';
+import { PLACE_ICON, PRIZE_ICON, RARE_ICON, whereFound, whereIcons, whereText, type Place, type World } from './whereFound';
 
 const sp = (id: string, extra: Partial<SpeciesDef> = {}): SpeciesDef => ({
   id, name: id, type: 'fire', image: `${id}.svg`, baseStats: { hp: 50, attack: 50, defense: 50 }, moves: ['bump', 'spark'], ...extra,
@@ -28,6 +28,12 @@ const world: World = {
   areas: { valley: grass, pond: grass, route: grass },
   npcs: { 'gold-kid': kid },
 };
+
+describe('the Book\'s own little pictures', () => {
+  it('are the pin, the trophy and the sparkle', () => {
+    expect([PLACE_ICON, PRIZE_ICON, RARE_ICON]).toEqual(['📍', '🏆', '✨']);
+  });
+});
 
 describe('whereFound', () => {
   it('names the one place a creature lives, with its picture', () => {
@@ -86,6 +92,10 @@ describe('the shipped game', () => {
           ? `"${species.id}" is "wild": false, so someone has to give it: make it an NPC's speciesId in src/logic/npcs.ts`
           : `"${species.id}" lives in no place with tall grass: check its "areas" against AREAS in src/data/maps.ts`;
       expect(found.places.length > 0 || found.prize !== undefined, fix).toBe(true);
+      // A giver nobody can walk up to is no way to get the creature.
+      if (found.prize) {
+        expect(found.prize.place, `${found.prize.giver} gives "${species.id}" but stands on no map: add them to a map's npcs in src/data/maps.ts`).toBeDefined();
+      }
     }
   });
 
@@ -94,11 +104,6 @@ describe('the shipped game', () => {
       const inBook = data.species.filter((s) => whereFound(s, shippedWorld).places.some((p) => p.id === id));
       expect(inBook.map((s) => s.id), id).toEqual(speciesForArea(data, id).map((s) => s.id));
     }
-  });
-
-  it('lists a creature with two homes in the order you walk to them', () => {
-    const twoHomes = data.species.find((s) => s.areas?.includes('route') && s.areas.includes('pond'))!;
-    expect(whereFound(twoHomes, shippedWorld).places.map((p) => p.name)).toEqual(['Grassy Route', 'Sparkle Pond']);
   });
 
   it('the Gold Kid, in Home Town, gives the prize creature', () => {

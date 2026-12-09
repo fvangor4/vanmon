@@ -202,3 +202,17 @@ rigor:
      NPC and one spot; which giver the Book should name when two give the same
      creature is a design question for the day a second one exists, and a rule
      invented now would be untested guesswork.
+- review fixes committed in 231b78d. Full build after them: 444 tests pass,
+  production build and offline-cache check ok.
+- re-review of 231b78d: findings, 6. Originals 2, 3, 4, 6 confirmed resolved.
+  1. the two shrink guards were untested → fixed: pure `fitScale(size, room)`
+     in `src/logic/menus.ts` with tests; the scene calls it.
+  2. a prize giver standing on no map passed the shipped check → fixed: the
+     shipped test requires the giver to stand on a map and says where to add them.
+  3. `PLACE_ICON = ''` would pass → fixed: the three Book pictures are pinned.
+  4. the shipped "two homes" test could not tell map order from list order and
+     threw a bare error → removed; the made-up-world test pins the order.
+  5. the guard compared the untrimmed picture → fixed: trims as the Book does.
+  6. the tile's name row has no fit guard ("Shiny Accelerator?") → not changed
+     here: already so before this change and outside its scope (see "noticed,
+     not fixed" above). Offered to the user as a follow-up.

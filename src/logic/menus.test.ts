@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookBigView, bookEntries, bookProgress, pageCount, pageOf } from './menus';
+import { bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf } from './menus';
 import type { CreatureData, SpeciesDef } from './creatures';
 
 const sp = (id: string): SpeciesDef => ({
@@ -72,5 +72,18 @@ describe('bookBigView (the big picture you get by tapping a Book tile)', () => {
   it('says nothing extra, and leaves no stray space, when there is nowhere to find it', () => {
     expect(bookBigView({ species, status: 'unknown' }, '').say).toBe('A mystery creature!');
     expect(bookBigView({ species, status: 'caught' }, '').say).toBe('Emberpup! A Fire creature.');
+  });
+});
+
+describe('fitScale (shrinks a row of the Book that is too big for its box)', () => {
+  it('leaves alone anything that already fits', () => {
+    expect(fitScale(140, 176)).toBe(1);
+    expect(fitScale(176, 176)).toBe(1);
+    expect(fitScale(0, 176)).toBe(1);
+  });
+
+  it('shrinks anything bigger by just enough to fit', () => {
+    expect(fitScale(352, 176)).toBe(0.5);
+    expect(fitScale(220, 176) * 220).toBeCloseTo(176);
   });
 });

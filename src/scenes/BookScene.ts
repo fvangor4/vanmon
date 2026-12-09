@@ -6,7 +6,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { AREAS, MAPS } from '../data/maps';
-import { bookBigView, bookEntries, bookProgress, pageCount, pageOf, type BookRow } from '../logic/menus';
+import { bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf, type BookRow } from '../logic/menus';
 import type { SpeciesDef } from '../logic/creatures';
 import { NPCS } from '../logic/npcs';
 import { whereFound, whereIcons, whereText, type WhereFound } from '../logic/whereFound';
@@ -77,7 +77,7 @@ export class BookScene extends MenuScene {
     t.add(bg);
     // The bottom strip is the same on every tile, met or not: where to go looking.
     const strip = this.add.text(0, 89, whereIcons(findWhere(row.species)).join(' '), { fontFamily: FONT, fontSize: '30px' }).setOrigin(0.5);
-    if (strip.width > STRIP_WIDTH) strip.setScale(STRIP_WIDTH / strip.width); // many places: shrink to stay inside the tile
+    strip.setScale(fitScale(strip.width, STRIP_WIDTH)); // many places: shrink to stay inside the tile
     t.add(strip);
     t.setSize(200, 220).setInteractive({ useHandCursor: true });
     onTap(t, () => this.showBig(row));
@@ -118,7 +118,7 @@ export class BookScene extends MenuScene {
     const line = this.add
       .text(GAME_WIDTH / 2, BIG_LINE.top, where, { fontFamily: FONT, fontSize: '30px', color: '#1d2b3a', align: 'center', wordWrap: { width: 560 } })
       .setOrigin(0.5, 0);
-    if (line.height > BIG_LINE.height) line.setScale(BIG_LINE.height / line.height); // a very long line: shrink to stay inside the panel
+    line.setScale(fitScale(line.height, BIG_LINE.height)); // a very long line: shrink to stay inside the panel
     layer.add([shade, g, pic, label, icons, line]);
     this.tweens.add({ targets: pic, scale: pic.scale * 1.06, yoyo: true, repeat: -1, duration: 500 });
     onTap(shade, () => {
