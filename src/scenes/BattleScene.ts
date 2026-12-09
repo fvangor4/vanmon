@@ -460,9 +460,11 @@ export class BattleScene extends Phaser.Scene {
       }
       await this.playerCard.fillXp(step.from, step.to);
     }
-    // Catch the HP bar up with the new max HP.
-    await this.playerCard.animateTo(after.hp, after.maxHp);
-    this.playerCard.show(session().speciesById(after.speciesId), after);
+    // Catch the HP bar up with the new max HP. A creature that fell asleep stays
+    // shown asleep (after a loss the saved game has already healed it).
+    const shown = before.hp === 0 ? { ...after, hp: 0 } : after;
+    await this.playerCard.animateTo(shown.hp, shown.maxHp);
+    this.playerCard.show(session().speciesById(shown.speciesId), shown);
   }
 
   /** The NPC's creature hops back in, sparkling, as a gift. */

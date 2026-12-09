@@ -161,13 +161,30 @@ describe('applyBattleOutcome', () => {
     expect(levelUps).toEqual([{ partyIndex: 0, levels: [6] }]);
   });
 
-  it('a creature asleep at the end of a won or run battle is saved asleep (not healed)', () => {
+  it('a creature asleep at the end of a won, run or catch battle is saved asleep (not healed)', () => {
     const g = withParty([mon('firey'), mon('firey')]);
-    for (const outcome of ['won', 'ran'] as const) {
-      const b = finished(g, mon('watery', 5, outcome === 'won' ? 0 : 3), { outcome, activeIndex: 1 });
+    for (const outcome of ['won', 'ran', 'caught'] as const) {
+      // Slot 0 put a foe to sleep before it fell asleep itself.
+      const b = finished(g, mon('watery', 5, outcome === 'won' ? 0 : 3), { outcome, activeIndex: 1, knockouts: [ko(0, 'firey', 2)] });
       b.party[0] = { ...b.party[0], hp: 0 };
       expect(applyBattleOutcome(g, b, data).state.party[0].hp, outcome).toBe(0);
     }
+  });
+
+  it('level-ups: one entry per party slot, with every level it reached across its knockouts', () => {
+    const g = withParty([{ ...mon('firey'), xp: 49 }, { ...mon('firey'), xp: 49 }, mon('firey')]);
+    const b = finished(g, mon('watery', 20, 0), {
+      outcome: 'won',
+      knockouts: [ko(0, 'watery', 5), ko(1, 'watery', 5), ko(0, 'watery', 20)],
+    });
+    const { state, levelUps } = applyBattleOutcome(g, b, data);
+    expect(levelUps.map((l) => l.partyIndex)).toEqual([0, 1]);
+    const zero = levelUps[0].levels;
+    expect(zero[0]).toBe(6);
+    expect(zero.length).toBeGreaterThan(1);
+    expect(zero).toEqual(Array.from({ length: zero.length }, (_, i) => 6 + i));
+    expect(zero.at(-1)).toBe(state.party[0].level);
+    expect(levelUps[1]).toEqual({ partyIndex: 1, levels: [6] });
   });
 
   it('marks every foe that came out as seen, not just the last one', () => {

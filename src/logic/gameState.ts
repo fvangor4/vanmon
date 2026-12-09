@@ -89,7 +89,6 @@ export function withdrawFromBox(state: GameState, boxIndex: number): GameState {
 
 export interface OutcomeResult {
   state: GameState;
-  /** Levels the creature that fought reached (for the celebration). */
   /** Party slots that grew, and the levels each reached (for the celebration). */
   levelUps: { partyIndex: number; levels: number[] }[];
   /** The creature won for beating an NPC the first time. */
