@@ -129,4 +129,8 @@ GitHub emails you. Open the **Actions** tab, click the failed run, then the
 `npm run build` step: the message there says what to fix, just like step 3.
 
 The new creature shows up in the tall grass of its area, and in the 📖 Creature
-Book as ❓ until someone meets it.
+Book as ❓ until someone meets it. The Book also shows where to find it, on its
+own, from `areas`: a little picture of each place on its tile (🌾 Grassy Route,
+🌊 Sparkle Pond, 👽 Alien Valley, plus ✨ if it is `rare`), and "Lives at ..."
+written and read aloud when the tile is tapped. A `"wild": false` creature shows
+🏆 and says who gives it. Nothing to type for any of this.

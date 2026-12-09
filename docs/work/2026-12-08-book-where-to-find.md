@@ -144,7 +144,8 @@ rigor:
       the spoken words; ❓ tiles become tappable and open a nameless pop-up
       (big ❓ + place line). Uses task 3's `whereText`.
       files: src/scenes/BookScene.ts
-- [ ] 6. Check every Book page in the preview against Done when, then say in
+      commits: [f03d2ee]
+- [~] 6. Check every Book page in the preview against Done when, then say in
       the creature guide that the Book's place comes from `areas` on its own.
       files: docs/ADDING_CREATURES.md
 
@@ -179,3 +180,4 @@ rigor:
   mystery creature! Lives at Grassy Route and Sparkle Pond."; no console errors.
 - noticed, not fixed (already so before this change): long names such as
   "Shiny Shadehog?" run nearly the full width of a tile.
+- task 6: implemented. Guide says the Book's place comes from `areas` on its own.
