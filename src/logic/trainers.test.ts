@@ -233,7 +233,9 @@ describe('trainerQuiz', () => {
     const rng = () => 0.5;
     expect(trainerQuiz(sub, rng).map((p) => p.kind)).toEqual(['subtraction', 'subtraction', 'subtraction']);
     expect(trainerQuiz(add, rng).map((p) => p.kind)).toEqual(['addition', 'addition', 'addition']);
-    expect(trainerQuiz(TRAINERS['gold-kid'], rng).map((p) => p.kind)).toEqual(['addition', 'addition', 'addition']);
+    const [none] = validateTrainers(file(coach()), data, maps);
+    expect(none.quiz).toBeUndefined();
+    expect(trainerQuiz(none, rng).map((p) => p.kind)).toEqual(['addition', 'addition', 'addition']);
   });
 });
 
