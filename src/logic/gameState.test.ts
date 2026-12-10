@@ -394,7 +394,7 @@ describe('applyBattleOutcome in a Gold Kid battle', () => {
       expect(first.badge).toEqual({ name: 'Splash Badge', icon: '💧' });
       expect(first.state.npcsBeaten).toEqual(['leader']);
       // The badge is the npcsBeaten entry: nothing new is saved.
-      expect(Object.keys(first.state).sort()).toEqual(Object.keys(g).sort());
+      expect(Object.keys(first.state).sort()).toEqual(['book', 'box', 'npcsBeaten', 'party', 'position']);
       const again = applyBattleOutcome(first.state, { ...npcBattle(first.state, 'won'), npcId: 'leader' }, npcData);
       expect(again.badge).toBeUndefined();
       expect(applyBattleOutcome(g, { ...npcBattle(g, 'lost'), npcId: 'leader' }, npcData).badge).toBeUndefined();
