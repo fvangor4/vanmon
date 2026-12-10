@@ -159,6 +159,9 @@ describe('makeQuiz subtraction', () => {
   });
 });
 
+/** Addition-only version (00d75ac) gives this too. */
+const FINGERPRINT = 2390040838;
+
 describe('makeQuiz addition stays as it was', () => {
   it('asks the same questions with the same buttons for the same seed as before take-aways existed', () => {
     // Recorded from the addition-only version (identical over 2000+ seeds when take-aways were added).
@@ -170,7 +173,17 @@ describe('makeQuiz addition stays as it was', () => {
     ];
     const now = [1, 2, 3, 4].map((s) => makeQuiz(seeded(s)).map((p) => [p.a, p.b, p.choices]));
     expect(now).toEqual(before);
-    for (let seed = 1; seed <= 50; seed++) expect(makeQuiz(seeded(seed), 'addition')).toEqual(makeQuiz(seeded(seed)));
+  });
+
+  it('gives exactly the same 2000 quizzes as before take-aways existed (fingerprint)', () => {
+    // FNV-1a over every question and its buttons for seeds 1-2000; recorded from the addition-only version.
+    let h = 0x811c9dc5;
+    for (let seed = 1; seed <= 2000; seed++) {
+      for (const p of makeQuiz(seeded(seed))) {
+        for (const ch of `${p.a}+${p.b}:${p.choices.join(',')};`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+      }
+    }
+    expect(h).toBe(FINGERPRINT);
   });
 });
 

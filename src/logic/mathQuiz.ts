@@ -61,7 +61,7 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
  * middle, so the other sums lean 3:2:2 toward smallest.
  *
  * Take-aways run 0 to 9: 0 can only be the smallest, 1 (with 0 shown) is made the
- * middle and 9 the biggest (7 and 8 shown), so the other answers are even.
+ * middle and 9 the biggest (two of 6, 7 and 8 shown), so the other answers are even.
  */
 function guessesBelowFor(answer: number, kind: QuizKind, rng: Rng): number {
   if (kind === 'subtraction') {
