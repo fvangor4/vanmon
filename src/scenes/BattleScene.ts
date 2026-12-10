@@ -487,6 +487,8 @@ export class BattleScene extends Phaser.Scene {
 
   /** A gym leader's badge: a gold medal with its icon pops in where their creature stood. */
   private async giveBadge(badge: NonNullable<OutcomeResult['badge']>): Promise<void> {
+    // Stop the prize's fade-in first, or a quick tap could leave it showing behind the medal.
+    this.tweens.killTweensOf(this.wildSprite);
     this.tweens.add({ targets: [this.wildSprite, this.wildCard, ...this.teamDots], alpha: 0, duration: 300 });
     const medal = this.add.container(WILD_SPOT.x, WILD_SPOT.y).setScale(0).setDepth(500);
     const disc = this.add.graphics();
