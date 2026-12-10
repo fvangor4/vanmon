@@ -1,10 +1,10 @@
-// A trainer's three addition questions ("quiz": "addition"), then a battle. Every question is
+// A trainer's three math questions ("quiz": "addition" or "subtraction"), then a battle. Every question is
 // read aloud; a wrong answer fades out so the child always gets there; ✖ goes
 // back to town without a battle.
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { makeQuiz, type MathProblem } from '../logic/mathQuiz';
+import { makeQuiz, mathWords, type MathProblem } from '../logic/mathQuiz';
 import { TRAINERS, trainerTeam, type TrainerDef } from '../logic/trainers';
 import { session, trainerTexture } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
@@ -20,11 +20,11 @@ const CHEERS = ['Yes!', 'You got it!', 'Super!'];
 
 const ALL_DONE = "You got them all! Now let's battle!";
 
-const question = (p: MathProblem) => `What is ${p.a} plus ${p.b}?`;
-
 export class MathScene extends Phaser.Scene {
   private npc?: TrainerDef;
   private quiz: MathProblem[] = [];
+  /** "+"/"plus" or "−"/"minus", for this trainer's kind of questions. */
+  private words = mathWords('addition');
   private index = 0;
   private problemText!: Phaser.GameObjects.Text;
   private stars: Phaser.GameObjects.Text[] = [];
@@ -41,7 +41,9 @@ export class MathScene extends Phaser.Scene {
   init(data: MathLaunch): void {
     this.npc = Object.hasOwn(TRAINERS, data.npc) ? TRAINERS[data.npc] : undefined;
     if (!this.npc) console.error(`VanMon: math launched for unknown NPC "${data.npc}"`);
-    this.quiz = makeQuiz(session().rng);
+    const kind = this.npc?.quiz ?? 'addition';
+    this.words = mathWords(kind);
+    this.quiz = makeQuiz(session().rng, kind);
     this.index = 0;
     this.answers = [];
     this.stars = [];
@@ -80,7 +82,7 @@ export class MathScene extends Phaser.Scene {
 
   private showProblem(): void {
     const p = this.quiz[this.index];
-    this.problemText.setText(`${p.a} + ${p.b} = ?`);
+    this.problemText.setText(`${p.a} ${this.words.sign} ${p.b} = ?`);
     this.answers.forEach((b) => b.destroy());
     this.answers = p.choices.map(
       (n, i) =>
@@ -93,7 +95,7 @@ export class MathScene extends Phaser.Scene {
         }),
     );
     this.busy = false;
-    this.sayLine(question(p));
+    this.sayLine(`What is ${p.a} ${this.words.word} ${p.b}?`);
   }
 
   private async answer(n: number, button: BigButton): Promise<void> {
@@ -107,10 +109,10 @@ export class MathScene extends Phaser.Scene {
     }
     this.busy = true;
     this.answers.forEach((b) => b.setEnabled(b === button));
-    this.problemText.setText(`${p.a} + ${p.b} = ${p.answer}`);
+    this.problemText.setText(`${p.a} ${this.words.sign} ${p.b} = ${p.answer}`);
     this.stars[this.index].setText('⭐');
     this.tweens.add({ targets: button, scale: 1.12, yoyo: true, duration: 180 });
-    this.sayLine(`${CHEERS[this.index % CHEERS.length]} ${p.a} plus ${p.b} is ${p.answer}!`);
+    this.sayLine(`${CHEERS[this.index % CHEERS.length]} ${p.a} ${this.words.word} ${p.b} is ${p.answer}!`);
     await this.wait(2200);
     this.index++;
     if (this.index < this.quiz.length) {

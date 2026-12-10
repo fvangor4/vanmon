@@ -13,6 +13,11 @@ export const QUIZ_KINDS: readonly QuizKind[] = ['addition', 'subtraction'];
 /** Wrong choices are this close to the answer, so they look like real guesses. */
 const NEAR = 3;
 
+/** How a quiz kind is shown and read aloud: "3 + 4" / "3 plus 4". */
+export function mathWords(kind: QuizKind): { sign: string; word: string } {
+  return kind === 'subtraction' ? { sign: '−', word: 'minus' } : { sign: '+', word: 'plus' };
+}
+
 /** a + b, or a − b for subtraction. */
 export interface MathProblem {
   a: number;

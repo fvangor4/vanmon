@@ -135,9 +135,10 @@ describe('validateTrainers', () => {
     ]);
   });
 
-  it('only knows the addition quiz', () => {
+  it('knows the addition and subtraction quizzes, nothing else', () => {
     expect(problems(file(coach({ quiz: 'addition' })))).toEqual([]);
-    expect(problems(file(coach({ quiz: 'spelling' })))).toEqual(['trainer "coach": quiz can only be "addition"']);
+    expect(problems(file(coach({ quiz: 'subtraction' })))).toEqual([]);
+    expect(problems(file(coach({ quiz: 'spelling' })))).toEqual(['trainer "coach": quiz can only be "addition" or "subtraction"']);
   });
 
   it('refuses a missing or badly written id, and the same id twice', () => {

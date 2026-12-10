@@ -4,6 +4,7 @@
 
 import { createCreature, type Creature, type CreatureData } from './creatures';
 import type { MapDef } from './map';
+import { QUIZ_KINDS, type QuizKind } from './mathQuiz';
 import { LEVEL_CAP } from './xp';
 import shipped from '../data/trainers.json';
 
@@ -27,7 +28,7 @@ export interface TrainerDef {
   /** Read aloud once you've beaten them. */
   rematchGreeting: string;
   /** Asks math questions before battling. Without it, the battle starts right after the greeting. */
-  quiz?: 'addition';
+  quiz?: QuizKind;
   /** Given the first time you beat them. */
   prize?: TeamMember;
 }
@@ -93,7 +94,9 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
   }
   if (!isText(t.greeting)) problems.push(`${label}: missing greeting`);
   if (!isText(t.rematchGreeting)) problems.push(`${label}: missing rematchGreeting`);
-  if (t.quiz !== undefined && t.quiz !== 'addition') problems.push(`${label}: quiz can only be "addition"`);
+  if (t.quiz !== undefined && !(QUIZ_KINDS as readonly unknown[]).includes(t.quiz)) {
+    problems.push(`${label}: quiz can only be ${QUIZ_KINDS.map((k) => `"${k}"`).join(' or ')}`);
+  }
   if (t.prize !== undefined) checkMember(t.prize, 'prize', label, species, problems);
   checkKeys(t, TRAINER_KEYS, label, problems);
 }

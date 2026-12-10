@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeQuiz } from './mathQuiz';
+import { makeQuiz, mathWords } from './mathQuiz';
 
 /** Small seeded generator so every run checks the same many quizzes. */
 function seeded(seed: number) {
@@ -148,5 +148,12 @@ describe('makeQuiz subtraction', () => {
 
   it('leaves addition exactly as before when no kind is given', () => {
     for (let seed = 1; seed <= 50; seed++) expect(makeQuiz(seeded(seed), 'addition')).toEqual(makeQuiz(seeded(seed)));
+  });
+});
+
+describe('mathWords', () => {
+  it('says plus and + for addition, minus and − for subtraction', () => {
+    expect(mathWords('addition')).toEqual({ sign: '+', word: 'plus' });
+    expect(mathWords('subtraction')).toEqual({ sign: '−', word: 'minus' });
   });
 });
