@@ -72,7 +72,7 @@ a starter. Creatures with `"wild": false` or `"rare": true` are never starters.)
 | `baseStats` | Whole numbers. Around 40–65 keeps things fair; higher is stronger. |
 | `moves` | Exactly two: one **normal** move and one move of the creature's own type. |
 | `areas` | Any of `"route"`, `"pond"` and `"valley"` (Alien Valley). Always include it (unless `wild` is `false`): leaving it out would put the creature everywhere, Alien Valley too, and `npm run build` stops that (Alien Valley is only for the alien heroes). |
-| `wild` | Optional. `false` means it never appears in the tall grass. Leave out `areas` when you use it. Only an NPC can then give it to the kids (Super Shadehog is the Gold Kid's prize). A new NPC needs code (its entry in `src/logic/npcs.ts`, a spot in `src/data/maps.ts`, and a picture in `src/scenes/textures.ts`), so ask Claude. |
+| `wild` | Optional. `false` means it never appears in the tall grass. Leave out `areas` when you use it. Only a trainer can then give it to the kids, as their `prize` in `src/data/trainers.json` (Super Shadehog is the Gold Kid's prize). A new trainer needs an entry in `src/data/trainers.json`, a picture in `public/trainers/`, and a spot in a map's `npcs` in `src/data/maps.ts`. |
 | `rare` | Optional. `true` makes it half as likely to show up as a normal creature in the same grass (Shiny Zoomhog is rare at Sparkle Pond). Leave it out for a normal creature. |
 
 Moves you can use today:

@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 base: 22bf3e8
 rigor:
   tests: tdd
@@ -202,6 +202,7 @@ rigor:
       src/scenes/BootScene.ts, src/scenes/OverworldScene.ts, src/scenes/MathScene.ts,
       src/logic/art.test.ts, scripts/check-dist.mjs, src/session.ts (trainerTexture
       key helper, beside creatureTexture)
+      commits: [f152b37, d505ffe]
 
 Tasks 5 and 6 go over the ~3-file guide. Each is a single swap of where something
 comes from (code to data), and splitting it would leave the game half-wired between
@@ -231,3 +232,4 @@ commits.
 - task 5: re-review of f4c0a72 (trainersById helper + test) passed. Done.
 - task 6: implemented. public/trainers/gold-kid.svg (64×64 viewBox, every shape and color from drawGoldKid). Boot loads each trainer's image as `trainer:<id>` (SVG at 256 so the math screen is sharp); map shows it at tile size, math screen at 192. drawGoldKid, GOLD_COLORS and NPC_DRAW removed; `grep drawGoldKid|GOLD_KID src` is empty. art test: every trainer image exists + SVG root checks (fails with the file moved away). check-dist adds trainers/<image> to the offline-cache check. Preview: texture `trainer:gold-kid` loaded, old `gold-kid` gone; Gold Kid looks the same on the map and the math screen; no console errors; save restored.
 - task 6 review: spec pass (grep for drawGoldKid/GOLD_KID in src confirmed empty when implementing). Code pass with 2 nits → stale "creature picture" comments in vite.config.ts and BootScene updated to include trainer pictures (vite.config.ts comment-only, outside the file list); double blank line in textures.ts removed. Comment-only fix: no re-review needed beyond this note (verdict was already pass). Code reviewer built to a scratch outDir and confirmed sw.js precaches trainers/gold-kid.svg.
+- ship gate (2026-12-10): `npm run build` green (tsc, 26 files / 492 tests, vite build, check-dist ok: 45 files offline incl. trainers/gold-kid.svg). Whole diff 22bf3e8..HEAD reviewed by file list: all within the tasks' files plus the logged additions (trainers.ts afterGreeting/trainersById, session.ts trainerTexture, vite.config.ts comments). README and docs/ADDING_CREATURES.md updated: pick-next on faint, trainers.json, and how a new trainer is added (was "needs code in npcs.ts"). Not pushed or deployed.

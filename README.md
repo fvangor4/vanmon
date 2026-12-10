@@ -28,11 +28,17 @@ title screen until the bar fills up. The old game is kept in a backup.
 - **Battles:** every type beats two others: 🔥 beats 🍃 and 💨, 💧 beats 🔥 and 🪨, 🍃 beats 💧 and ⚡,
   ⚡ beats 💧 and 💨, 🪨 beats 🔥 and ⚡, 💨 beats 🍃 and 🪨. A move button shows a badge when it is
   strong or weak against the other creature. Use ⚔️ Fight, 🎯 Catch, 🔄 Swap or 🏃 Run.
-- **Getting tired:** if your creature gets sleepy, everyone goes home for a nap. Nothing is lost.
+- **Getting tired:** if your creature gets sleepy, you pick who helps next. If everyone gets sleepy, everyone goes home for a nap. Nothing is lost.
 - **✨ The Gold Kid** stands near home in Home Town. Tap them to answer three
-  addition questions, then battle their Super Shadehog. Beat them once to win a
+  addition questions, then battle their level-6 Super Shadehog. Beat them once to win a
   Super Shadehog of your own (it never appears in the grass). Lose, and everyone is
   healed right there so you can try again.
+- **Trainers** live in `src/data/trainers.json`: a name, a picture in
+  `public/trainers/`, a team of 1 to 3 creatures with set levels, what they say,
+  an optional math quiz and an optional prize. Where they stand is the `npcs` list
+  of a map in `src/data/maps.ts`. A trainer sends out the next creature when one
+  falls asleep (the dots under its card show how many are left), and every
+  creature you put to sleep gives XP, even if you lose or run.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
 - **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met.
 - **🎨 Draw** a new creature with your finger, with sixteen crayons to pick from.
