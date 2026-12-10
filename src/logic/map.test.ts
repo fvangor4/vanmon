@@ -78,37 +78,62 @@ describe('NPCs on a map', () => {
 });
 
 describe('a trainer who steps aside once beaten (beatenAt)', () => {
-  // A corridor: the helper blocks the gap at (2, 1) and steps aside to (2, 0) once beaten.
+  // A wall with one gap at (1, 1). The helper stands in the gap and, once beaten,
+  // steps up and to the side, to (0, 0). The boss waits below at (2, 2).
   const corridor = () =>
-    def(['T.T', '...', '...'], { npcs: [{ id: 'helper', x: 1, y: 1, beatenAt: { x: 1, y: 0 } }, { id: 'boss', x: 1, y: 2 }] });
+    def(['...', 'T.T', '...'], { npcs: [{ id: 'helper', x: 1, y: 1, beatenAt: { x: 0, y: 0 } }, { id: 'boss', x: 2, y: 2 }] });
+  const helperSpot = { id: 'helper', x: 1, y: 1, beatenAt: { x: 0, y: 0 } };
 
-  it('stands at their spot until beaten, then at beatenAt', () => {
-    expect(placeNpcs(corridor(), []).npcs).toEqual([{ id: 'helper', x: 1, y: 1 }, { id: 'boss', x: 1, y: 2 }]);
-    expect(placeNpcs(corridor(), ['helper']).npcs).toEqual([{ id: 'helper', x: 1, y: 0 }, { id: 'boss', x: 1, y: 2 }]);
-    const moved = parseMap(placeNpcs(corridor(), ['helper', 'boss']));
-    expect(moved.npcAt(1, 0)?.id).toBe('helper');
-    expect(moved.isWalkable(1, 1)).toBe(true);
-    expect(moved.npcAt(1, 2)?.id).toBe('boss'); // no beatenAt: stays put
+  it('stands in the gap until beaten, then steps aside and opens the way', () => {
+    expect(placeNpcs(corridor(), []).npcs).toEqual([helperSpot, { id: 'boss', x: 2, y: 2 }]);
+    expect(placeNpcs(corridor(), ['helper']).npcs).toEqual([{ id: 'helper', x: 0, y: 0 }, { id: 'boss', x: 2, y: 2 }]);
+    const before = parseMap(placeNpcs(corridor(), []));
+    expect(findPath(before, { x: 2, y: 0 }, { x: 0, y: 2 }).at(-1)).not.toEqual({ x: 0, y: 2 });
+    const after = parseMap(placeNpcs(corridor(), ['helper', 'boss']));
+    expect(after.npcAt(0, 0)?.id).toBe('helper');
+    expect(findPath(after, { x: 2, y: 0 }, { x: 0, y: 2 }).at(-1)).toEqual({ x: 0, y: 2 });
+    expect(after.npcAt(2, 2)?.id).toBe('boss'); // no beatenAt: stays put
+  });
+
+  it('keeps an unbeaten trainer\'s beatenAt, so the placed map still knows where they will go', () => {
+    expect(placeNpcs(corridor(), ['boss']).npcs?.[0]).toEqual(helperSpot);
+    expect(() => parseMap(placeNpcs(corridor(), ['helper']))).not.toThrow();
   });
 
   it('leaves the map it was given alone', () => {
     const d = corridor();
     placeNpcs(d, ['helper']);
-    expect(d.npcs?.[0]).toEqual({ id: 'helper', x: 1, y: 1, beatenAt: { x: 1, y: 0 } });
+    expect(d.npcs?.[0]).toEqual(helperSpot);
   });
 
-  it('rejects a beatenAt on a blocked tile, a warp, the home door, their own spot, or where another NPC stands or steps', () => {
-    const at = (beatenAt: Point, extra: Partial<MapDef> = {}, others: MapDef['npcs'] = []) =>
-      () => parseMap(def(['.T.', '...', 'D..'], { npcs: [{ id: 'a', x: 1, y: 1, beatenAt }, ...others], ...extra }));
-    expect(at({ x: 1, y: 0 })).toThrow(/NPC "a" steps aside to \(1, 0\), which is not walkable/);
+  it('rejects a beatenAt off the map, on a blocked tile, a warp, the home door, or their own spot', () => {
+    const at = (beatenAt: Point, extra: Partial<MapDef> = {}) =>
+      () => parseMap(def(['TT.', '...', 'D..'], { npcs: [{ id: 'a', x: 1, y: 1, beatenAt }], ...extra }));
+    expect(at({ x: -1, y: 0 })).toThrow(/NPC "a" steps aside to \(-1, 0\), which is not walkable/);
+    expect(at({ x: 0, y: 0 })).toThrow(/NPC "a" steps aside to \(0, 0\), which is not walkable/);
     expect(at({ x: 2, y: 0 }, { warps: [{ x: 2, y: 0, to: 'x', toX: 0, toY: 0 }] })).toThrow(/NPC "a" steps aside to \(2, 0\), an exit/);
     expect(at({ x: 0, y: 2 }, { home: { x: 0, y: 2 } })).toThrow(/NPC "a" steps aside to \(0, 2\), the home door/);
     expect(at({ x: 1, y: 1 })).toThrow(/NPC "a" steps aside to \(1, 1\), where they already stand/);
-    expect(at({ x: 2, y: 1 }, {}, [{ id: 'b', x: 2, y: 1 }])).toThrow(/NPC "a" steps aside to \(2, 1\), where another NPC stands or steps/);
-    expect(at({ x: 2, y: 1 }, {}, [{ id: 'b', x: 0, y: 1, beatenAt: { x: 2, y: 1 } }])).toThrow(
-      /NPC "a" steps aside to \(2, 1\), where another NPC stands or steps/,
+    expect(at({ x: 2, y: 0 })).not.toThrow();
+  });
+
+  it('rejects a beatenAt right beside their spot (you might be standing there when you win)', () => {
+    const at = (beatenAt: Point) => () => parseMap(def(['...', '...', '...'], { npcs: [{ id: 'a', x: 1, y: 1, beatenAt }] }));
+    for (const p of [{ x: 1, y: 0 }, { x: 0, y: 1 }, { x: 2, y: 1 }, { x: 1, y: 2 }]) {
+      expect(at(p), JSON.stringify(p)).toThrow(/NPC "a" steps aside to .*, right beside where they stand/);
+    }
+    for (const p of [{ x: 0, y: 0 }, { x: 2, y: 2 }]) expect(at(p), JSON.stringify(p)).not.toThrow();
+  });
+
+  it('rejects a beatenAt where another NPC stands or steps, whichever of them comes first', () => {
+    const rows = ['...', '...', '...'];
+    const a = { id: 'a', x: 1, y: 1, beatenAt: { x: 0, y: 0 } };
+    const clash = /NPC "a" steps aside to \(0, 0\), where another NPC stands or steps/;
+    expect(() => parseMap(def(rows, { npcs: [a, { id: 'b', x: 0, y: 0 }] }))).toThrow(clash);
+    expect(() => parseMap(def(rows, { npcs: [{ id: 'b', x: 0, y: 0 }, a] }))).toThrow(clash);
+    expect(() => parseMap(def(rows, { npcs: [{ id: 'b', x: 2, y: 2, beatenAt: { x: 0, y: 0 } }, a] }))).toThrow(
+      /NPC "b" steps aside to \(0, 0\), where another NPC stands or steps/,
     );
-    expect(at({ x: 2, y: 1 })).not.toThrow();
   });
 });
 
@@ -178,6 +203,14 @@ describe('findPath', () => {
   });
 });
 
+/** The map as it stands before anyone is beaten, and after everyone is. */
+function layouts(d: MapDef): { when: string; def: MapDef }[] {
+  return [
+    { when: 'nobody beaten', def: d },
+    { when: 'everyone beaten', def: placeNpcs(d, (d.npcs ?? []).map((n) => n.id)) },
+  ];
+}
+
 describe('game maps', () => {
   it('all parse, and the start spot is walkable', () => {
     for (const d of Object.values(MAPS)) parseMap(d);
@@ -202,7 +235,9 @@ describe('game maps', () => {
       for (const w of d.warps) {
         const target = MAPS[w.to];
         expect(target, `${d.id} warp to ${w.to}`).toBeDefined();
-        expect(parseMap(target).isWalkable(w.toX, w.toY), `${d.id} → ${w.to} (${w.toX},${w.toY})`).toBe(true);
+        for (const { when, def: t } of layouts(target)) {
+          expect(parseMap(t).isWalkable(w.toX, w.toY), `${d.id} → ${w.to} (${w.toX},${w.toY}), ${when}`).toBe(true);
+        }
         expect(target.warps.some((back) => back.to === d.id), `${w.to} has a warp back to ${d.id}`).toBe(true);
       }
     }
@@ -210,13 +245,15 @@ describe('game maps', () => {
 
   it('can reach every warp from the spot you arrive at (no one gets stuck)', () => {
     for (const d of Object.values(MAPS)) {
-      const m = parseMap(d);
-      const arrivals = Object.values(MAPS).flatMap((o) => o.warps.filter((w) => w.to === d.id));
-      for (const a of arrivals) {
-        for (const w of d.warps) {
-          const path = findPath(m, { x: a.toX, y: a.toY }, { x: w.x, y: w.y });
-          const end = path.at(-1) ?? { x: a.toX, y: a.toY };
-          expect(end, `${d.id}: from (${a.toX},${a.toY}) to warp (${w.x},${w.y})`).toEqual({ x: w.x, y: w.y });
+      for (const { when, def: placed } of layouts(d)) {
+        const m = parseMap(placed);
+        const arrivals = Object.values(MAPS).flatMap((o) => o.warps.filter((w) => w.to === d.id));
+        for (const a of arrivals) {
+          for (const w of d.warps) {
+            const path = findPath(m, { x: a.toX, y: a.toY }, { x: w.x, y: w.y });
+            const end = path.at(-1) ?? { x: a.toX, y: a.toY };
+            expect(end, `${d.id}, ${when}: from (${a.toX},${a.toY}) to warp (${w.x},${w.y})`).toEqual({ x: w.x, y: w.y });
+          }
         }
       }
     }

@@ -113,6 +113,8 @@ export function parseMap(def: MapDef): GameMap {
       if (warpAt(b.x, b.y)) throw new Error(`${aside}, an exit`);
       if (def.home && def.home.x === b.x && def.home.y === b.y) throw new Error(`${aside}, the home door`);
       if (b.x === n.x && b.y === n.y) throw new Error(`${aside}, where they already stand`);
+      // The player wins standing beside them, and must not end up underneath them.
+      if (isBeside(b, n)) throw new Error(`${aside}, right beside where they stand (where you stand to battle them)`);
       const clash = npcs.some((o, j) => j !== i && ((o.x === b.x && o.y === b.y) || (o.beatenAt?.x === b.x && o.beatenAt?.y === b.y)));
       if (clash) throw new Error(`${aside}, where another NPC stands or steps`);
     }
@@ -130,14 +132,17 @@ export function parseMap(def: MapDef): GameMap {
 }
 
 /**
- * The map with every beaten trainer that has a beatenAt standing there instead.
+ * The map with every beaten trainer that has a beatenAt standing there instead
+ * (a moved trainer loses its beatenAt; one not beaten yet keeps it).
  * Parse the result (parseMap) to walk, tap and save on it. The map given is left alone.
  */
 export function placeNpcs(def: MapDef, npcsBeaten: readonly string[]): MapDef {
   if (!def.npcs) return def;
   return {
     ...def,
-    npcs: def.npcs.map(({ beatenAt, ...n }) => (beatenAt && npcsBeaten.includes(n.id) ? { ...n, x: beatenAt.x, y: beatenAt.y } : n)),
+    npcs: def.npcs.map(({ beatenAt, ...n }) =>
+      beatenAt && npcsBeaten.includes(n.id) ? { ...n, x: beatenAt.x, y: beatenAt.y } : beatenAt ? { ...n, beatenAt } : n,
+    ),
   };
 }
 
