@@ -41,6 +41,19 @@ export function bookBigView(row: BookRow, where: string): { label: string; say: 
   return { label, say: `${hello} ${where}`.trim() };
 }
 
+/**
+ * One slot on the Badges screen: a won badge shows its icon and name and says who
+ * gave it; one not won yet is a ❓ that still says who to beat.
+ */
+export function badgeSlotView(
+  badge: { name: string; icon: string; earned: boolean },
+  from: string,
+): { icon: string; label: string; say: string } {
+  return badge.earned
+    ? { icon: badge.icon, label: badge.name, say: `The ${badge.name}! You won it from ${from}.` }
+    : { icon: '❓', label: '???', say: `A badge you have not won yet. Beat ${from} to win it!` };
+}
+
 /** How much to scale something `size` big so it fits in `room`: 1 when it already fits. */
 export function fitScale(size: number, room: number): number {
   return size > room ? room / size : 1;

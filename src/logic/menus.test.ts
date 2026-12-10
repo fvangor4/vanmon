@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf } from './menus';
+import { badgeSlotView, bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf } from './menus';
 import type { CreatureData, SpeciesDef } from './creatures';
 
 const sp = (id: string): SpeciesDef => ({
@@ -85,5 +85,24 @@ describe('fitScale (shrinks a row of the Book that is too big for its box)', () 
   it('shrinks anything bigger by just enough to fit', () => {
     expect(fitScale(352, 176)).toBe(0.5);
     expect(fitScale(220, 176) * 220).toBeCloseTo(176);
+  });
+});
+
+describe('badgeSlotView (a slot on the Badges screen)', () => {
+  const splash = { trainerId: 'leader-marina', name: 'Splash Badge', icon: '💧' };
+  it('shows a won badge with its name, and says who gave it', () => {
+    expect(badgeSlotView({ ...splash, earned: true }, 'Leader Marina')).toEqual({
+      icon: '💧',
+      label: 'Splash Badge',
+      say: 'The Splash Badge! You won it from Leader Marina.',
+    });
+  });
+
+  it('keeps a badge not won yet a mystery, but says who to beat', () => {
+    expect(badgeSlotView({ ...splash, earned: false }, 'Leader Marina')).toEqual({
+      icon: '❓',
+      label: '???',
+      say: 'A badge you have not won yet. Beat Leader Marina to win it!',
+    });
   });
 });
