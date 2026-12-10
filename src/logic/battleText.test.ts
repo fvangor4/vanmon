@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { battleText, boxText, creatureKind, levelUpText, npcIntroText, prizeText, TYPE_COLOR, TYPE_ICON, typeLabel } from './battleText';
+import { badgeText, battleText, boxText, creatureKind, levelUpText, npcIntroText, prizeText, TYPE_COLOR, TYPE_ICON, typeLabel } from './battleText';
 import { CREATURE_TYPES } from './creatures';
 
 const names = { player: (i: number) => ['Emberpup', 'Puddlefin'][i], active: 0, wild: 'Leafbun' };
@@ -131,6 +131,10 @@ describe('battle text against an NPC', () => {
   it('announces the next creature a trainer sends in (by its name, given as the current foe)', () => {
     expect(battleText({ kind: 'foeNext', creature: {} as never }, { ...vsGold, wild: 'Zappit' })).toBe('The Gold Kid sends out Zappit!');
     expect(battleText({ kind: 'foeNext', creature: {} as never }, { ...names, wild: 'Zappit' })).toBe('The trainer sends out Zappit!');
+  });
+
+  it('announces a badge with its name and icon', () => {
+    expect(badgeText('Leader Marina', { name: 'Splash Badge', icon: '💧' })).toBe('Leader Marina gives you the Splash Badge! 💧');
   });
 
   it('introduces the NPC creature, and announces the prize (and where it went)', () => {

@@ -105,6 +105,10 @@ export function npcIntroText(npc: string, creature: string): string {
   return `${npc} sends out ${creature}!`;
 }
 
+export function badgeText(npc: string, badge: { name: string; icon: string }): string {
+  return `${npc} gives you the ${badge.name}! ${badge.icon}`;
+}
+
 export function prizeText(npc: string, creature: string, where: 'party' | 'box'): string {
   const gift = `${npc} gives you a ${creature} to keep! 🎁`;
   return where === 'box' ? `${gift} Your party is full, so it went to your Box at home. 📦` : gift;

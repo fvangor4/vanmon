@@ -4,7 +4,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { makeBattleContext, startBattle, takeTurn, type BattleAction, type BattleEvent, type BattleState } from '../logic/battle';
-import { battleText, boxText, levelUpText, npcIntroText, prizeText, TYPE_ICON, typeLabel, type BattleNames } from '../logic/battleText';
+import { badgeText, battleText, boxText, levelUpText, npcIntroText, prizeText, TYPE_ICON, typeLabel, type BattleNames } from '../logic/battleText';
 import type { Creature, CreatureType } from '../logic/creatures';
 import { moveHint } from '../logic/damage';
 import { applyBattleOutcome, PARTY_MAX, type OutcomeResult } from '../logic/gameState';
@@ -319,7 +319,7 @@ export class BattleScene extends Phaser.Scene {
         // XP comes from every knockout, whatever the ending; party slots are the same in the saved game.
         const after = session().state.party[state.activeIndex];
         const xp = after.level !== fighter.level || after.xp !== fighter.xp ? { before: fighter, after } : null;
-        await this.celebrate(xp, result.levelUps, result.wentToBox, result.prize);
+        await this.celebrate(xp, result.levelUps, result.wentToBox, result.prize, result.badge);
       } else if (state.mustPick) this.showSwapMenu(true);
       else this.showMainMenu();
     } catch (err) {
@@ -330,14 +330,16 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
-  private saveOutcome(state: BattleState): { wentToBox: boolean; prize: OutcomeResult['prize']; levelUps: OutcomeResult['levelUps'] } {
+  private saveOutcome(
+    state: BattleState,
+  ): { wentToBox: boolean; prize: OutcomeResult['prize']; badge: OutcomeResult['badge']; levelUps: OutcomeResult['levelUps'] } {
     const s = session();
     const prev = s.state;
-    const { state: next, prize, levelUps } = applyBattleOutcome(prev, state, s.data);
+    const { state: next, prize, badge, levelUps } = applyBattleOutcome(prev, state, s.data);
     s.state = next;
     s.stepsSinceBattle = 0;
     s.save();
-    return { wentToBox: state.outcome === 'caught' && prev.party.length >= PARTY_MAX, prize, levelUps };
+    return { wentToBox: state.outcome === 'caught' && prev.party.length >= PARTY_MAX, prize, badge, levelUps };
   }
 
   private async play(e: BattleEvent): Promise<void> {
@@ -433,6 +435,7 @@ export class BattleScene extends Phaser.Scene {
     levelUps: OutcomeResult['levelUps'],
     wentToBox: boolean,
     prize: OutcomeResult['prize'],
+    badge: OutcomeResult['badge'],
   ): Promise<void> {
     const n = this.names();
     if (wentToBox) await this.say(boxText(n.wild), true);
@@ -443,6 +446,7 @@ export class BattleScene extends Phaser.Scene {
       for (const level of levels) await this.say(levelUpText(n.player(partyIndex), level), true);
     }
     if (prize && this.npc) await this.givePrize(prize.creature, prize.where);
+    if (badge && this.npc) await this.giveBadge(badge);
     this.leave();
   }
 
@@ -479,6 +483,25 @@ export class BattleScene extends Phaser.Scene {
       .particles(WILD_SPOT.x, WILD_SPOT.y, BALL_TEXTURE, { speed: 220, scale: { start: 0.25, end: 0 }, tint: 0xffd23f, lifespan: 700, quantity: 16, emitting: false })
       .explode(16);
     await this.say(prizeText(this.npc!.name, name, where), true);
+  }
+
+  /** A gym leader's badge: a gold medal with its icon pops in where their creature stood. */
+  private async giveBadge(badge: NonNullable<OutcomeResult['badge']>): Promise<void> {
+    this.tweens.add({ targets: [this.wildSprite, this.wildCard, ...this.teamDots], alpha: 0, duration: 300 });
+    const medal = this.add.container(WILD_SPOT.x, WILD_SPOT.y).setScale(0).setDepth(500);
+    const disc = this.add.graphics();
+    disc.fillStyle(0xb8860b).fillCircle(0, 6, 92);
+    disc.fillStyle(0xffd23f).fillCircle(0, 0, 90);
+    disc.lineStyle(6, 0xfff3b0).strokeCircle(0, 0, 74);
+    const icon = this.add.text(0, 0, badge.icon, { fontFamily: FONT, fontSize: '96px' }).setOrigin(0.5);
+    medal.add([disc, icon]);
+    this.tweens.add({ targets: medal, scale: 1, duration: 450, ease: 'Back.Out' });
+    this.tweens.add({ targets: medal, angle: { from: -8, to: 8 }, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.InOut' });
+    this.add
+      .particles(WILD_SPOT.x, WILD_SPOT.y, BALL_TEXTURE, { speed: 260, scale: { start: 0.3, end: 0 }, tint: 0xffd23f, lifespan: 900, quantity: 24, emitting: false })
+      .setDepth(499)
+      .explode(24);
+    await this.say(badgeText(this.npc!.name, badge), true);
   }
 
   /** One ball per team creature under the foe's card (trainer battles only). */
