@@ -81,3 +81,72 @@ describe('makeQuiz', () => {
     expect(() => makeQuiz(() => Number.NaN)).toThrow(RangeError);
   });
 });
+
+describe('makeQuiz subtraction', () => {
+  const key = (p: { a: number; b: number }) => `${p.a}-${p.b}`;
+
+  it('asks three different take-aways from 10 or less that never go below zero, each with three choices from 0 to 10', () => {
+    for (let seed = 1; seed <= 2000; seed++) {
+      const quiz = makeQuiz(seeded(seed), 'subtraction');
+      expect(quiz).toHaveLength(3);
+      expect(new Set(quiz.map(key)).size, `seed ${seed}`).toBe(3);
+      for (const p of quiz) {
+        expect(p.a).toBeLessThanOrEqual(10);
+        expect(p.b).toBeGreaterThanOrEqual(1);
+        expect(p.answer).toBe(p.a - p.b);
+        expect(p.answer).toBeGreaterThanOrEqual(0);
+        expect(p.choices).toHaveLength(3);
+        expect(new Set(p.choices).size).toBe(3);
+        expect(p.choices).toContain(p.answer);
+        for (const c of p.choices) {
+          expect(Number.isInteger(c)).toBe(true);
+          expect(c).toBeGreaterThanOrEqual(0);
+          expect(c).toBeLessThanOrEqual(10);
+        }
+      }
+    }
+  });
+
+  it('uses every take-away and every answer from 0 to 9', () => {
+    const seen = new Set<string>();
+    const answers = new Set<number>();
+    for (let seed = 1; seed <= 2000; seed++) {
+      for (const p of makeQuiz(seeded(seed), 'subtraction')) {
+        seen.add(key(p));
+        answers.add(p.answer);
+      }
+    }
+    expect(seen.size).toBe(55); // b ≥ 1, a ≤ 10, a − b ≥ 0
+    expect([...answers].sort((x, y) => x - y)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it('does not let "always tap the biggest, smallest or middle number" win much more than a third of the time', () => {
+    const wins = { biggest: 0, middle: 0, smallest: 0 };
+    let total = 0;
+    for (let seed = 1; seed <= 2000; seed++) {
+      for (const p of makeQuiz(seeded(seed), 'subtraction')) {
+        total++;
+        const sorted = [...p.choices].sort((x, y) => x - y);
+        if (p.answer === sorted[2]) wins.biggest++;
+        else if (p.answer === sorted[1]) wins.middle++;
+        else wins.smallest++;
+      }
+    }
+    for (const [habit, n] of Object.entries(wins)) {
+      expect(n / total, habit).toBeGreaterThan(0.27);
+      expect(n / total, habit).toBeLessThan(0.4);
+    }
+  });
+
+  it('works even with an rng that always returns the same number', () => {
+    for (const r of [0, 0.5, 0.999999]) {
+      const quiz = makeQuiz(() => r, 'subtraction');
+      expect(new Set(quiz.map(key)).size).toBe(3);
+      for (const p of quiz) expect(new Set(p.choices).size).toBe(3);
+    }
+  });
+
+  it('leaves addition exactly as before when no kind is given', () => {
+    for (let seed = 1; seed <= 50; seed++) expect(makeQuiz(seeded(seed), 'addition')).toEqual(makeQuiz(seeded(seed)));
+  });
+});
