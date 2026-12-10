@@ -152,8 +152,10 @@ export function validateTrainers(raw: unknown, data: CreatureData, maps: Record<
     }
     const name = isRecord(t.badge) && isText(t.badge.name) ? t.badge.name : undefined;
     if (name !== undefined) {
-      if (badgeNames.has(name)) problems.push(`trainer "${String(t.id)}": badge "${name}" is already given by another trainer`);
-      badgeNames.add(name);
+      // Compared as the child sees and hears it: spacing and capitals don't make a different badge.
+      const heard = name.trim().replace(/\s+/g, ' ').toLowerCase();
+      if (badgeNames.has(heard)) problems.push(`trainer "${String(t.id)}": badge "${name}" is already given by another trainer`);
+      badgeNames.add(heard);
     }
   }
 
@@ -179,7 +181,11 @@ export function afterGreeting(trainer: TrainerDef, beatenBefore: boolean): 'quiz
   return trainer.quiz ? 'quiz' : 'battle';
 }
 
-/** Every badge in the file, in order, and whether it's been won (its trainer is in npcsBeaten). */
+/**
+ * Every badge in the file, in order, and whether it's been won (its trainer is in
+ * npcsBeaten). So a badge added later to a trainer a save has already beaten shows
+ * as earned with no celebration: give badges only to new trainers (gym leaders).
+ */
 export function badgeList(
   trainers: TrainerDef[],
   npcsBeaten: readonly string[],

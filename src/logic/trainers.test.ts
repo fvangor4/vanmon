@@ -160,6 +160,11 @@ describe('validateTrainers', () => {
     expect(problems(file(coach({ badge: { name: 'Splash Badge', icon: '💧' } }), second), twoMaps)).toEqual([
       'trainer "coach-two": badge "Splash Badge" is already given by another trainer',
     ]);
+    // Names that look and sound the same count as the same.
+    const lookalike = coach({ id: 'coach-two', badge: { name: ' splash badge ', icon: '🌊' }, prize: undefined });
+    expect(problems(file(coach({ badge: { name: 'Splash Badge', icon: '💧' } }), lookalike), twoMaps)).toEqual([
+      'trainer "coach-two": badge " splash badge " is already given by another trainer',
+    ]);
   });
 
   it('refuses a misspelled key, which would otherwise quietly mean "no prize" or "no quiz"', () => {
