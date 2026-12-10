@@ -1,11 +1,11 @@
-// The Gold Kid's three addition questions, then a battle. Every question is
+// A trainer's three addition questions ("quiz": "addition"), then a battle. Every question is
 // read aloud; a wrong answer fades out so the child always gets there; ✖ goes
 // back to town without a battle.
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { makeQuiz, type MathProblem } from '../logic/mathQuiz';
-import { NPCS, npcCreature, type NpcDef } from '../logic/npcs';
+import { TRAINERS, trainerTeam, type TrainerDef } from '../logic/trainers';
 import { session } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
@@ -23,7 +23,7 @@ const ALL_DONE = "You got them all! Now let's battle!";
 const question = (p: MathProblem) => `What is ${p.a} plus ${p.b}?`;
 
 export class MathScene extends Phaser.Scene {
-  private npc?: NpcDef;
+  private npc?: TrainerDef;
   private quiz: MathProblem[] = [];
   private index = 0;
   private problemText!: Phaser.GameObjects.Text;
@@ -39,7 +39,7 @@ export class MathScene extends Phaser.Scene {
   }
 
   init(data: MathLaunch): void {
-    this.npc = Object.hasOwn(NPCS, data.npc) ? NPCS[data.npc] : undefined;
+    this.npc = Object.hasOwn(TRAINERS, data.npc) ? TRAINERS[data.npc] : undefined;
     if (!this.npc) console.error(`VanMon: math launched for unknown NPC "${data.npc}"`);
     this.quiz = makeQuiz(session().rng);
     this.index = 0;
@@ -56,7 +56,8 @@ export class MathScene extends Phaser.Scene {
     const npc = this.npc;
     const g = this.add.graphics();
     g.fillGradientStyle(0xfff6d5, 0xfff6d5, 0xffe08a, 0xffe08a).fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-    this.add.image(150, 300, npc.texture).setScale(3);
+    // The trainer's picture: the code-drawn texture named by their id, for now.
+    this.add.image(150, 300, npc.id).setScale(3);
     this.add
       .text(GAME_WIDTH / 2, 70, `${npc.name}'s math!`, { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#1d2b3a' })
       .setOrigin(0.5);
@@ -129,7 +130,7 @@ export class MathScene extends Phaser.Scene {
     try {
       const s = session();
       const npc = this.npc!;
-      const launch: BattleLaunch = { wild: npcCreature(npc, s.state, s.data), npc: npc.id };
+      const launch: BattleLaunch = { wild: trainerTeam(npc, s.data), npc: npc.id };
       this.cameras.main.fadeOut(300);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Battle', launch));
     } catch (err) {

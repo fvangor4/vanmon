@@ -8,7 +8,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { AREAS, MAPS } from '../data/maps';
 import { bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf, type BookRow } from '../logic/menus';
 import type { SpeciesDef } from '../logic/creatures';
-import { NPCS } from '../logic/npcs';
+import { TRAINERS } from '../logic/trainers';
 import { whereFound, whereIcons, whereText, type WhereFound } from '../logic/whereFound';
 import { creatureTexture, session } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
@@ -23,7 +23,7 @@ const BIG_LINE = { top: 574, height: 82 };
 
 /** Where a creature can be found, read from the same maps and NPCs the game plays by. */
 function findWhere(species: SpeciesDef): WhereFound {
-  return whereFound(species, { maps: MAPS, areas: AREAS, npcs: NPCS });
+  return whereFound(species, { maps: MAPS, areas: AREAS, npcs: TRAINERS });
 }
 
 /** Taps that start and end on the same object (not a slide from elsewhere, or a second finger). */

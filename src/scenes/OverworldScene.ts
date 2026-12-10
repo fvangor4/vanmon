@@ -7,7 +7,7 @@ import { createCreature, type Creature } from '../logic/creatures';
 import { rollEncounter, speciesForArea } from '../logic/encounters';
 import { healAll, markSeen } from '../logic/gameState';
 import { findPath, isBeside, parseMap, type GameMap, type NpcSpot, type Point } from '../logic/map';
-import { NPCS, npcGreeting } from '../logic/npcs';
+import { TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
 import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
 import { session } from '../session';
@@ -20,9 +20,9 @@ import { PLAYER_TEXTURE, TILE, tileTexture } from './textures';
 const STEP_MS = 160;
 
 export interface BattleLaunch {
-  /** The creature to battle (an NPC's creature when `npc` is set). */
-  wild: Creature;
-  /** NPC id (src/logic/npcs.ts) for an NPC battle: no catching, and a prize the first win. */
+  /** One wild creature, or a trainer's team in order (when `npc` is set). */
+  wild: Creature | Creature[];
+  /** Trainer id (src/data/trainers.json) for a trainer battle: no catching, and a prize the first win. */
   npc?: string;
 }
 
@@ -96,8 +96,9 @@ export class OverworldScene extends Phaser.Scene {
   /** NPCs stand on their tiles with a bobbing speech bubble, so kids know to tap them. */
   private drawNpcs(): void {
     for (const n of this.map.def.npcs ?? []) {
-      // Every map NPC is a known NPC (checked by a test in map.test.ts).
-      const texture = NPCS[n.id].texture;
+      // Every map NPC is a trainer (checked at boot and by validateTrainers' tests).
+      // Their picture is the code-drawn texture named by their id, for now.
+      const texture = n.id;
       const cx = n.x * TILE + TILE / 2;
       const cy = n.y * TILE + TILE / 2;
       const sprite = this.add.image(cx, cy, texture).setDepth(9);
@@ -274,20 +275,35 @@ export class OverworldScene extends Phaser.Scene {
   }
 
   private async talk(spot: NpcSpot): Promise<void> {
-    if (!Object.hasOwn(NPCS, spot.id)) {
-      console.error(`VanMon: unknown NPC "${spot.id}" on map ${this.map.def.id}`);
+    if (!Object.hasOwn(TRAINERS, spot.id)) {
+      console.error(`VanMon: unknown trainer "${spot.id}" on map ${this.map.def.id}`);
       return;
     }
-    const npc = NPCS[spot.id];
+    const npc = TRAINERS[spot.id];
     this.stop();
     this.busy = true;
     const pos = session().state.position;
     if (spot.x !== pos.x) this.player.setFlipX(spot.x < pos.x);
-    await this.dialog.show(npcGreeting(npc, session().state.npcsBeaten.includes(npc.id)), { speak: true });
+    await this.dialog.show(trainerGreeting(npc, session().state.npcsBeaten.includes(npc.id)), { speak: true });
     this.dialog.hide();
-    const launch: MathLaunch = { npc: npc.id };
+    if (npc.quiz) {
+      const launch: MathLaunch = { npc: npc.id };
+      this.cameras.main.fadeOut(250);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Math', launch));
+      return;
+    }
+    // No quiz: straight into the battle.
+    let launch: BattleLaunch;
+    try {
+      launch = { wild: trainerTeam(npc, session().data), npc: npc.id };
+    } catch (err) {
+      // A data bug (a team creature missing from creatures.json): don't leave the child stuck.
+      console.error('VanMon trainer error', err);
+      this.busy = false;
+      return;
+    }
     this.cameras.main.fadeOut(250);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Math', launch));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Battle', launch));
   }
 
   private async say(text: string): Promise<void> {

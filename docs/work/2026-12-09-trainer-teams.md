@@ -173,13 +173,14 @@ rigor:
       files: src/logic/gameState.ts, src/logic/gameState.test.ts,
       src/scenes/BattleScene.ts
       commits: [f5ece3d, fcdb59a, aa58256]
-- [~] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
+- [x] 4. trainers.json + `src/logic/trainers.ts` (types, `validateTrainers` against
       the creature data and maps, team builder, greeting), with tests against the
       shipped file. Pure, not wired in yet. The Gold Kid entry: Super Shadehog level
       6, today's greetings, quiz, prize level 6.
       files: src/data/trainers.json (moved from public/data, see Log), src/logic/trainers.ts,
       src/logic/trainers.test.ts
-- [ ] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
+      commits: [a97d52a, 0045442]
+- [~] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
       Overworld, Math and Battle use the trainer's team, greeting, quiz flag and
       prize, and the prize comes at the trainer's prize level (moved here from
       task 3: npcs.ts has no level until trainers.json is wired). A trainer with
@@ -190,7 +191,8 @@ rigor:
       src/scenes/MathScene.ts, src/scenes/BattleScene.ts, src/logic/npcs.ts,
       src/logic/npcs.test.ts, src/logic/gameState.ts, src/logic/gameState.test.ts,
       src/logic/whereFound.ts, src/logic/whereFound.test.ts, src/scenes/BookScene.ts,
-      src/logic/map.ts (comment only)
+      src/logic/map.ts (comment only), src/logic/map.test.ts, src/scenes/textures.ts
+      (drop the NpcTexture type import; task 6 replaces the drawing)
 - [ ] 6. Picture: `public/trainers/gold-kid.svg`, ported shape for shape from
       drawGoldKid. Boot loads trainer images as `trainer:<id>`, and the map and math
       screen use them. Remove drawGoldKid. art test and check-dist cover trainer
@@ -221,3 +223,5 @@ commits.
 - task 4: implemented. TRAINERS record, validateTrainers (lists every problem: species, levels 1–20, team 1–3, image name, name, greetings, quiz, duplicate ids, map npc not in file, prize giver standing nowhere), trainerTeam, trainerGreeting. Gold Kid entry per plan. 18 tests pass, tsc clean. Not wired in yet.
 - 2026-12-10: user approved the src/data (built-in) deviation; Intent and Done-when 5 updated.
 - task 4 review, spec: (1) deviation needs user decision → asked, approved; (2) "missing image" as a missing file → task 6 (art test checks the file exists); field shape covered here; (5) Gold Kid team not built from shipped data → test added. Code: (1) gold-kid.svg doesn't exist yet → by plan, task 6 adds it and the existence test; (2) unknown keys silently accepted (a "prise" typo = no prize) → unknown keys are now problems, at trainer, team member and prize level, with tests; (3) missing-id branch untested → test; (4)/(5) length-only asserts → exact messages; (6) dead replace removed; (7) TRAINERS comment claimed start-up checking that doesn't exist yet → comment now says what's true; task 5 adds the boot check.
+- task 4: re-review of 0045442 passed. Done.
+- task 5: implemented. TRAINERS replaces NPCS everywhere (gameState prize from trainer.prize at its level, first win of a prize-less trainer still recorded; whereFound gives = prize species; Book; map test; Overworld/Math/Battle). Boot runs validateTrainers on the bundled file (errors on screen; title now "the game data needs fixing"). Overworld: quiz → Math, no quiz → straight to battle with trainerTeam (data bug → logged, child stays in town). BattleLaunch.wild is one creature or a team. Map/math pictures use the code-drawn texture keyed by trainer id until task 6. npcs.ts/npcs.test.ts deleted; their checks live in trainers.test.ts (greeting, team level, species exist). 164 targeted tests pass, tsc clean. Preview (save backed up + restored): boot passes the check; Gold Kid greeting → math → battle vs Super Shadehog Lv 6 (one dot); with quiz removed and a 2-creature team in memory: greeting → straight to battle; knock out the first, lose to the second → save has XP 18 kept, healed in place, not beaten; EXP bar fills while the asleep HP bar stays empty (task 3's deferred check). No console errors.

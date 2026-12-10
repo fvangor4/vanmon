@@ -15,6 +15,7 @@ import {
 } from './gameState';
 import { START } from '../data/maps';
 import { xpForWin } from './xp';
+import { TRAINERS } from './trainers';
 
 const data: CreatureData = {
   moves: [
@@ -300,12 +301,14 @@ describe('applyBattleOutcome in a Gold Kid battle', () => {
     knockouts: outcome === 'won' ? [{ partyIndex: 0, speciesId: foe.speciesId, level: foe.level }] : [],
   });
 
-  it('first win: XP, plus a fresh Super Shadehog at the battle level, and the win is remembered', () => {
+  it("first win: XP, plus a fresh Super Shadehog at the prize's level in trainers.json, and the win is remembered", () => {
+    expect(TRAINERS['gold-kid'].prize).toEqual({ species: 'super-shadehog', level: 6 });
     const g = { ...withParty([mon('firey')]), position: away };
     const { state, prize } = applyBattleOutcome(g, npcBattle(g, 'won', hog(7, 0)), npcData);
     expect(state.party[0].xp).toBe(xpForWin(7));
     expect(state.party).toHaveLength(2);
-    expect(state.party[1]).toMatchObject({ speciesId: 'super-shadehog', level: 7, xp: 0 });
+    // The prize level comes from the trainer, not from the creature it battled with.
+    expect(state.party[1]).toMatchObject({ speciesId: 'super-shadehog', level: 6, xp: 0 });
     expect(state.party[1].hp).toBe(state.party[1].maxHp);
     expect(state.party[1].uid).not.toBe(state.party[0].uid);
     expect(prize).toEqual({ creature: state.party[1], where: 'party' });
@@ -320,6 +323,21 @@ describe('applyBattleOutcome in a Gold Kid battle', () => {
     expect(state.party).toHaveLength(PARTY_MAX);
     expect(state.box.map((c) => c.speciesId)).toEqual(['super-shadehog']);
     expect(prize?.where).toBe('box');
+  });
+
+  it('a trainer with no prize: the first win is still remembered, and nothing is given', () => {
+    TRAINERS.walker = { ...TRAINERS['gold-kid'], id: 'walker', prize: undefined };
+    try {
+      const g = withParty([mon('firey')]);
+      const b = { ...npcBattle(g, 'won'), npcId: 'walker' };
+      const { state, prize } = applyBattleOutcome(g, b, npcData);
+      expect(prize).toBeUndefined();
+      expect(state.party).toHaveLength(1);
+      expect(state.box).toEqual([]);
+      expect(state.npcsBeaten).toEqual(['walker']);
+    } finally {
+      delete TRAINERS.walker;
+    }
   });
 
   it('a rematch win gives XP but never a second Super Shadehog', () => {

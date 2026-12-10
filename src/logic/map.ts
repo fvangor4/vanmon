@@ -38,7 +38,7 @@ export interface Warp extends Point {
   toY: number;
 }
 
-/** Someone standing on the map (see src/logic/npcs.ts). Nobody can walk onto their tile. */
+/** A trainer standing on the map (see src/data/trainers.json). Nobody can walk onto their tile. */
 export interface NpcSpot extends Point {
   id: string;
 }

@@ -3,7 +3,7 @@ import { findPath, isBeside, parseMap, type GameMap, type MapDef, type Point } f
 import { AREAS, MAPS, START } from '../data/maps';
 import { TYPE_ICON } from './battleText';
 import { PLACE_ICON, PRIZE_ICON, RARE_ICON } from './whereFound';
-import { NPCS } from './npcs';
+import { TRAINERS } from './trainers';
 
 function def(rows: string[], extra: Partial<MapDef> = {}): MapDef {
   return { id: 'test', name: 'Test', rows, warps: [], ...extra };
@@ -263,9 +263,9 @@ describe('the Gold Kid in town', () => {
     expect(withNpc).toEqual(without);
   });
 
-  it('every NPC placed on any map is a known NPC', () => {
+  it('every NPC placed on any map is a trainer in trainers.json', () => {
     for (const map of Object.values(MAPS)) {
-      for (const n of map.npcs ?? []) expect(Object.hasOwn(NPCS, n.id), `${map.id}: ${n.id}`).toBe(true);
+      for (const n of map.npcs ?? []) expect(Object.hasOwn(TRAINERS, n.id), `${map.id}: ${n.id}`).toBe(true);
     }
   });
 });

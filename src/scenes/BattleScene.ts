@@ -8,7 +8,7 @@ import { battleText, boxText, levelUpText, npcIntroText, prizeText, TYPE_ICON, t
 import type { Creature, CreatureType } from '../logic/creatures';
 import { moveHint } from '../logic/damage';
 import { applyBattleOutcome, PARTY_MAX, type OutcomeResult } from '../logic/gameState';
-import { NPCS, type NpcDef } from '../logic/npcs';
+import { TRAINERS, type TrainerDef } from '../logic/trainers';
 import { xpFillSteps, xpFraction } from '../logic/xp';
 import { creatureTexture, session } from '../session';
 import { BigButton, COLORS, FONT, type ButtonBadge } from '../ui/Button';
@@ -153,7 +153,7 @@ export class BattleScene extends Phaser.Scene {
   /** How many of those dots are grey (foe creatures asleep so far, counting during playback). */
   private dotsAsleep = 0;
   /** The NPC being battled, or undefined in a wild battle. */
-  private npc?: NpcDef;
+  private npc?: TrainerDef;
   /** An NPC id the launch named that doesn't exist (a bug): the battle is skipped. */
   private unknownNpc?: string;
 
@@ -162,8 +162,8 @@ export class BattleScene extends Phaser.Scene {
   }
 
   init(data: BattleLaunch): void {
-    this.unknownNpc = data.npc !== undefined && !Object.hasOwn(NPCS, data.npc) ? data.npc : undefined;
-    this.npc = data.npc !== undefined && !this.unknownNpc ? NPCS[data.npc] : undefined;
+    this.unknownNpc = data.npc !== undefined && !Object.hasOwn(TRAINERS, data.npc) ? data.npc : undefined;
+    this.npc = data.npc !== undefined && !this.unknownNpc ? TRAINERS[data.npc] : undefined;
     this.battle = startBattle(session().state.party, data.wild, this.npc ? { npcId: this.npc.id } : {});
     this.menu = [];
     this.teamDots = [];

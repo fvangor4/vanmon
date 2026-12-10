@@ -5,7 +5,7 @@ import type { BattleState } from './battle';
 import type { Creature, CreatureData } from './creatures';
 import type { Point } from './map';
 import { createCreature } from './creatures';
-import { NPCS } from './npcs';
+import { TRAINERS } from './trainers';
 import { gainXp, xpForWin } from './xp';
 import { START } from '../data/maps';
 
@@ -98,7 +98,8 @@ export interface OutcomeResult {
 /**
  * Folds a finished battle back into the game. Losing to a wild creature sends
  * everyone home, healed; losing to an NPC heals everyone right where they are,
- * so they can try again. The first win against an NPC also gives its creature.
+ * so they can try again. The first win against a trainer also gives its prize
+ * (from trainers.json, at the prize's level).
  */
 export function applyBattleOutcome(
   prev: GameState,
@@ -106,8 +107,8 @@ export function applyBattleOutcome(
   data: CreatureData,
 ): OutcomeResult {
   if (!battle.outcome) throw new Error('battle is not over yet');
-  if (battle.npcId !== undefined && !Object.hasOwn(NPCS, battle.npcId)) throw new Error(`unknown NPC "${battle.npcId}"`);
-  const npc = battle.npcId === undefined ? undefined : NPCS[battle.npcId];
+  if (battle.npcId !== undefined && !Object.hasOwn(TRAINERS, battle.npcId)) throw new Error(`unknown NPC "${battle.npcId}"`);
+  const npc = battle.npcId === undefined ? undefined : TRAINERS[battle.npcId];
   if (npc && battle.outcome === 'caught') throw new Error("can't catch another trainer's creature");
   const sameParty =
     battle.party.length === prev.party.length && battle.party.every((c, i) => c.uid === prev.party[i].uid);
@@ -136,12 +137,17 @@ export function applyBattleOutcome(
 
   switch (battle.outcome) {
     case 'won': {
+      // The first win is remembered (for rematches), and gives the trainer's prize if it has one.
       if (npc && !state.npcsBeaten.includes(npc.id)) {
-        const prizeSpecies = data.species.find((s) => s.id === npc.speciesId);
-        if (!prizeSpecies) throw new Error(`unknown species "${npc.speciesId}"`);
-        const added = addCaught(state, createCreature(prizeSpecies, battle.wild.level));
-        prize = { creature: added.state[added.where].at(-1)!, where: added.where };
-        state = { ...added.state, npcsBeaten: [...state.npcsBeaten, npc.id] };
+        if (npc.prize) {
+          const { species: prizeId, level } = npc.prize;
+          const prizeSpecies = data.species.find((s) => s.id === prizeId);
+          if (!prizeSpecies) throw new Error(`unknown species "${prizeId}"`);
+          const added = addCaught(state, createCreature(prizeSpecies, level));
+          prize = { creature: added.state[added.where].at(-1)!, where: added.where };
+          state = added.state;
+        }
+        state = { ...state, npcsBeaten: [...state.npcsBeaten, npc.id] };
       }
       break;
     }

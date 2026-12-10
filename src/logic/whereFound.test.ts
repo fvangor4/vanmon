@@ -3,7 +3,7 @@ import shipped from '../../public/data/creatures.json';
 import { AREAS, MAPS } from '../data/maps';
 import { validateCreatureData, type SpeciesDef } from './creatures';
 import type { MapDef } from './map';
-import { NPCS, type NpcDef } from './npcs';
+import { TRAINERS, type TrainerDef } from './trainers';
 import { speciesForArea } from './encounters';
 import { PLACE_ICON, PRIZE_ICON, RARE_ICON, whereFound, whereIcons, whereText, type Place, type World } from './whereFound';
 
@@ -13,7 +13,15 @@ const sp = (id: string, extra: Partial<SpeciesDef> = {}): SpeciesDef => ({
 const map = (id: string, name: string, icon: string | undefined, extra: Partial<MapDef> = {}): MapDef => ({
   id, name, icon, rows: ['.'], warps: [], ...extra,
 });
-const kid: NpcDef = { id: 'gold-kid', name: 'The Gold Kid', speciesId: 'prize-mon', texture: 'gold-kid' };
+const kid: TrainerDef = {
+  id: 'gold-kid',
+  name: 'The Gold Kid',
+  image: 'gold-kid.svg',
+  team: [{ species: 'battle-mon', level: 6 }],
+  greeting: 'Hi!',
+  rematchGreeting: 'Hi again!',
+  prize: { species: 'prize-mon', level: 6 },
+};
 const grass = { chance: 0.15, minLevel: 2, maxLevel: 4 };
 
 /** A small world: a town with nobody wild in it, then three places with tall grass. */
@@ -61,6 +69,10 @@ describe('whereFound', () => {
     });
   });
 
+  it("a creature a trainer only battles with is not a prize (it's the prize that counts)", () => {
+    expect(whereFound(sp('battle-mon', { wild: false }), world).prize).toBeUndefined();
+  });
+
   it('a prize creature whose giver is on no map still names the giver', () => {
     const nowhere: World = { ...world, maps: { ...world.maps, town: map('town', 'Home Town', '🏠') } };
     expect(whereFound(sp('prize-mon', { wild: false }), nowhere).prize).toEqual({ giver: 'The Gold Kid' });
@@ -82,14 +94,14 @@ describe('whereFound', () => {
 
 describe('the shipped game', () => {
   const data = validateCreatureData(shipped);
-  const shippedWorld: World = { maps: MAPS, areas: AREAS, npcs: NPCS };
+  const shippedWorld: World = { maps: MAPS, areas: AREAS, npcs: TRAINERS };
 
   it('every creature in the Book has somewhere to be found: a place, or someone who gives it', () => {
     for (const species of data.species) {
       const found = whereFound(species, shippedWorld);
       const fix =
         species.wild === false
-          ? `"${species.id}" is "wild": false, so someone has to give it: make it an NPC's speciesId in src/logic/npcs.ts`
+          ? `"${species.id}" is "wild": false, so someone has to give it: make it a trainer's prize in src/data/trainers.json`
           : `"${species.id}" lives in no place with tall grass: check its "areas" against AREAS in src/data/maps.ts`;
       expect(found.places.length > 0 || found.prize !== undefined, fix).toBe(true);
       // A giver nobody can walk up to is no way to get the creature.

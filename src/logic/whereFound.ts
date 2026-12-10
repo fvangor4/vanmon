@@ -5,7 +5,7 @@
 import type { SpeciesDef } from './creatures';
 import { speciesForArea } from './encounters';
 import type { MapDef } from './map';
-import type { NpcDef } from './npcs';
+import type { TrainerDef } from './trainers';
 
 /** Shown for a place whose map has no picture of its own. */
 export const PLACE_ICON = '📍';
@@ -33,12 +33,12 @@ export interface WhereFound {
   rare: boolean;
 }
 
-/** The parts of the game the answer is read from (MAPS, AREAS and NPCS in the real game). */
+/** The parts of the game the answer is read from (MAPS, AREAS and TRAINERS in the real game). */
 export interface World {
   maps: Record<string, MapDef>;
   /** Keyed by the id of each map that has wild creatures. */
   areas: Record<string, unknown>;
-  npcs: Record<string, NpcDef>;
+  npcs: Record<string, TrainerDef>;
 }
 
 function placeOf(map: MapDef): Place {
@@ -53,7 +53,7 @@ export function whereFound(species: SpeciesDef, world: World): WhereFound {
     .map(placeOf);
 
   const found: WhereFound = { places, rare: species.rare === true };
-  const giver = Object.values(world.npcs).find((n) => n.speciesId === species.id);
+  const giver = Object.values(world.npcs).find((n) => n.prize?.species === species.id);
   if (giver) {
     const stands = maps.find((m) => m.npcs?.some((n) => n.id === giver.id));
     found.prize = stands ? { giver: giver.name, place: placeOf(stands) } : { giver: giver.name };

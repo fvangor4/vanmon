@@ -2,7 +2,6 @@
 
 import Phaser from 'phaser';
 import type { TileKind } from '../logic/map';
-import type { NpcTexture } from '../logic/npcs';
 import type { Season } from '../logic/season';
 
 export const TILE = 64;
@@ -249,8 +248,8 @@ function drawGoldKid(g: Phaser.GameObjects.Graphics): void {
   g.fillStyle(0xfff3b0).fillTriangle(48, 10, 54, 8, 54, 12).fillTriangle(60, 10, 54, 8, 54, 12);
 }
 
-/** A drawing for every NPC picture: leaving one out is a type error. */
-const NPC_DRAW: Record<NpcTexture, (g: Phaser.GameObjects.Graphics) => void> = {
+/** Trainer pictures drawn in code, keyed by trainer id. */
+const NPC_DRAW: Record<string, (g: Phaser.GameObjects.Graphics) => void> = {
   'gold-kid': drawGoldKid,
 };
 

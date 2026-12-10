@@ -5,6 +5,8 @@ import { validateAreas } from '../logic/encounters';
 import { browserStore, loadGame, requestPersistentStorage } from '../logic/save';
 import { seasonFor } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
+import { validateTrainers } from '../logic/trainers';
+import trainersFile from '../data/trainers.json';
 import { creatureTexture, publicUrl, type BootResult } from '../session';
 import { FONT } from '../ui/Button';
 import { makeTextures } from './textures';
@@ -39,6 +41,7 @@ export class BootScene extends Phaser.Scene {
     try {
       data = validateCreatureData(raw);
       validateAreas(AREAS, data, MAPS);
+      validateTrainers(trainersFile, data, MAPS);
     } catch (err) {
       this.showProblem(err instanceof Error ? err.message : String(err));
       return;
@@ -73,7 +76,7 @@ export class BootScene extends Phaser.Scene {
   /** For a parent who edited creatures.json: say what's wrong instead of a blank screen. */
   private showProblem(message: string, dataProblem = true): void {
     this.children.removeAll();
-    const title = dataProblem ? 'Grown-ups: creatures.json needs fixing' : 'Grown-ups: VanMon could not start';
+    const title = dataProblem ? 'Grown-ups: the game data needs fixing' : 'Grown-ups: VanMon could not start';
     this.add
       .text(40, 40, `${title}\n\n${message}`, {
         fontFamily: FONT,
