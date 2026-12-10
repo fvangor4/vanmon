@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateCreatureData, type CreatureData } from './creatures';
 import type { MapDef } from './map';
-import { afterGreeting, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
+import { afterGreeting, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
 import { MAPS } from '../data/maps';
 import shippedCreatures from '../../public/data/creatures.json';
 import shippedTrainers from '../data/trainers.json';
@@ -185,6 +185,14 @@ describe('trainerTeam', () => {
 
   it('refuses a creature missing from creatures.json', () => {
     expect(() => trainerTeam(t, { ...data, species: [data.species[0]] })).toThrow(/blazey/);
+  });
+});
+
+describe('trainersById', () => {
+  it('never throws on a broken file, so boot can still show what is wrong', () => {
+    for (const raw of [null, [], 'x', {}, { trainers: {} }]) expect(trainersById(raw), String(raw)).toEqual({});
+    const t = coach();
+    expect(Object.keys(trainersById({ trainers: [null, 5, 'x', { name: 'no id' }, { id: 7 }, t] }))).toEqual(['coach']);
   });
 });
 

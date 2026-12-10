@@ -39,16 +39,11 @@ export class TrainerDataError extends Error {
   }
 }
 
-/**
- * Every trainer by id, as written in the file. validateTrainers checks the file at
- * boot and in the tests; building this never throws, so a broken entry still
- * reaches boot's on-screen message instead of a blank page.
- */
-export const TRAINERS: Record<string, TrainerDef> = Object.fromEntries(
-  (Array.isArray(shipped.trainers) ? (shipped.trainers as unknown[]) : [])
-    .filter((t): t is TrainerDef => typeof t === 'object' && t !== null && typeof (t as { id?: unknown }).id === 'string')
-    .map((t) => [t.id, t]),
-);
+/** Trainers by id from a raw trainers.json, skipping anything without a string id. Never throws. */
+export function trainersById(raw: unknown): Record<string, TrainerDef> {
+  const list: unknown[] = isRecord(raw) && Array.isArray(raw.trainers) ? raw.trainers : [];
+  return Object.fromEntries(list.filter((t): t is TrainerDef => isRecord(t) && typeof t.id === 'string').map((t) => [t.id, t]));
+}
 
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** Just a file name in public/trainers/, no folders. */
@@ -57,6 +52,13 @@ const IMAGE_PATTERN = /^[A-Za-z0-9_-]+\.(png|svg|jpe?g|webp)$/i;
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
 const isLevel = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= LEVEL_CAP;
+
+/**
+ * Every trainer by id, as written in the file. validateTrainers checks the file at
+ * boot and in the tests; building this never throws, so a broken entry still
+ * reaches boot's on-screen message instead of a blank page.
+ */
+export const TRAINERS: Record<string, TrainerDef> = trainersById(shipped);
 
 function checkMember(m: unknown, what: string, label: string, species: Set<string>, problems: string[]): void {
   const rec = isRecord(m) ? m : {};
