@@ -41,6 +41,8 @@ export interface Warp extends Point {
 /** A trainer standing on the map (see src/data/trainers.json). Nobody can walk onto their tile. */
 export interface NpcSpot extends Point {
   id: string;
+  /** Once beaten, they stand here instead (like a gym's helper stepping out of the way). See placeNpcs. */
+  beatenAt?: Point;
 }
 
 export interface MapDef {
@@ -104,6 +106,16 @@ export function parseMap(def: MapDef): GameMap {
     if (warpAt(n.x, n.y)) throw new Error(`${at} is standing on an exit`);
     if (def.home && def.home.x === n.x && def.home.y === n.y) throw new Error(`${at} is blocking the home door`);
     if (npcs.findIndex((o) => o.x === n.x && o.y === n.y) !== i) throw new Error(`${at} is on top of another NPC`);
+    if (n.beatenAt) {
+      const b = n.beatenAt;
+      const aside = `map ${def.id}: NPC "${n.id}" steps aside to (${b.x}, ${b.y})`;
+      if (!isOpenGround(b.x, b.y)) throw new Error(`${aside}, which is not walkable`);
+      if (warpAt(b.x, b.y)) throw new Error(`${aside}, an exit`);
+      if (def.home && def.home.x === b.x && def.home.y === b.y) throw new Error(`${aside}, the home door`);
+      if (b.x === n.x && b.y === n.y) throw new Error(`${aside}, where they already stand`);
+      const clash = npcs.some((o, j) => j !== i && ((o.x === b.x && o.y === b.y) || (o.beatenAt?.x === b.x && o.beatenAt?.y === b.y)));
+      if (clash) throw new Error(`${aside}, where another NPC stands or steps`);
+    }
   });
 
   return {
@@ -114,6 +126,18 @@ export function parseMap(def: MapDef): GameMap {
     isWalkable: (x, y) => isOpenGround(x, y) && !npcAt(x, y),
     warpAt,
     npcAt,
+  };
+}
+
+/**
+ * The map with every beaten trainer that has a beatenAt standing there instead.
+ * Parse the result (parseMap) to walk, tap and save on it. The map given is left alone.
+ */
+export function placeNpcs(def: MapDef, npcsBeaten: readonly string[]): MapDef {
+  if (!def.npcs) return def;
+  return {
+    ...def,
+    npcs: def.npcs.map(({ beatenAt, ...n }) => (beatenAt && npcsBeaten.includes(n.id) ? { ...n, x: beatenAt.x, y: beatenAt.y } : n)),
   };
 }
 

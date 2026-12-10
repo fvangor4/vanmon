@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findPath, isBeside, parseMap, type GameMap, type MapDef, type Point } from './map';
+import { findPath, isBeside, parseMap, placeNpcs, type GameMap, type MapDef, type Point } from './map';
 import { AREAS, MAPS, START } from '../data/maps';
 import { TYPE_ICON } from './battleText';
 import { PLACE_ICON, PRIZE_ICON, RARE_ICON } from './whereFound';
@@ -74,6 +74,41 @@ describe('NPCs on a map', () => {
     expect(() => parseMap(def(['..'], { warps, npcs: [{ id: 'a', x: 0, y: 0 }] }))).toThrow(/NPC "a".*exit/);
     expect(() => parseMap(def(['D.'], { home: { x: 0, y: 0 }, npcs: [{ id: 'a', x: 0, y: 0 }] }))).toThrow(/NPC "a".*door/);
     expect(() => parseMap(def(['..'], { npcs: [{ id: 'a', x: 1, y: 0 }, { id: 'b', x: 1, y: 0 }] }))).toThrow(/NPC "b".*another NPC/);
+  });
+});
+
+describe('a trainer who steps aside once beaten (beatenAt)', () => {
+  // A corridor: the helper blocks the gap at (2, 1) and steps aside to (2, 0) once beaten.
+  const corridor = () =>
+    def(['T.T', '...', '...'], { npcs: [{ id: 'helper', x: 1, y: 1, beatenAt: { x: 1, y: 0 } }, { id: 'boss', x: 1, y: 2 }] });
+
+  it('stands at their spot until beaten, then at beatenAt', () => {
+    expect(placeNpcs(corridor(), []).npcs).toEqual([{ id: 'helper', x: 1, y: 1 }, { id: 'boss', x: 1, y: 2 }]);
+    expect(placeNpcs(corridor(), ['helper']).npcs).toEqual([{ id: 'helper', x: 1, y: 0 }, { id: 'boss', x: 1, y: 2 }]);
+    const moved = parseMap(placeNpcs(corridor(), ['helper', 'boss']));
+    expect(moved.npcAt(1, 0)?.id).toBe('helper');
+    expect(moved.isWalkable(1, 1)).toBe(true);
+    expect(moved.npcAt(1, 2)?.id).toBe('boss'); // no beatenAt: stays put
+  });
+
+  it('leaves the map it was given alone', () => {
+    const d = corridor();
+    placeNpcs(d, ['helper']);
+    expect(d.npcs?.[0]).toEqual({ id: 'helper', x: 1, y: 1, beatenAt: { x: 1, y: 0 } });
+  });
+
+  it('rejects a beatenAt on a blocked tile, a warp, the home door, their own spot, or where another NPC stands or steps', () => {
+    const at = (beatenAt: Point, extra: Partial<MapDef> = {}, others: MapDef['npcs'] = []) =>
+      () => parseMap(def(['.T.', '...', 'D..'], { npcs: [{ id: 'a', x: 1, y: 1, beatenAt }, ...others], ...extra }));
+    expect(at({ x: 1, y: 0 })).toThrow(/NPC "a" steps aside to \(1, 0\), which is not walkable/);
+    expect(at({ x: 2, y: 0 }, { warps: [{ x: 2, y: 0, to: 'x', toX: 0, toY: 0 }] })).toThrow(/NPC "a" steps aside to \(2, 0\), an exit/);
+    expect(at({ x: 0, y: 2 }, { home: { x: 0, y: 2 } })).toThrow(/NPC "a" steps aside to \(0, 2\), the home door/);
+    expect(at({ x: 1, y: 1 })).toThrow(/NPC "a" steps aside to \(1, 1\), where they already stand/);
+    expect(at({ x: 2, y: 1 }, {}, [{ id: 'b', x: 2, y: 1 }])).toThrow(/NPC "a" steps aside to \(2, 1\), where another NPC stands or steps/);
+    expect(at({ x: 2, y: 1 }, {}, [{ id: 'b', x: 0, y: 1, beatenAt: { x: 2, y: 1 } }])).toThrow(
+      /NPC "a" steps aside to \(2, 1\), where another NPC stands or steps/,
+    );
+    expect(at({ x: 2, y: 1 })).not.toThrow();
   });
 });
 
