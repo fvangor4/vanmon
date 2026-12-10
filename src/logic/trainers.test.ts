@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateCreatureData, type CreatureData } from './creatures';
 import type { MapDef } from './map';
-import { TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
+import { afterGreeting, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
 import { MAPS } from '../data/maps';
 import shippedCreatures from '../../public/data/creatures.json';
 import shippedTrainers from '../data/trainers.json';
@@ -185,6 +185,15 @@ describe('trainerTeam', () => {
 
   it('refuses a creature missing from creatures.json', () => {
     expect(() => trainerTeam(t, { ...data, species: [data.species[0]] })).toThrow(/blazey/);
+  });
+});
+
+describe('afterGreeting', () => {
+  it('goes to the math quiz only for a trainer with one; everyone else battles right away', () => {
+    const [t] = validateTrainers(file(coach()), data, maps);
+    expect(afterGreeting(t)).toBe('battle');
+    expect(afterGreeting({ ...t, quiz: 'addition' })).toBe('quiz');
+    expect(afterGreeting(TRAINERS['gold-kid'])).toBe('quiz');
   });
 });
 

@@ -39,9 +39,15 @@ export class TrainerDataError extends Error {
   }
 }
 
-/** Every trainer by id, as written in the file. validateTrainers checks it (the tests run it on this file). */
+/**
+ * Every trainer by id, as written in the file. validateTrainers checks the file at
+ * boot and in the tests; building this never throws, so a broken entry still
+ * reaches boot's on-screen message instead of a blank page.
+ */
 export const TRAINERS: Record<string, TrainerDef> = Object.fromEntries(
-  (shipped.trainers as TrainerDef[]).map((t) => [t.id, t]),
+  (Array.isArray(shipped.trainers) ? (shipped.trainers as unknown[]) : [])
+    .filter((t): t is TrainerDef => typeof t === 'object' && t !== null && typeof (t as { id?: unknown }).id === 'string')
+    .map((t) => [t.id, t]),
 );
 
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -127,6 +133,11 @@ export function trainerTeam(trainer: TrainerDef, data: CreatureData): Creature[]
     if (!species) throw new Error(`${trainer.name}'s creature "${m.species}" is not in creatures.json`);
     return createCreature(species, m.level);
   });
+}
+
+/** What comes after the greeting: the math quiz, or the battle right away. */
+export function afterGreeting(trainer: TrainerDef): 'quiz' | 'battle' {
+  return trainer.quiz ? 'quiz' : 'battle';
 }
 
 /** What the trainer says when you walk up and talk to them (read aloud). */

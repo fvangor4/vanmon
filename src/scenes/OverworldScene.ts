@@ -7,7 +7,7 @@ import { createCreature, type Creature } from '../logic/creatures';
 import { rollEncounter, speciesForArea } from '../logic/encounters';
 import { healAll, markSeen } from '../logic/gameState';
 import { findPath, isBeside, parseMap, type GameMap, type NpcSpot, type Point } from '../logic/map';
-import { TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
+import { afterGreeting, TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
 import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
 import { session } from '../session';
@@ -96,8 +96,8 @@ export class OverworldScene extends Phaser.Scene {
   /** NPCs stand on their tiles with a bobbing speech bubble, so kids know to tap them. */
   private drawNpcs(): void {
     for (const n of this.map.def.npcs ?? []) {
-      // Every map NPC is a trainer (checked at boot and by validateTrainers' tests).
-      // Their picture is the code-drawn texture named by their id, for now.
+      // Every map NPC is a trainer in trainers.json (checked at boot). Their picture is
+      // the code-drawn texture named by their id, for now; nothing checks it exists.
       const texture = n.id;
       const cx = n.x * TILE + TILE / 2;
       const cy = n.y * TILE + TILE / 2;
@@ -286,7 +286,7 @@ export class OverworldScene extends Phaser.Scene {
     if (spot.x !== pos.x) this.player.setFlipX(spot.x < pos.x);
     await this.dialog.show(trainerGreeting(npc, session().state.npcsBeaten.includes(npc.id)), { speak: true });
     this.dialog.hide();
-    if (npc.quiz) {
+    if (afterGreeting(npc) === 'quiz') {
       const launch: MathLaunch = { npc: npc.id };
       this.cameras.main.fadeOut(250);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Math', launch));
@@ -297,9 +297,9 @@ export class OverworldScene extends Phaser.Scene {
     try {
       launch = { wild: trainerTeam(npc, session().data), npc: npc.id };
     } catch (err) {
-      // A data bug (a team creature missing from creatures.json): don't leave the child stuck.
+      // A data bug (boot's check should have caught it): say so kindly, like the math screen.
       console.error('VanMon trainer error', err);
-      this.busy = false;
+      await this.say("Oops! Let's battle another time.");
       return;
     }
     this.cameras.main.fadeOut(250);
