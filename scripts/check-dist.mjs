@@ -21,7 +21,13 @@ for (const icon of manifest.icons) readFileSync(`dist/${icon.src}`); // throws i
 const sw = readFileSync('dist/sw.js', 'utf8');
 const precached = new Set([...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]));
 const creatures = JSON.parse(readFileSync('public/data/creatures.json', 'utf8'));
-const needed = ['index.html', 'data/creatures.json', ...creatures.species.map((s) => `creatures/${s.image}`)];
+const trainers = JSON.parse(readFileSync('src/data/trainers.json', 'utf8'));
+const needed = [
+  'index.html',
+  'data/creatures.json',
+  ...creatures.species.map((s) => `creatures/${s.image}`),
+  ...trainers.trainers.map((t) => `trainers/${t.image}`),
+];
 const missing = needed.filter((f) => !precached.has(f));
 if (missing.length > 0) {
   fail(`not saved for offline play (too big, or an unexpected file type?):\n  ${missing.join('\n  ')}`);

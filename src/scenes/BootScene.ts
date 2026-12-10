@@ -5,9 +5,9 @@ import { validateAreas } from '../logic/encounters';
 import { browserStore, loadGame, requestPersistentStorage } from '../logic/save';
 import { seasonFor } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
-import { validateTrainers } from '../logic/trainers';
+import { TRAINERS, validateTrainers } from '../logic/trainers';
 import trainersFile from '../data/trainers.json';
-import { creatureTexture, publicUrl, type BootResult } from '../session';
+import { creatureTexture, publicUrl, trainerTexture, type BootResult } from '../session';
 import { FONT } from '../ui/Button';
 import { makeTextures } from './textures';
 
@@ -52,10 +52,16 @@ export class BootScene extends Phaser.Scene {
       if (s.image.toLowerCase().endsWith('.svg')) this.load.svg(creatureTexture(s.id), url, { width: 256, height: 256 });
       else this.load.image(creatureTexture(s.id), url);
     }
+    // Trainer pictures: drawn big enough for the math screen, shrunk to a tile on the map.
+    for (const t of Object.values(TRAINERS)) {
+      const url = publicUrl(`trainers/${t.image}`);
+      if (t.image.toLowerCase().endsWith('.svg')) this.load.svg(trainerTexture(t.id), url, { width: 256, height: 256 });
+      else this.load.image(trainerTexture(t.id), url);
+    }
     const missing: string[] = [];
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => missing.push(String(file.url)));
     this.load.once(Phaser.Loader.Events.COMPLETE, () => {
-      if (missing.length > 0) this.showProblem(`These creature pictures are missing from public/creatures/:\n${missing.join('\n')}`);
+      if (missing.length > 0) this.showProblem(`These pictures are missing (from public/creatures/ or public/trainers/):\n${missing.join('\n')}`);
       else this.start(data);
     });
     this.load.start();

@@ -60,6 +60,11 @@ export function creatureTexture(speciesId: string): string {
   return `creature:${speciesId}`;
 }
 
+/** Phaser texture key for a trainer's picture (public/trainers/). */
+export function trainerTexture(trainerId: string): string {
+  return `trainer:${trainerId}`;
+}
+
 /** URL for a file in public/, correct both in dev ('/') and on GitHub Pages ('/vanmon/'). */
 export function publicUrl(path: string): string {
   return `${import.meta.env.BASE_URL}${path}`;

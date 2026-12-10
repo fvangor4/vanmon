@@ -10,7 +10,7 @@ import { findPath, isBeside, parseMap, type GameMap, type NpcSpot, type Point } 
 import { afterGreeting, TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
 import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
-import { session } from '../session';
+import { session, trainerTexture } from '../session';
 import { BigButton, COLORS, FONT, pinToScreen } from '../ui/Button';
 import { DialogBox } from '../ui/DialogBox';
 import { openMenu } from './menuBase';
@@ -96,12 +96,10 @@ export class OverworldScene extends Phaser.Scene {
   /** NPCs stand on their tiles with a bobbing speech bubble, so kids know to tap them. */
   private drawNpcs(): void {
     for (const n of this.map.def.npcs ?? []) {
-      // Every map NPC is a trainer in trainers.json (checked at boot). Their picture is
-      // the code-drawn texture named by their id, for now; nothing checks it exists.
-      const texture = n.id;
+      // Every map NPC is a trainer in trainers.json, and boot loaded their picture (both checked at boot).
       const cx = n.x * TILE + TILE / 2;
       const cy = n.y * TILE + TILE / 2;
-      const sprite = this.add.image(cx, cy, texture).setDepth(9);
+      const sprite = this.add.image(cx, cy, trainerTexture(n.id)).setDisplaySize(TILE, TILE).setDepth(9);
       const bubble = this.add.text(cx + 18, cy - 44, '💬', { fontFamily: FONT, fontSize: '28px' }).setOrigin(0.5).setDepth(11);
       this.tweens.add({ targets: bubble, y: cy - 52, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.InOut' });
       // The sprite and its bubble are both "tap me" targets (the bubble pokes into the tile above).

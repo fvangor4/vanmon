@@ -180,7 +180,7 @@ rigor:
       files: src/data/trainers.json (moved from public/data, see Log), src/logic/trainers.ts,
       src/logic/trainers.test.ts
       commits: [a97d52a, 0045442]
-- [~] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
+- [x] 5. Wire trainers.json in. Boot loads it, checks it and shows errors.
       Overworld, Math and Battle use the trainer's team, greeting, quiz flag and
       prize, and the prize comes at the trainer's prize level (moved here from
       task 3: npcs.ts has no level until trainers.json is wired). A trainer with
@@ -193,13 +193,15 @@ rigor:
       src/logic/whereFound.ts, src/logic/whereFound.test.ts, src/scenes/BookScene.ts,
       src/logic/map.ts (comment only), src/logic/map.test.ts, src/scenes/textures.ts
       (drop the NpcTexture type import; task 6 replaces the drawing)
-- [ ] 6. Picture: `public/trainers/gold-kid.svg`, ported shape for shape from
+      commits: [b799f35, c880c4a, f4c0a72]
+- [~] 6. Picture: `public/trainers/gold-kid.svg`, ported shape for shape from
       drawGoldKid. Boot loads trainer images as `trainer:<id>`, and the map and math
       screen use them. Remove drawGoldKid. art test and check-dist cover trainer
       images. Check in the preview that he looks the same.
       files: public/trainers/gold-kid.svg, src/scenes/textures.ts,
       src/scenes/BootScene.ts, src/scenes/OverworldScene.ts, src/scenes/MathScene.ts,
-      src/logic/art.test.ts, scripts/check-dist.mjs
+      src/logic/art.test.ts, scripts/check-dist.mjs, src/session.ts (trainerTexture
+      key helper, beside creatureTexture)
 
 Tasks 5 and 6 go over the ~3-file guide. Each is a single swap of where something
 comes from (code to data), and splitting it would leave the game half-wired between
@@ -226,3 +228,5 @@ commits.
 - task 4: re-review of 0045442 passed. Done.
 - task 5: implemented. TRAINERS replaces NPCS everywhere (gameState prize from trainer.prize at its level, first win of a prize-less trainer still recorded; whereFound gives = prize species; Book; map test; Overworld/Math/Battle). Boot runs validateTrainers on the bundled file (errors on screen; title now "the game data needs fixing"). Overworld: quiz → Math, no quiz → straight to battle with trainerTeam (data bug → logged, child stays in town). BattleLaunch.wild is one creature or a team. Map/math pictures use the code-drawn texture keyed by trainer id until task 6. npcs.ts/npcs.test.ts deleted; their checks live in trainers.test.ts (greeting, team level, species exist). 164 targeted tests pass, tsc clean. Preview (save backed up + restored): boot passes the check; Gold Kid greeting → math → battle vs Super Shadehog Lv 6 (one dot); with quiz removed and a 2-creature team in memory: greeting → straight to battle; knock out the first, lose to the second → save has XP 18 kept, healed in place, not beaten; EXP bar fills while the asleep HP bar stays empty (task 3's deferred check). No console errors.
 - task 5 review, spec: (1) moved npcs tests → already in trainers.test.ts from task 4 (exact Gold Kid greetings in the entry test, trainerTeam refuses a missing creature, Gold Kid team builds to level 6 from shipped data; level no longer depends on the lead, trainerTeam takes no game state); (2) scenes still key pictures by trainer id → task 6 switches both scenes to `trainer:<id>` images; (4) no-quiz routing untested → see code (2). Code: (1) id-keyed texture lost the compile-time "every NPC has a drawing" check → interim until task 6 (art test + boot image load); comment no longer claims it's checked; (2) quiz/battle routing only in the scene → pure `afterGreeting` in trainers.ts with a test, used by Overworld (touches trainers.ts/test, outside the task's list: small, same feature); (3) catch around trainerTeam gave no feedback → now says "Oops! Let's battle another time." like the math screen; (4) test mutates TRAINERS → accepted, low; (5) TRAINERS built with a bare cast could throw at module load before boot's message → building now skips malformed entries and never throws; validateTrainers still reports them on screen.
+- task 5: re-review of f4c0a72 (trainersById helper + test) passed. Done.
+- task 6: implemented. public/trainers/gold-kid.svg (64×64 viewBox, every shape and color from drawGoldKid). Boot loads each trainer's image as `trainer:<id>` (SVG at 256 so the math screen is sharp); map shows it at tile size, math screen at 192. drawGoldKid, GOLD_COLORS and NPC_DRAW removed; `grep drawGoldKid|GOLD_KID src` is empty. art test: every trainer image exists + SVG root checks (fails with the file moved away). check-dist adds trainers/<image> to the offline-cache check. Preview: texture `trainer:gold-kid` loaded, old `gold-kid` gone; Gold Kid looks the same on the map and the math screen; no console errors; save restored.

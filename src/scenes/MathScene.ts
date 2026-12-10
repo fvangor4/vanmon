@@ -6,7 +6,7 @@ import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { makeQuiz, type MathProblem } from '../logic/mathQuiz';
 import { TRAINERS, trainerTeam, type TrainerDef } from '../logic/trainers';
-import { session } from '../session';
+import { session, trainerTexture } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
 import type { BattleLaunch } from './OverworldScene';
@@ -56,8 +56,7 @@ export class MathScene extends Phaser.Scene {
     const npc = this.npc;
     const g = this.add.graphics();
     g.fillGradientStyle(0xfff6d5, 0xfff6d5, 0xffe08a, 0xffe08a).fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-    // The trainer's picture: the code-drawn texture named by their id, for now.
-    this.add.image(150, 300, npc.id).setScale(3);
+    this.add.image(150, 300, trainerTexture(npc.id)).setDisplaySize(192, 192);
     this.add
       .text(GAME_WIDTH / 2, 70, `${npc.name}'s math!`, { fontFamily: FONT, fontSize: '48px', fontStyle: 'bold', color: '#1d2b3a' })
       .setOrigin(0.5);

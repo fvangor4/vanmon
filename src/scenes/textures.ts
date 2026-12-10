@@ -227,7 +227,6 @@ interface KidColors {
 }
 
 const PLAYER_COLORS: KidColors = { shirt: 0x3b8fe0, face: 0xffd9b3, cap: 0xffc83d, eyes: 0x222222, cheeks: 0xff8fa3 };
-const GOLD_COLORS: KidColors = { shirt: 0xd4a017, face: 0xffd54a, cap: 0xb8860b, eyes: 0x5a3a00, cheeks: 0xffe9a0 };
 
 function drawKid(g: Phaser.GameObjects.Graphics, c: KidColors): void {
   // A kid with a cap, sized to one tile.
@@ -240,18 +239,6 @@ function drawKid(g: Phaser.GameObjects.Graphics, c: KidColors): void {
   g.fillStyle(c.cheeks, 0.8).fillCircle(22, 33, 3).fillCircle(42, 33, 3); // cheeks
 }
 
-function drawGoldKid(g: Phaser.GameObjects.Graphics): void {
-  drawKid(g, GOLD_COLORS);
-  // a little shine so it reads as gold, not just yellow
-  g.fillStyle(0xffffff, 0.75).fillCircle(22, 14, 2.5).fillCircle(24, 42, 2);
-  g.fillStyle(0xfff3b0).fillTriangle(54, 4, 56, 10, 52, 10).fillTriangle(54, 16, 56, 10, 52, 10);
-  g.fillStyle(0xfff3b0).fillTriangle(48, 10, 54, 8, 54, 12).fillTriangle(60, 10, 54, 8, 54, 12);
-}
-
-/** Trainer pictures drawn in code, keyed by trainer id. */
-const NPC_DRAW: Record<string, (g: Phaser.GameObjects.Graphics) => void> = {
-  'gold-kid': drawGoldKid,
-};
 
 /** Draws every picture once, at boot. The season picks which tile set the world uses. */
 export function makeTextures(scene: Phaser.Scene, season: Season): void {
@@ -267,12 +254,6 @@ export function makeTextures(scene: Phaser.Scene, season: Season): void {
     g.clear();
     drawKid(g, PLAYER_COLORS);
     g.generateTexture(PLAYER_TEXTURE, TILE, TILE);
-  }
-  for (const [key, draw] of Object.entries(NPC_DRAW)) {
-    if (scene.textures.exists(key)) continue;
-    g.clear();
-    draw(g);
-    g.generateTexture(key, TILE, TILE);
   }
   g.destroy();
 }
