@@ -386,6 +386,26 @@ describe('applyBattleOutcome in a Gold Kid battle', () => {
     expect(() => applyBattleOutcome(g, npcBattle(g, 'won'), data)).toThrow('unknown species "super-shadehog"');
   });
 
+  it('a first win against a badge trainer gives the badge, once; a rematch or a loss gives none', () => {
+    TRAINERS.leader = { ...TRAINERS['gold-kid'], id: 'leader', name: 'Leader Marina', prize: undefined, badge: { name: 'Splash Badge', icon: '💧' } };
+    try {
+      const g = withParty([mon('firey')]);
+      const first = applyBattleOutcome(g, { ...npcBattle(g, 'won'), npcId: 'leader' }, npcData);
+      expect(first.badge).toEqual({ name: 'Splash Badge', icon: '💧' });
+      expect(first.state.npcsBeaten).toEqual(['leader']);
+      const again = applyBattleOutcome(first.state, { ...npcBattle(first.state, 'won'), npcId: 'leader' }, npcData);
+      expect(again.badge).toBeUndefined();
+      expect(applyBattleOutcome(g, { ...npcBattle(g, 'lost'), npcId: 'leader' }, npcData).badge).toBeUndefined();
+    } finally {
+      delete TRAINERS.leader;
+    }
+  });
+
+  it('a trainer without a badge gives none', () => {
+    const g = withParty([mon('firey')]);
+    expect(applyBattleOutcome(g, npcBattle(g, 'won'), npcData).badge).toBeUndefined();
+  });
+
   it('refuses a "caught" result from an NPC battle', () => {
     const g = withParty([mon('firey')]);
     expect(() => applyBattleOutcome(g, npcBattle(g, 'caught', hog(5)), npcData)).toThrow(/catch/);

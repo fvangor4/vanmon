@@ -5,7 +5,7 @@ import type { BattleState } from './battle';
 import type { Creature, CreatureData } from './creatures';
 import type { Point } from './map';
 import { createCreature } from './creatures';
-import { TRAINERS } from './trainers';
+import { TRAINERS, type Badge } from './trainers';
 import { gainXp, xpForWin } from './xp';
 import { START } from '../data/maps';
 
@@ -93,13 +93,15 @@ export interface OutcomeResult {
   levelUps: { partyIndex: number; levels: number[] }[];
   /** The creature won for beating an NPC the first time. */
   prize?: { creature: Creature; where: 'party' | 'box' };
+  /** The badge won for beating a gym leader the first time. */
+  badge?: Badge;
 }
 
 /**
  * Folds a finished battle back into the game. Losing to a wild creature sends
  * everyone home, healed; losing to an NPC heals everyone right where they are,
  * so they can try again. The first win against a trainer also gives its prize
- * (from trainers.json, at the prize's level).
+ * (from trainers.json, at the prize's level) and its badge.
  */
 export function applyBattleOutcome(
   prev: GameState,
@@ -134,6 +136,7 @@ export function applyBattleOutcome(
     }
   }
   let prize: OutcomeResult['prize'];
+  let badge: Badge | undefined;
 
   switch (battle.outcome) {
     case 'won': {
@@ -147,6 +150,8 @@ export function applyBattleOutcome(
           prize = { creature: added.state[added.where].at(-1)!, where: added.where };
           state = added.state;
         }
+        // The badge itself is the npcsBeaten entry (see badgeList); this is for the celebration.
+        if (npc.badge) badge = { ...npc.badge };
         state = { ...state, npcsBeaten: [...state.npcsBeaten, npc.id] };
       }
       break;
@@ -160,5 +165,5 @@ export function applyBattleOutcome(
     case 'ran':
       break;
   }
-  return prize ? { state, levelUps, prize } : { state, levelUps };
+  return { state, levelUps, ...(prize && { prize }), ...(badge && { badge }) };
 }

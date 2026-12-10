@@ -34,6 +34,15 @@ export interface TrainerDef {
   quiz?: QuizKind;
   /** Given the first time you beat them. */
   prize?: TeamMember;
+  /** A gym leader's badge, earned the first time you beat them (shown on the Badges screen). */
+  badge?: Badge;
+}
+
+export interface Badge {
+  /** Shown and read aloud, e.g. "Splash Badge". */
+  name: string;
+  /** An emoji drawn on the badge, e.g. "💧". */
+  icon: string;
 }
 
 export class TrainerDataError extends Error {
@@ -73,7 +82,8 @@ function checkMember(m: unknown, what: string, label: string, species: Set<strin
   checkKeys(rec, MEMBER_KEYS, `${label}: ${what}`, problems);
 }
 
-const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'doneGreeting', 'quiz', 'prize'];
+const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'doneGreeting', 'quiz', 'prize', 'badge'];
+const BADGE_KEYS = ['name', 'icon'];
 const MEMBER_KEYS = ['species', 'level'];
 
 /** A misspelled optional key ("prise") would silently mean "no prize", so unknown keys are problems. */
@@ -105,6 +115,11 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
     problems.push(`${label}: quiz can only be ${QUIZ_KINDS.map((k) => `"${k}"`).join(' or ')}`);
   }
   if (t.prize !== undefined) checkMember(t.prize, 'prize', label, species, problems);
+  if (t.badge !== undefined) {
+    const b = isRecord(t.badge) ? t.badge : {};
+    if (!isText(b.name) || !isText(b.icon)) problems.push(`${label}: badge needs a name and an icon`);
+    checkKeys(b, BADGE_KEYS, `${label}: badge`, problems);
+  }
   checkKeys(t, TRAINER_KEYS, label, problems);
 }
 
@@ -128,9 +143,17 @@ export function validateTrainers(raw: unknown, data: CreatureData, maps: Record<
       if (!ids.includes(n.id)) problems.push(`map "${m.id}" has "${n.id}" standing on it, who is not in trainers.json`);
     }
   }
+  const badgeNames = new Set<string>();
   for (const t of list.filter(isRecord)) {
-    if (t.prize !== undefined && isText(t.id) && !standing.has(t.id)) {
-      problems.push(`trainer "${t.id}" gives a prize but stands on no map: add them to a map's npcs in src/data/maps.ts`);
+    for (const what of ['prize', 'badge'] as const) {
+      if (t[what] !== undefined && isText(t.id) && !standing.has(t.id)) {
+        problems.push(`trainer "${t.id}" gives a ${what} but stands on no map: add them to a map's npcs in src/data/maps.ts`);
+      }
+    }
+    const name = isRecord(t.badge) && isText(t.badge.name) ? t.badge.name : undefined;
+    if (name !== undefined) {
+      if (badgeNames.has(name)) problems.push(`trainer "${String(t.id)}": badge "${name}" is already given by another trainer`);
+      badgeNames.add(name);
     }
   }
 
@@ -154,6 +177,16 @@ export function trainerTeam(trainer: TrainerDef, data: CreatureData): Creature[]
 export function afterGreeting(trainer: TrainerDef, beatenBefore: boolean): 'quiz' | 'battle' | 'talk' {
   if (beatenBefore && trainer.doneGreeting !== undefined) return 'talk';
   return trainer.quiz ? 'quiz' : 'battle';
+}
+
+/** Every badge in the file, in order, and whether it's been won (its trainer is in npcsBeaten). */
+export function badgeList(
+  trainers: TrainerDef[],
+  npcsBeaten: readonly string[],
+): { trainerId: string; name: string; icon: string; earned: boolean }[] {
+  return trainers.flatMap((t) =>
+    t.badge ? [{ trainerId: t.id, name: t.badge.name, icon: t.badge.icon, earned: npcsBeaten.includes(t.id) }] : [],
+  );
 }
 
 /** The trainer's math questions, of their own kind (addition if the file says none). */

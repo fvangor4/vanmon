@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateCreatureData, type CreatureData } from './creatures';
 import type { MapDef } from './map';
-import { afterGreeting, trainerQuiz, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
+import { afterGreeting, badgeList, trainerQuiz, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
 import { MAPS } from '../data/maps';
 import shippedCreatures from '../../public/data/creatures.json';
 import shippedTrainers from '../data/trainers.json';
@@ -137,6 +137,31 @@ describe('validateTrainers', () => {
     ]);
   });
 
+  it('accepts a badge with a name and an icon, and refuses a half-made one', () => {
+    expect(problems(file(coach({ badge: { name: 'Splash Badge', icon: '💧' } })))).toEqual([]);
+    expect(problems(file(coach({ badge: { name: 'Splash Badge' } })))).toEqual(['trainer "coach": badge needs a name and an icon']);
+    expect(problems(file(coach({ badge: { name: ' ', icon: '💧' } })))).toEqual(['trainer "coach": badge needs a name and an icon']);
+    expect(problems(file(coach({ badge: 'Splash Badge' })))).toEqual(['trainer "coach": badge needs a name and an icon']);
+    expect(problems(file(coach({ badge: { name: 'Splash Badge', icon: '💧', colour: 'blue' } })))).toEqual([
+      'trainer "coach": badge: unknown key "colour"',
+    ]);
+  });
+
+  it('refuses a badge trainer who stands on no map (the badge could never be won)', () => {
+    expect(problems(file(coach({ badge: { name: 'Splash Badge', icon: '💧' } })), {})).toEqual([
+      'trainer "coach" gives a prize but stands on no map: add them to a map\'s npcs in src/data/maps.ts',
+      'trainer "coach" gives a badge but stands on no map: add them to a map\'s npcs in src/data/maps.ts',
+    ]);
+  });
+
+  it('refuses two trainers giving badges with the same name', () => {
+    const second = coach({ id: 'coach-two', badge: { name: 'Splash Badge', icon: '🌊' }, prize: undefined });
+    const twoMaps = { town: map('town', [{ id: 'coach', x: 0, y: 0 }, { id: 'coach-two', x: 1, y: 0 }]) };
+    expect(problems(file(coach({ badge: { name: 'Splash Badge', icon: '💧' } }), second), twoMaps)).toEqual([
+      'trainer "coach-two": badge "Splash Badge" is already given by another trainer',
+    ]);
+  });
+
   it('refuses a misspelled key, which would otherwise quietly mean "no prize" or "no quiz"', () => {
     expect(problems(file(coach({ prise: { species: 'firey', level: 5 } })))).toEqual(['trainer "coach": unknown key "prise"']);
     expect(problems(file(coach({ team: [{ species: 'firey', lvl: 5, level: 5 }] })))).toEqual([
@@ -223,6 +248,25 @@ describe('afterGreeting', () => {
     expect(afterGreeting(t, false)).toBe('quiz');
     expect(afterGreeting(t, true)).toBe('talk');
     expect(afterGreeting({ ...t, quiz: undefined }, true)).toBe('talk');
+  });
+});
+
+describe('badgeList', () => {
+  it('lists every badge in file order, earned once its trainer is beaten', () => {
+    const list = validateTrainers(
+      file(
+        coach({ badge: { name: 'Splash Badge', icon: '💧' } }),
+        coach({ id: 'walker', prize: undefined }),
+        coach({ id: 'rocky', prize: undefined, badge: { name: 'Pebble Badge', icon: '🪨' } }),
+      ),
+      data,
+      { town: map('town', [{ id: 'coach', x: 0, y: 0 }, { id: 'walker', x: 1, y: 0 }, { id: 'rocky', x: 2, y: 0 }]) },
+    );
+    expect(badgeList(list, [])).toEqual([
+      { trainerId: 'coach', name: 'Splash Badge', icon: '💧', earned: false },
+      { trainerId: 'rocky', name: 'Pebble Badge', icon: '🪨', earned: false },
+    ]);
+    expect(badgeList(list, ['walker', 'rocky']).map((b) => b.earned)).toEqual([false, true]);
   });
 });
 
