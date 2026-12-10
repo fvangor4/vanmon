@@ -11,7 +11,7 @@ import { creatureTexture, publicUrl, trainerTexture, type BootResult } from '../
 import { FONT } from '../ui/Button';
 import { makeTextures } from './textures';
 
-/** Loads creatures.json and every creature picture, then starts the game. */
+/** Loads creatures.json and every creature and trainer picture, checks the game data, then starts the game. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');

@@ -239,7 +239,6 @@ function drawKid(g: Phaser.GameObjects.Graphics, c: KidColors): void {
   g.fillStyle(c.cheeks, 0.8).fillCircle(22, 33, 3).fillCircle(42, 33, 3); // cheeks
 }
 
-
 /** Draws every picture once, at boot. The season picks which tile set the world uses. */
 export function makeTextures(scene: Phaser.Scene, season: Season): void {
   const g = scene.make.graphics({}, false);
