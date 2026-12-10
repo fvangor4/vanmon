@@ -4,16 +4,18 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
-import { badgeSlotView } from '../logic/menus';
+import { badgeGrid, badgeSlotView, fitScale } from '../logic/menus';
 import { badgeList, TRAINERS } from '../logic/trainers';
 import { session } from '../session';
 import { FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
-import { MenuScene } from './menuBase';
+import { MenuScene, onTap } from './menuBase';
 
-/** Slots per row; two rows fit on the panel (more gyms than that will need pages). */
-const PER_ROW = 4;
-const SLOT = { w: 200, h: 240, gapX: 228, gapY: 270, middle: 410 };
+const SLOT = { w: 200, h: 240, gapX: 228, gapY: 270 };
+/** Below the title and ❌, above the panel's bottom edge. More than two rows shrink to fit (badgeGrid). */
+const AREA = { centerX: GAME_WIDTH / 2, top: 140, bottom: 730 };
+/** Room for a badge's name under its medal. */
+const LABEL = { w: SLOT.w - 20, h: 64 };
 
 export class BadgesScene extends MenuScene {
   constructor() {
@@ -29,19 +31,16 @@ export class BadgesScene extends MenuScene {
         this.add.text(GAME_WIDTH / 2, 380, 'No gyms yet!', { fontFamily: FONT, fontSize: '40px', color: '#1d2b3a' }).setOrigin(0.5),
       );
     }
-    const rows = Math.ceil(badges.length / PER_ROW);
+    const spots = badgeGrid(badges.length, AREA, SLOT);
     badges.forEach((b, i) => {
-      const inRow = Math.min(PER_ROW, badges.length - Math.floor(i / PER_ROW) * PER_ROW);
-      const col = i % PER_ROW;
-      const x = GAME_WIDTH / 2 + (col - (inRow - 1) / 2) * SLOT.gapX;
-      const y = SLOT.middle + (Math.floor(i / PER_ROW) - (rows - 1) / 2) * SLOT.gapY;
+      const { x, y, scale } = spots[i];
       const view = badgeSlotView(b, TRAINERS[b.trainerId].name);
-      this.content.add(this.slot(x, y, view, b.earned));
+      this.content.add(this.slot(x, y, scale, view, b.earned));
     });
   }
 
-  private slot(x: number, y: number, view: ReturnType<typeof badgeSlotView>, earned: boolean): Phaser.GameObjects.Container {
-    const t = this.add.container(x, y);
+  private slot(x: number, y: number, size: number, view: ReturnType<typeof badgeSlotView>, earned: boolean): Phaser.GameObjects.Container {
+    const t = this.add.container(x, y).setScale(size);
     const bg = this.add.graphics();
     bg.fillStyle(0xffffff).fillRoundedRect(-SLOT.w / 2, -SLOT.h / 2, SLOT.w, SLOT.h, 24);
     bg.lineStyle(4, earned ? 0xd4a017 : 0xb0bec5).strokeRoundedRect(-SLOT.w / 2, -SLOT.h / 2, SLOT.w, SLOT.h, 24);
@@ -56,13 +55,17 @@ export class BadgesScene extends MenuScene {
     }
     const icon = this.add.text(0, -30, view.icon, { fontFamily: FONT, fontSize: '72px' }).setOrigin(0.5);
     const label = this.add
-      .text(0, 82, view.label, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a', align: 'center', wordWrap: { width: SLOT.w - 20 } })
+      .text(0, 82, view.label, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a', align: 'center', wordWrap: { width: LABEL.w } })
       .setOrigin(0.5);
+    label.setScale(fitScale(label.height, LABEL.h)); // a long name: shrink to stay under the medal
     t.add([bg, medal, icon, label]);
     t.setSize(SLOT.w, SLOT.h).setInteractive({ useHandCursor: true });
-    t.on('pointerup', () => {
+    onTap(t, () => {
       speaker.say(view.say);
-      this.tweens.add({ targets: t, scale: 1.08, yoyo: true, duration: 140 });
+      // Restart the bounce from the slot's own size, so quick taps never leave it big.
+      this.tweens.killTweensOf(t);
+      t.setScale(size);
+      this.tweens.add({ targets: t, scale: size * 1.08, yoyo: true, duration: 140 });
     });
     if (earned) this.tweens.add({ targets: icon, angle: { from: -6, to: 6 }, yoyo: true, repeat: -1, duration: 700, ease: 'Sine.InOut' });
     return t;

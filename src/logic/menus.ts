@@ -54,6 +54,33 @@ export function badgeSlotView(
     : { icon: '❓', label: '???', say: `A badge you have not won yet. Beat ${from} to win it!` };
 }
 
+/** Badges per row on the Badges screen. */
+export const BADGES_PER_ROW = 4;
+
+/**
+ * Where each of `count` badge slots sits: rows of 4, each row (and the rows
+ * together) centred in `area`. Too many rows to fit shrinks every slot, and the
+ * gaps between them, by the same `scale`, so a slot never covers the title or ❌.
+ */
+export function badgeGrid(
+  count: number,
+  area: { centerX: number; top: number; bottom: number },
+  slot: { h: number; gapX: number; gapY: number },
+): { x: number; y: number; scale: number }[] {
+  const rows = Math.ceil(count / BADGES_PER_ROW);
+  const scale = Math.min(1, (area.bottom - area.top) / ((rows - 1) * slot.gapY + slot.h));
+  const middle = (area.top + area.bottom) / 2;
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / BADGES_PER_ROW);
+    const inRow = Math.min(BADGES_PER_ROW, count - row * BADGES_PER_ROW);
+    return {
+      x: area.centerX + ((i % BADGES_PER_ROW) - (inRow - 1) / 2) * slot.gapX * scale,
+      y: middle + (row - (rows - 1) / 2) * slot.gapY * scale,
+      scale,
+    };
+  });
+}
+
 /** How much to scale something `size` big so it fits in `room`: 1 when it already fits. */
 export function fitScale(size: number, room: number): number {
   return size > room ? room / size : 1;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeSlotView, bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf } from './menus';
+import { badgeGrid, badgeSlotView, bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf } from './menus';
 import type { CreatureData, SpeciesDef } from './creatures';
 
 const sp = (id: string): SpeciesDef => ({
@@ -104,5 +104,41 @@ describe('badgeSlotView (a slot on the Badges screen)', () => {
       label: '???',
       say: 'A badge you have not won yet. Beat Leader Marina to win it!',
     });
+  });
+});
+
+describe('badgeGrid (where each slot sits on the Badges screen)', () => {
+  const area = { centerX: 512, top: 140, bottom: 730 };
+  const slot = { w: 200, h: 240, gapX: 228, gapY: 270 };
+  const middle = (area.top + area.bottom) / 2;
+
+  it('puts one badge in the middle, full size', () => {
+    expect(badgeGrid(1, area, slot)).toEqual([{ x: 512, y: middle, scale: 1 }]);
+  });
+
+  it('fills rows of 4 and centres a short last row', () => {
+    const g = badgeGrid(5, area, slot);
+    expect(g.slice(0, 4).map((p) => p.x)).toEqual([512 - 342, 512 - 114, 512 + 114, 512 + 342]);
+    expect(new Set(g.slice(0, 4).map((p) => p.y)).size).toBe(1);
+    expect(g[4]).toEqual({ x: 512, y: g[0].y + 270, scale: 1 });
+    expect((g[0].y + g[4].y) / 2).toBe(middle); // both rows centred together
+  });
+
+  it('shrinks the slots so any number of badges stays inside the area', () => {
+    for (const n of [8, 9, 12, 20, 40]) {
+      const g = badgeGrid(n, area, slot);
+      expect(g).toHaveLength(n);
+      for (const p of g) {
+        expect(p.scale, `${n}`).toBeLessThanOrEqual(1);
+        expect(p.y - (slot.h / 2) * p.scale, `${n}`).toBeGreaterThanOrEqual(area.top - 1e-9);
+        expect(p.y + (slot.h / 2) * p.scale, `${n}`).toBeLessThanOrEqual(area.bottom + 1e-9);
+      }
+    }
+    expect(badgeGrid(8, area, slot)[0].scale).toBe(1);
+    expect(badgeGrid(9, area, slot)[0].scale).toBeLessThan(1);
+  });
+
+  it('has no slots when there are no badges', () => {
+    expect(badgeGrid(0, area, slot)).toEqual([]);
   });
 });

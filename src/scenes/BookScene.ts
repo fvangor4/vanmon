@@ -13,7 +13,7 @@ import { whereFound, whereIcons, whereText, type WhereFound } from '../logic/whe
 import { creatureTexture, session } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
-import { MenuScene } from './menuBase';
+import { MenuScene, onTap } from './menuBase';
 
 const PER_PAGE = 8;
 /** The most room a tile (200 wide) has for its row of place pictures. */
@@ -24,17 +24,6 @@ const BIG_LINE = { top: 574, height: 82 };
 /** Where a creature can be found, read from the same maps and NPCs the game plays by. */
 function findWhere(species: SpeciesDef): WhereFound {
   return whereFound(species, { maps: MAPS, areas: AREAS, npcs: TRAINERS });
-}
-
-/** Taps that start and end on the same object (not a slide from elsewhere, or a second finger). */
-function onTap(obj: Phaser.GameObjects.GameObject, fn: () => void): void {
-  let pressed = false;
-  obj.on('pointerdown', () => (pressed = true));
-  obj.on('pointerout', () => (pressed = false));
-  obj.on('pointerup', () => {
-    if (pressed) fn();
-    pressed = false;
-  });
 }
 
 export class BookScene extends MenuScene {

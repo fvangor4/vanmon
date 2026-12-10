@@ -32,3 +32,14 @@ export function openMenu(from: Phaser.Scene, key: string): void {
   from.scene.launch(key);
   from.scene.pause();
 }
+
+/** Taps that start and end on the same object (not a slide from elsewhere, or a second finger). */
+export function onTap(obj: Phaser.GameObjects.GameObject, fn: () => void): void {
+  let pressed = false;
+  obj.on('pointerdown', () => (pressed = true));
+  obj.on('pointerout', () => (pressed = false));
+  obj.on('pointerup', () => {
+    if (pressed) fn();
+    pressed = false;
+  });
+}
