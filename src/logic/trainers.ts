@@ -95,7 +95,7 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
     t.team.forEach((m, j) => checkMember(m, `team creature ${j + 1}`, label, species, problems));
   }
   if (!isText(t.greeting)) problems.push(`${label}: missing greeting`);
-  if (isText(t.rematchGreeting) && t.doneGreeting !== undefined) {
+  if (t.rematchGreeting !== undefined && t.doneGreeting !== undefined) {
     problems.push(`${label}: has both rematchGreeting and doneGreeting; keep one (doneGreeting means no rematch)`);
   } else if (!isText(t.rematchGreeting) && !isText(t.doneGreeting)) {
     problems.push(`${label}: needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)`);

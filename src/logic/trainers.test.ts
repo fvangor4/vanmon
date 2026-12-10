@@ -129,6 +129,9 @@ describe('validateTrainers', () => {
     expect(problems(file(coach({ doneGreeting: 'Good luck!' })))).toEqual([
       'trainer "coach": has both rematchGreeting and doneGreeting; keep one (doneGreeting means no rematch)',
     ]);
+    expect(problems(file(coach({ rematchGreeting: '', doneGreeting: 'Good luck!' })))).toEqual([
+      'trainer "coach": has both rematchGreeting and doneGreeting; keep one (doneGreeting means no rematch)',
+    ]);
     expect(problems(file(coach({ rematchGreeting: undefined, doneGreeting: ' ' })))).toEqual([
       'trainer "coach": needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)',
     ]);
@@ -231,8 +234,8 @@ describe('trainerGreeting', () => {
   });
 
   it('says the doneGreeting once beaten, for a trainer that only talks after', () => {
-    const done = { ...t, rematchGreeting: undefined, doneGreeting: 'Good luck with the leader!' };
-    expect(trainerGreeting(done, false)).toBe(t.greeting);
+    const [done] = validateTrainers(file(coach({ rematchGreeting: undefined, doneGreeting: 'Good luck with the leader!' })), data, maps);
+    expect(trainerGreeting(done, false)).toBe("I'm Coach Flame! Let's battle!");
     expect(trainerGreeting(done, true)).toBe('Good luck with the leader!');
   });
 });
