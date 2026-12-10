@@ -25,8 +25,10 @@ export interface TrainerDef {
   team: TeamMember[];
   /** Read aloud the first time you talk to them. */
   greeting: string;
-  /** Read aloud once you've beaten them. */
-  rematchGreeting: string;
+  /** Read aloud once you've beaten them, before a rematch. A trainer has this or doneGreeting. */
+  rematchGreeting?: string;
+  /** Read aloud once you've beaten them, instead of a rematch: they just talk (like a gym's helper). */
+  doneGreeting?: string;
   /** Asks math questions before battling. Without it, the battle starts right after the greeting. */
   quiz?: QuizKind;
   /** Given the first time you beat them. */
@@ -70,7 +72,7 @@ function checkMember(m: unknown, what: string, label: string, species: Set<strin
   checkKeys(rec, MEMBER_KEYS, `${label}: ${what}`, problems);
 }
 
-const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'quiz', 'prize'];
+const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'doneGreeting', 'quiz', 'prize'];
 const MEMBER_KEYS = ['species', 'level'];
 
 /** A misspelled optional key ("prise") would silently mean "no prize", so unknown keys are problems. */
@@ -93,7 +95,11 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
     t.team.forEach((m, j) => checkMember(m, `team creature ${j + 1}`, label, species, problems));
   }
   if (!isText(t.greeting)) problems.push(`${label}: missing greeting`);
-  if (!isText(t.rematchGreeting)) problems.push(`${label}: missing rematchGreeting`);
+  if (isText(t.rematchGreeting) && t.doneGreeting !== undefined) {
+    problems.push(`${label}: has both rematchGreeting and doneGreeting; keep one (doneGreeting means no rematch)`);
+  } else if (!isText(t.rematchGreeting) && !isText(t.doneGreeting)) {
+    problems.push(`${label}: needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)`);
+  }
   if (t.quiz !== undefined && !(QUIZ_KINDS as readonly unknown[]).includes(t.quiz)) {
     problems.push(`${label}: quiz can only be ${QUIZ_KINDS.map((k) => `"${k}"`).join(' or ')}`);
   }
@@ -140,12 +146,17 @@ export function trainerTeam(trainer: TrainerDef, data: CreatureData): Creature[]
   });
 }
 
-/** What comes after the greeting: the math quiz, or the battle right away. */
-export function afterGreeting(trainer: TrainerDef): 'quiz' | 'battle' {
+/**
+ * What comes after the greeting: the math quiz, the battle right away, or
+ * nothing more ('talk') for a beaten trainer who has a doneGreeting.
+ */
+export function afterGreeting(trainer: TrainerDef, beatenBefore: boolean): 'quiz' | 'battle' | 'talk' {
+  if (beatenBefore && trainer.doneGreeting !== undefined) return 'talk';
   return trainer.quiz ? 'quiz' : 'battle';
 }
 
 /** What the trainer says when you walk up and talk to them (read aloud). */
 export function trainerGreeting(trainer: TrainerDef, beatenBefore: boolean): string {
-  return beatenBefore ? trainer.rematchGreeting : trainer.greeting;
+  if (!beatenBefore) return trainer.greeting;
+  return trainer.doneGreeting ?? trainer.rematchGreeting ?? trainer.greeting;
 }

@@ -113,7 +113,7 @@ describe('validateTrainers', () => {
     expect(problems(file(coach({ team: 'firey' })))).toEqual(['trainer "coach": team must have 1 to 3 creatures']);
   });
 
-  it('wants a picture file name, a name and both greetings', () => {
+  it('wants a picture file name, a name, a greeting, and one of rematchGreeting or doneGreeting', () => {
     expect(problems(file(coach({ image: undefined })))).toEqual([
       'trainer "coach": image must be a file name in public/trainers/ (like "coach.svg")',
     ]);
@@ -122,7 +122,16 @@ describe('validateTrainers', () => {
     ]);
     expect(problems(file(coach({ name: ' ' })))).toEqual(['trainer "coach": missing name']);
     expect(problems(file(coach({ greeting: '' })))).toEqual(['trainer "coach": missing greeting']);
-    expect(problems(file(coach({ rematchGreeting: undefined })))).toEqual(['trainer "coach": missing rematchGreeting']);
+    expect(problems(file(coach({ rematchGreeting: undefined })))).toEqual([
+      'trainer "coach": needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)',
+    ]);
+    expect(problems(file(coach({ rematchGreeting: undefined, doneGreeting: 'Good luck with the leader!' })))).toEqual([]);
+    expect(problems(file(coach({ doneGreeting: 'Good luck!' })))).toEqual([
+      'trainer "coach": has both rematchGreeting and doneGreeting; keep one (doneGreeting means no rematch)',
+    ]);
+    expect(problems(file(coach({ rematchGreeting: undefined, doneGreeting: ' ' })))).toEqual([
+      'trainer "coach": needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)',
+    ]);
   });
 
   it('refuses a misspelled key, which would otherwise quietly mean "no prize" or "no quiz"', () => {
@@ -200,9 +209,17 @@ describe('trainersById', () => {
 describe('afterGreeting', () => {
   it('goes to the math quiz only for a trainer with one; everyone else battles right away', () => {
     const [t] = validateTrainers(file(coach()), data, maps);
-    expect(afterGreeting(t)).toBe('battle');
-    expect(afterGreeting({ ...t, quiz: 'addition' })).toBe('quiz');
-    expect(afterGreeting(TRAINERS['gold-kid'])).toBe('quiz');
+    expect(afterGreeting(t, false)).toBe('battle');
+    expect(afterGreeting(t, true)).toBe('battle');
+    expect(afterGreeting({ ...t, quiz: 'addition' }, false)).toBe('quiz');
+    expect(afterGreeting(TRAINERS['gold-kid'], true)).toBe('quiz');
+  });
+
+  it('just talks once a trainer with a doneGreeting is beaten (no quiz, no battle)', () => {
+    const [t] = validateTrainers(file(coach({ rematchGreeting: undefined, doneGreeting: 'Good luck!', quiz: 'subtraction' })), data, maps);
+    expect(afterGreeting(t, false)).toBe('quiz');
+    expect(afterGreeting(t, true)).toBe('talk');
+    expect(afterGreeting({ ...t, quiz: undefined }, true)).toBe('talk');
   });
 });
 
@@ -211,5 +228,11 @@ describe('trainerGreeting', () => {
   it('greets a first visit, and a rematch once beaten', () => {
     expect(trainerGreeting(t, false)).toBe(t.greeting);
     expect(trainerGreeting(t, true)).toBe(t.rematchGreeting);
+  });
+
+  it('says the doneGreeting once beaten, for a trainer that only talks after', () => {
+    const done = { ...t, rematchGreeting: undefined, doneGreeting: 'Good luck with the leader!' };
+    expect(trainerGreeting(done, false)).toBe(t.greeting);
+    expect(trainerGreeting(done, true)).toBe('Good luck with the leader!');
   });
 });

@@ -282,9 +282,15 @@ export class OverworldScene extends Phaser.Scene {
     this.busy = true;
     const pos = session().state.position;
     if (spot.x !== pos.x) this.player.setFlipX(spot.x < pos.x);
-    await this.dialog.show(trainerGreeting(npc, session().state.npcsBeaten.includes(npc.id)), { speak: true });
+    const beaten = session().state.npcsBeaten.includes(npc.id);
+    await this.dialog.show(trainerGreeting(npc, beaten), { speak: true });
     this.dialog.hide();
-    if (afterGreeting(npc) === 'quiz') {
+    const next = afterGreeting(npc, beaten);
+    if (next === 'talk') {
+      this.busy = false;
+      return;
+    }
+    if (next === 'quiz') {
       const launch: MathLaunch = { npc: npc.id };
       this.cameras.main.fadeOut(250);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start('Math', launch));
