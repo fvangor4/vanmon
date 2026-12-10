@@ -39,7 +39,7 @@ export class TrainerDataError extends Error {
   }
 }
 
-/** Every trainer by id. Checked against creatures.json and the maps at start-up and in the tests. */
+/** Every trainer by id, as written in the file. validateTrainers checks it (the tests run it on this file). */
 export const TRAINERS: Record<string, TrainerDef> = Object.fromEntries(
   (shipped.trainers as TrainerDef[]).map((t) => [t.id, t]),
 );
@@ -57,7 +57,16 @@ function checkMember(m: unknown, what: string, label: string, species: Set<strin
   if (!isText(rec.species) || !species.has(rec.species)) {
     problems.push(`${label}: ${what} "${String(rec.species)}" is not in creatures.json`);
   }
-  if (!isLevel(rec.level)) problems.push(`${label}: ${what.replace(/ ".*/, '')} needs a level from 1 to ${LEVEL_CAP}`);
+  if (!isLevel(rec.level)) problems.push(`${label}: ${what} needs a level from 1 to ${LEVEL_CAP}`);
+  checkKeys(rec, MEMBER_KEYS, `${label}: ${what}`, problems);
+}
+
+const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'quiz', 'prize'];
+const MEMBER_KEYS = ['species', 'level'];
+
+/** A misspelled optional key ("prise") would silently mean "no prize", so unknown keys are problems. */
+function checkKeys(rec: Record<string, unknown>, known: string[], label: string, problems: string[]): void {
+  for (const k of Object.keys(rec)) if (!known.includes(k)) problems.push(`${label}: unknown key "${k}"`);
 }
 
 function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: string[]): void {
@@ -78,6 +87,7 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
   if (!isText(t.rematchGreeting)) problems.push(`${label}: missing rematchGreeting`);
   if (t.quiz !== undefined && t.quiz !== 'addition') problems.push(`${label}: quiz can only be "addition"`);
   if (t.prize !== undefined) checkMember(t.prize, 'prize', label, species, problems);
+  checkKeys(t, TRAINER_KEYS, label, problems);
 }
 
 /** Checks raw trainers.json against the creatures and maps; returns it typed, or throws listing every problem. */

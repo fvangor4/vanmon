@@ -32,8 +32,8 @@ rigor:
     creature of yours that knocked it out. You keep that XP however the battle ends
     (won, lost or ran), so beating 2 of 3 gym creatures still counts. Level-ups are
     shown at the end, as today.
-  - **trainers.json** (`public/data/trainers.json`, fetched and checked at boot like
-    creatures.json) holds each trainer's `id`, `name`, `image` (a file in
+  - **trainers.json** (`src/data/trainers.json`, built into the game like the maps,
+    checked at boot and in the tests; changed from public/data on 2026-12-10, user OK) holds each trainer's `id`, `name`, `image` (a file in
     `public/trainers/`), `team` (`[{ species, level }]`, 1–3 entries, fixed levels),
     `greeting`, `rematchGreeting`, an optional `quiz: "addition"`, and an optional
     `prize: { species, level }`. Where a trainer stands stays in `src/data/maps.ts`
@@ -56,6 +56,7 @@ rigor:
 - **Decided (2026-12-09, user):** when your creature faints you pick the next one,
   in all battles; fixed levels for every trainer; the Gold Kid stays one creature at
   level 6; pictures come from config for everyone, with the Gold Kid ported to SVG.
+  (2026-12-10) trainers.json is built in from src/data, not fetched.
 - **Done when:**
   1. Engine test: with 2+ awake creatures, your active one fainting doesn't end the
      battle. It asks for a pick, and picking a fainted creature is refused. The
@@ -70,8 +71,8 @@ rigor:
      image, a duplicate id, a map npc id that isn't in trainers.json, and a prize
      giver that stands on no map.
   5. art test: every trainer image exists and is a valid SVG with width and height.
-     check-dist fails the build if trainers.json or a trainer image is missing from
-     the offline cache.
+     check-dist fails the build if a trainer image is missing from the offline cache
+     (trainers.json itself is inside the JS bundle).
   6. `grep -r "drawGoldKid\|GOLD_KID" src` finds nothing.
   7. In the preview: the Gold Kid looks the same on the map and on the math screen.
      The math screen leads into a battle against a level-6 Super Shadehog. In a wild
@@ -218,3 +219,5 @@ commits.
 - task 3: re-review of aa58256 passed. Done.
 - task 4: DEVIATION from Intent: trainers.json lives at `src/data/trainers.json` and is imported into the bundle (like maps.ts), not fetched from public/data. Reason: NPCS is read synchronously in gameState (applyBattleOutcome), whereFound/Book and three scenes; a runtime fetch would mean threading loaded data through all of them. Still checked at boot and in tests against creatures.json + maps. Consequence: Done-when 5's "check-dist fails if trainers.json is missing from the offline cache" is moot (it's inside the JS bundle, which check-dist already covers); trainer images still need the check (task 6). Task 5's file list grows to cover gameState, whereFound(+test) and BookScene, the other NPCS readers.
 - task 4: implemented. TRAINERS record, validateTrainers (lists every problem: species, levels 1–20, team 1–3, image name, name, greetings, quiz, duplicate ids, map npc not in file, prize giver standing nowhere), trainerTeam, trainerGreeting. Gold Kid entry per plan. 18 tests pass, tsc clean. Not wired in yet.
+- 2026-12-10: user approved the src/data (built-in) deviation; Intent and Done-when 5 updated.
+- task 4 review, spec: (1) deviation needs user decision → asked, approved; (2) "missing image" as a missing file → task 6 (art test checks the file exists); field shape covered here; (5) Gold Kid team not built from shipped data → test added. Code: (1) gold-kid.svg doesn't exist yet → by plan, task 6 adds it and the existence test; (2) unknown keys silently accepted (a "prise" typo = no prize) → unknown keys are now problems, at trainer, team member and prize level, with tests; (3) missing-id branch untested → test; (4)/(5) length-only asserts → exact messages; (6) dead replace removed; (7) TRAINERS comment claimed start-up checking that doesn't exist yet → comment now says what's true; task 5 adds the boot check.

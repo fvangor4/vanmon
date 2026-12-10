@@ -64,6 +64,12 @@ describe('the shipped trainers.json', () => {
     });
   });
 
+  it("the Gold Kid's team builds to one wide-awake level-6 Super Shadehog from the shipped creatures", () => {
+    const team = trainerTeam(TRAINERS['gold-kid'], validateCreatureData(shippedCreatures));
+    expect(team.map((c) => [c.speciesId, c.level])).toEqual([['super-shadehog', 6]]);
+    expect(team[0].hp).toBe(team[0].maxHp);
+  });
+
   it('TRAINERS holds every trainer in the file, by id', () => {
     expect(Object.keys(TRAINERS).sort()).toEqual(shippedTrainers.trainers.map((t) => t.id).sort());
   });
@@ -111,10 +117,22 @@ describe('validateTrainers', () => {
     expect(problems(file(coach({ image: undefined })))).toEqual([
       'trainer "coach": image must be a file name in public/trainers/ (like "coach.svg")',
     ]);
-    expect(problems(file(coach({ image: '../x.svg' })))).toHaveLength(1);
+    expect(problems(file(coach({ image: '../x.svg' })))).toEqual([
+      'trainer "coach": image must be a file name in public/trainers/ (like "coach.svg")',
+    ]);
     expect(problems(file(coach({ name: ' ' })))).toEqual(['trainer "coach": missing name']);
     expect(problems(file(coach({ greeting: '' })))).toEqual(['trainer "coach": missing greeting']);
     expect(problems(file(coach({ rematchGreeting: undefined })))).toEqual(['trainer "coach": missing rematchGreeting']);
+  });
+
+  it('refuses a misspelled key, which would otherwise quietly mean "no prize" or "no quiz"', () => {
+    expect(problems(file(coach({ prise: { species: 'firey', level: 5 } })))).toEqual(['trainer "coach": unknown key "prise"']);
+    expect(problems(file(coach({ team: [{ species: 'firey', lvl: 5, level: 5 }] })))).toEqual([
+      'trainer "coach": team creature 1: unknown key "lvl"',
+    ]);
+    expect(problems(file(coach({ prize: { species: 'firey', level: 5, shiny: true } })))).toEqual([
+      'trainer "coach": prize: unknown key "shiny"',
+    ]);
   });
 
   it('only knows the addition quiz', () => {
@@ -123,6 +141,7 @@ describe('validateTrainers', () => {
   });
 
   it('refuses a missing or badly written id, and the same id twice', () => {
+    expect(problems(file(coach({ id: undefined, prize: undefined })), { town: map('town') })).toEqual(['trainer 1: missing id']);
     expect(problems(file(coach({ id: 'Coach Flame' })))[0]).toMatch(/id must be lowercase/);
     expect(problems(file(coach(), coach()))).toEqual(['duplicate trainer id "coach"']);
   });
@@ -139,7 +158,11 @@ describe('validateTrainers', () => {
   });
 
   it('lists every problem at once', () => {
-    expect(problems(file(coach({ name: '', team: [] }), coach({ id: 'x', image: 'nope', prize: undefined })))).toHaveLength(3);
+    expect(problems(file(coach({ name: '', team: [] }), coach({ id: 'x', image: 'nope', prize: undefined })))).toEqual([
+      'trainer "coach": missing name',
+      'trainer "coach": team must have 1 to 3 creatures',
+      'trainer "x": image must be a file name in public/trainers/ (like "x.svg")',
+    ]);
   });
 
   it('refuses a file that is not an object with a trainers list', () => {
