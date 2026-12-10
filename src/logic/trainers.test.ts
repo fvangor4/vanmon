@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateCreatureData, type CreatureData } from './creatures';
 import type { MapDef } from './map';
-import { afterGreeting, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
+import { afterGreeting, trainerQuiz, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
 import { MAPS } from '../data/maps';
 import shippedCreatures from '../../public/data/creatures.json';
 import shippedTrainers from '../data/trainers.json';
@@ -223,6 +223,17 @@ describe('afterGreeting', () => {
     expect(afterGreeting(t, false)).toBe('quiz');
     expect(afterGreeting(t, true)).toBe('talk');
     expect(afterGreeting({ ...t, quiz: undefined }, true)).toBe('talk');
+  });
+});
+
+describe('trainerQuiz', () => {
+  it("asks the trainer's own kind of questions", () => {
+    const [sub] = validateTrainers(file(coach({ quiz: 'subtraction' })), data, maps);
+    const [add] = validateTrainers(file(coach({ quiz: 'addition' })), data, maps);
+    const rng = () => 0.5;
+    expect(trainerQuiz(sub, rng).map((p) => p.kind)).toEqual(['subtraction', 'subtraction', 'subtraction']);
+    expect(trainerQuiz(add, rng).map((p) => p.kind)).toEqual(['addition', 'addition', 'addition']);
+    expect(trainerQuiz(TRAINERS['gold-kid'], rng).map((p) => p.kind)).toEqual(['addition', 'addition', 'addition']);
   });
 });
 

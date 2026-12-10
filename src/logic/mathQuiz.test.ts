@@ -185,7 +185,8 @@ describe('mathWords', () => {
       for (const kind of ['addition', 'subtraction'] as const) {
         for (const p of makeQuiz(seeded(seed), kind)) {
           const { sign } = mathWords(p.kind);
-          expect(sign === '+' ? p.a + p.b : p.a - p.b, `${p.a} ${sign} ${p.b}`).toBe(p.answer);
+          const worked: Record<string, number> = { '+': p.a + p.b, '−': p.a - p.b };
+          expect(worked[sign], `${p.a} ${sign} ${p.b}`).toBe(p.answer);
         }
       }
     }

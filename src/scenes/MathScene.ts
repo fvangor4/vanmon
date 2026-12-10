@@ -4,8 +4,8 @@
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
-import { makeQuiz, mathWords, type MathProblem } from '../logic/mathQuiz';
-import { TRAINERS, trainerTeam, type TrainerDef } from '../logic/trainers';
+import { mathWords, type MathProblem } from '../logic/mathQuiz';
+import { TRAINERS, trainerQuiz, trainerTeam, type TrainerDef } from '../logic/trainers';
 import { session, trainerTexture } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
 import { speaker } from '../ui/speech';
@@ -39,7 +39,7 @@ export class MathScene extends Phaser.Scene {
   init(data: MathLaunch): void {
     this.npc = Object.hasOwn(TRAINERS, data.npc) ? TRAINERS[data.npc] : undefined;
     if (!this.npc) console.error(`VanMon: math launched for unknown NPC "${data.npc}"`);
-    this.quiz = makeQuiz(session().rng, this.npc?.quiz ?? 'addition');
+    this.quiz = this.npc ? trainerQuiz(this.npc, session().rng) : [];
     this.index = 0;
     this.answers = [];
     this.stars = [];

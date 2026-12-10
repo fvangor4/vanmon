@@ -4,7 +4,8 @@
 
 import { createCreature, type Creature, type CreatureData } from './creatures';
 import type { MapDef } from './map';
-import { QUIZ_KINDS, type QuizKind } from './mathQuiz';
+import { makeQuiz, QUIZ_KINDS, type MathProblem, type QuizKind } from './mathQuiz';
+import type { Rng } from './damage';
 import { LEVEL_CAP } from './xp';
 import shipped from '../data/trainers.json';
 
@@ -153,6 +154,11 @@ export function trainerTeam(trainer: TrainerDef, data: CreatureData): Creature[]
 export function afterGreeting(trainer: TrainerDef, beatenBefore: boolean): 'quiz' | 'battle' | 'talk' {
   if (beatenBefore && trainer.doneGreeting !== undefined) return 'talk';
   return trainer.quiz ? 'quiz' : 'battle';
+}
+
+/** The trainer's math questions, of their own kind (addition if the file says none). */
+export function trainerQuiz(trainer: TrainerDef, rng: Rng): MathProblem[] {
+  return makeQuiz(rng, trainer.quiz ?? 'addition');
 }
 
 /** What the trainer says when you walk up and talk to them (read aloud). */
