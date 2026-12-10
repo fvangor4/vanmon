@@ -120,7 +120,7 @@ describe('makeQuiz subtraction', () => {
     expect([...answers].sort((x, y) => x - y)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
-  it('does not let "always tap the biggest, smallest or middle number" win much more than a third of the time', () => {
+  it('does not let "always tap the biggest, smallest or middle number" win more than about a third of the time', () => {
     const wins = { biggest: 0, middle: 0, smallest: 0 };
     let total = 0;
     for (let seed = 1; seed <= 2000; seed++) {
@@ -133,8 +133,8 @@ describe('makeQuiz subtraction', () => {
       }
     }
     for (const [habit, n] of Object.entries(wins)) {
-      expect(n / total, habit).toBeGreaterThan(0.27);
-      expect(n / total, habit).toBeLessThan(0.4);
+      expect(n / total, habit).toBeGreaterThan(0.29);
+      expect(n / total, habit).toBeLessThan(0.38);
     }
   });
 
@@ -146,7 +146,30 @@ describe('makeQuiz subtraction', () => {
     }
   });
 
-  it('leaves addition exactly as before when no kind is given', () => {
+  it('marks every question with its kind, so a take-away is never shown as a sum', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      for (const p of makeQuiz(seeded(seed), 'subtraction')) expect(p.kind).toBe('subtraction');
+      for (const p of makeQuiz(seeded(seed))) expect(p.kind).toBe('addition');
+    }
+  });
+
+  it('refuses an rng outside [0, 1)', () => {
+    expect(() => makeQuiz(() => 1, 'subtraction')).toThrow(RangeError);
+    expect(() => makeQuiz(() => Number.NaN, 'subtraction')).toThrow(RangeError);
+  });
+});
+
+describe('makeQuiz addition stays as it was', () => {
+  it('asks the same questions with the same buttons for the same seed as before take-aways existed', () => {
+    // Recorded from the addition-only version (identical over 2000+ seeds when take-aways were added).
+    const before = [
+      [[1, 6, [7, 10, 6]], [4, 1, [3, 5, 6]], [1, 5, [6, 9, 7]]],
+      [[3, 5, [10, 8, 9]], [1, 8, [8, 10, 9]], [2, 1, [4, 3, 6]]],
+      [[1, 7, [5, 8, 10]], [2, 2, [5, 7, 4]], [3, 1, [6, 7, 4]]],
+      [[3, 7, [10, 8, 7]], [6, 4, [9, 8, 10]], [4, 2, [9, 8, 6]]],
+    ];
+    const now = [1, 2, 3, 4].map((s) => makeQuiz(seeded(s)).map((p) => [p.a, p.b, p.choices]));
+    expect(now).toEqual(before);
     for (let seed = 1; seed <= 50; seed++) expect(makeQuiz(seeded(seed), 'addition')).toEqual(makeQuiz(seeded(seed)));
   });
 });
