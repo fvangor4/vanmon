@@ -13,9 +13,14 @@ export const QUIZ_KINDS: readonly QuizKind[] = ['addition', 'subtraction'];
 /** Wrong choices are this close to the answer, so they look like real guesses. */
 const NEAR = 3;
 
-/** How a quiz kind is shown and read aloud: "3 + 4" / "3 plus 4". */
+/** How each quiz kind is shown and read aloud: "3 + 4" / "3 plus 4". A new kind won't compile without its words. */
+const WORDS: Record<QuizKind, { sign: string; word: string }> = {
+  addition: { sign: '+', word: 'plus' },
+  subtraction: { sign: '−', word: 'minus' },
+};
+
 export function mathWords(kind: QuizKind): { sign: string; word: string } {
-  return kind === 'subtraction' ? { sign: '−', word: 'minus' } : { sign: '+', word: 'plus' };
+  return WORDS[kind];
 }
 
 /** a + b, or a − b for subtraction. */
@@ -97,7 +102,12 @@ function choicesFor(answer: number, kind: QuizKind, rng: Rng): number[] {
  * 10 − 1), for the same reason.
  */
 export function makeQuiz(rng: Rng, kind: QuizKind = 'addition'): MathProblem[] {
-  return kind === 'subtraction' ? makeSubtraction(rng) : makeAddition(rng);
+  switch (kind) {
+    case 'addition':
+      return makeAddition(rng);
+    case 'subtraction':
+      return makeSubtraction(rng);
+  }
 }
 
 function makeSubtraction(rng: Rng): MathProblem[] {

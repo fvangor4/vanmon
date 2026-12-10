@@ -179,4 +179,15 @@ describe('mathWords', () => {
     expect(mathWords('addition')).toEqual({ sign: '+', word: 'plus' });
     expect(mathWords('subtraction')).toEqual({ sign: '−', word: 'minus' });
   });
+
+  it("gives each question's own sign the right answer (what the math screen shows)", () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const kind of ['addition', 'subtraction'] as const) {
+        for (const p of makeQuiz(seeded(seed), kind)) {
+          const { sign } = mathWords(p.kind);
+          expect(sign === '+' ? p.a + p.b : p.a - p.b, `${p.a} ${sign} ${p.b}`).toBe(p.answer);
+        }
+      }
+    }
+  });
 });

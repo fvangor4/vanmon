@@ -23,8 +23,6 @@ const ALL_DONE = "You got them all! Now let's battle!";
 export class MathScene extends Phaser.Scene {
   private npc?: TrainerDef;
   private quiz: MathProblem[] = [];
-  /** "+"/"plus" or "−"/"minus", for this trainer's kind of questions. */
-  private words = mathWords('addition');
   private index = 0;
   private problemText!: Phaser.GameObjects.Text;
   private stars: Phaser.GameObjects.Text[] = [];
@@ -41,9 +39,7 @@ export class MathScene extends Phaser.Scene {
   init(data: MathLaunch): void {
     this.npc = Object.hasOwn(TRAINERS, data.npc) ? TRAINERS[data.npc] : undefined;
     if (!this.npc) console.error(`VanMon: math launched for unknown NPC "${data.npc}"`);
-    const kind = this.npc?.quiz ?? 'addition';
-    this.words = mathWords(kind);
-    this.quiz = makeQuiz(session().rng, kind);
+    this.quiz = makeQuiz(session().rng, this.npc?.quiz ?? 'addition');
     this.index = 0;
     this.answers = [];
     this.stars = [];
@@ -82,7 +78,9 @@ export class MathScene extends Phaser.Scene {
 
   private showProblem(): void {
     const p = this.quiz[this.index];
-    this.problemText.setText(`${p.a} ${this.words.sign} ${p.b} = ?`);
+    // Each question carries its own kind, so the sign always matches the answer.
+    const { sign, word } = mathWords(p.kind);
+    this.problemText.setText(`${p.a} ${sign} ${p.b} = ?`);
     this.answers.forEach((b) => b.destroy());
     this.answers = p.choices.map(
       (n, i) =>
@@ -95,7 +93,7 @@ export class MathScene extends Phaser.Scene {
         }),
     );
     this.busy = false;
-    this.sayLine(`What is ${p.a} ${this.words.word} ${p.b}?`);
+    this.sayLine(`What is ${p.a} ${word} ${p.b}?`);
   }
 
   private async answer(n: number, button: BigButton): Promise<void> {
@@ -109,10 +107,11 @@ export class MathScene extends Phaser.Scene {
     }
     this.busy = true;
     this.answers.forEach((b) => b.setEnabled(b === button));
-    this.problemText.setText(`${p.a} ${this.words.sign} ${p.b} = ${p.answer}`);
+    const { sign, word } = mathWords(p.kind);
+    this.problemText.setText(`${p.a} ${sign} ${p.b} = ${p.answer}`);
     this.stars[this.index].setText('⭐');
     this.tweens.add({ targets: button, scale: 1.12, yoyo: true, duration: 180 });
-    this.sayLine(`${CHEERS[this.index % CHEERS.length]} ${p.a} ${this.words.word} ${p.b} is ${p.answer}!`);
+    this.sayLine(`${CHEERS[this.index % CHEERS.length]} ${p.a} ${word} ${p.b} is ${p.answer}!`);
     await this.wait(2200);
     this.index++;
     if (this.index < this.quiz.length) {
