@@ -1,6 +1,7 @@
-// The world: home town, a grassy route, a pond, and Alien Valley south of the pond.
+// The world: home town, a grassy route, a pond, Alien Valley south of the pond,
+// and the Splash Gym at the bottom of the valley.
 // Legend: . path  , grass  " tall grass (wild creatures!)  F flowers  D door
-//         T tree  ~ water  # house  = fence
+//         T tree  ~ water  # house  = fence  _ floor  W wall (indoors)
 
 import type { AreaEncounters } from '../logic/encounters';
 import type { MapDef, Point } from '../logic/map';
@@ -109,15 +110,45 @@ export const MAPS: Record<string, MapDef> = {
     'T..""""""""""""""..T',
     'T...""""""""""""...T',
     'T..................T',
-    'T.F..TT..~~~~..TT..T',
-    'T""""....~~~~..""""T',
-    'T"""""...........F.T',
+    'T.F..TT..~~~~..####T',
+    'T""""....~~~~..####T',
+    'T""""".........#D##T',
     'T..................T',
     'TTTTTTTTTTTTTTTTTTTT',
     ],
     warps: [
       { x: 9, y: 0, to: 'pond', toX: 9, toY: 13 },
       { x: 10, y: 0, to: 'pond', toX: 10, toY: 13 },
+      { x: 16, y: 12, to: 'gym', toX: 7, toY: 10 }, // the gym's door
+    ],
+  },
+  gym: {
+    id: 'gym',
+    name: 'Splash Gym',
+    icon: '🏊',
+    // _ floor  W wall  ~ pool. Splash Kid stands in the only gap in the middle
+    // wall; once beaten they step up and aside, and the way to Leader Marina opens.
+    rows: [
+      'WWWWWWWWWWWWWWWW',
+      'W______________W',
+      'W_~~________~~_W',
+      'W_~~________~~_W',
+      'W______________W',
+      'WWWWWWW_WWWWWWWW',
+      'W______________W',
+      'W_~~________~~_W',
+      'W______________W',
+      'W______________W',
+      'W______________W',
+      'WWWWWWW__WWWWWWW',
+    ],
+    warps: [
+      { x: 7, y: 11, to: 'valley', toX: 16, toY: 13 },
+      { x: 8, y: 11, to: 'valley', toX: 16, toY: 13 },
+    ],
+    npcs: [
+      { id: 'splash-kid', x: 7, y: 5, beatenAt: { x: 6, y: 4 } },
+      { id: 'leader-marina', x: 7, y: 2 },
     ],
   },
 };

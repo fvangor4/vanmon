@@ -427,3 +427,46 @@ describe('the Gold Kid in town', () => {
     }
   });
 });
+
+describe('the gym', () => {
+  const gym = MAPS.gym;
+  const spot = (id: string) => gym.npcs!.find((n) => n.id === id)!;
+  /** Where you land walking into the gym from the valley. */
+  const door = MAPS.valley.warps.find((w) => w.to === 'gym')!;
+  const inside = { x: door.toX, y: door.toY };
+  const reaches = (beaten: string[], to: Point) => {
+    const m = parseMap(placeNpcs(gym, beaten));
+    const end = findPath(m, inside, to).at(-1) ?? inside;
+    return end.x === to.x && end.y === to.y;
+  };
+  /** The tiles you'd stand on to talk to someone. */
+  const beside = (p: Point) => [{ x: p.x, y: p.y - 1 }, { x: p.x + 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x - 1, y: p.y }];
+
+  it('has Splash Kid, then Leader Marina, and a door from the valley', () => {
+    expect(gym.npcs!.map((n) => n.id)).toEqual(['splash-kid', 'leader-marina']);
+    expect(MAPS.valley.warps.filter((w) => w.to === 'gym').length).toBeGreaterThan(0);
+    expect(parseMap(MAPS.valley).tileAt(door.x, door.y)).toBe('door');
+    expect(TRAINERS['leader-marina'].badge).toBeDefined();
+    expect(TRAINERS['splash-kid'].doneGreeting).toBeDefined();
+  });
+
+  it('keeps the leader out of reach while Splash Kid stands in the gap', () => {
+    for (const p of beside(spot('leader-marina'))) expect(reaches([], p), JSON.stringify(p)).toBe(false);
+    expect(reaches([], spot('splash-kid').beatenAt!)).toBe(false); // nobody can stand where they will step
+    expect(beside(spot('splash-kid')).some((p) => reaches([], p))).toBe(true); // but you can walk up and battle them
+  });
+
+  it('lets you reach the leader once Splash Kid steps aside', () => {
+    expect(beside(spot('leader-marina')).some((p) => reaches(['splash-kid'], p))).toBe(true);
+  });
+});
+
+describe('every map', () => {
+  it('fills the screen (at least 16 × 12 tiles), so the camera never shows past the edge', () => {
+    for (const d of Object.values(MAPS)) {
+      const m = parseMap(d);
+      expect(m.width, d.id).toBeGreaterThanOrEqual(16);
+      expect(m.height, d.id).toBeGreaterThanOrEqual(12);
+    }
+  });
+});

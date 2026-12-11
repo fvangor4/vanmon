@@ -9,6 +9,24 @@
       "rematchGreeting": "Hi again! ✨ Rematch? Answer three new math questions, then let's battle!",
       "quiz": "addition",
       "prize": { "species": "super-shadehog", "level": 6 }
+    },
+    {
+      "id": "splash-kid",
+      "name": "Splash Kid",
+      "image": "splash-kid.svg",
+      "team": [{ "species": "puddlefin", "level": 6 }, { "species": "bubbloo", "level": 6 }],
+      "greeting": "Splash! I'm Splash Kid! 💦 Want to meet Leader Marina? You have to beat me first!",
+      "doneGreeting": "You beat me fair and square! 💦 Go on, Leader Marina is waiting for you!"
+    },
+    {
+      "id": "leader-marina",
+      "name": "Leader Marina",
+      "image": "leader-marina.svg",
+      "team": [{ "species": "tidepop", "level": 7 }, { "species": "splashwing", "level": 7 }, { "species": "bubbloo", "level": 8 }],
+      "greeting": "Welcome to the Splash Gym! 💧 I'm Leader Marina. Answer three take-away questions, then let's battle!",
+      "rematchGreeting": "Back for more splashing? 💧 Answer three new take-away questions, then let's battle!",
+      "quiz": "subtraction",
+      "badge": { "name": "Splash Badge", "icon": "💧" }
     }
   ]
 }
