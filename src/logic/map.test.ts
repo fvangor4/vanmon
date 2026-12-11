@@ -263,8 +263,9 @@ function strandingProblems(d: MapDef, entries: Point[]): string[] {
     const m = parseMap(now.def);
     const seeds: Point[] = [];
     for (const e of entries) {
-      if (m.isWalkable(e.x, e.y)) seeds.push(e);
-      else problems.add(`${now.when}: you come in at (${e.x},${e.y}), but it is blocked`);
+      if (!m.isWalkable(e.x, e.y)) problems.add(`${now.when}: you come in at (${e.x},${e.y}), but it is blocked`);
+      else if (m.warpAt(e.x, e.y)) problems.add(`${now.when}: you come in at (${e.x},${e.y}), but it is an exit (you'd bounce away)`);
+      else seeds.push(e);
     }
     for (const earlier of all) {
       if (earlier === now || !earlier.beaten.every((id) => now.beaten.includes(id))) continue;
@@ -384,6 +385,11 @@ describe('game maps', () => {
       // is cut off: a real problem. Past (3,0), at (4,0) and (5,0), nobody can ever stand.
       const d = def(['......'], { warps: [exit, { ...exit, x: 3 }], npcs: [{ id: 'a', x: 5, y: 0, beatenAt: { x: 2, y: 0 } }] });
       expect(strandingProblems(d, [{ x: 1, y: 0 }])).toEqual(["beaten: a: stuck at (1,0), can't reach the exit at (3,0)"]);
+    });
+
+    it('catches coming in on an exit (like a START on one), and does not walk through it', () => {
+      const d = def(['....'], { warps: [exit, { ...exit, x: 2 }] });
+      expect(strandingProblems(d, [{ x: 2, y: 0 }])).toEqual(["nobody beaten: you come in at (2,0), but it is an exit (you'd bounce away)"]);
     });
 
     it('catches an old save in a dead end that a later step-aside plugs', () => {
