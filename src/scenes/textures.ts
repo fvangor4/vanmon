@@ -25,6 +25,26 @@ const ground: Draw = (g) => {
   for (const [x, y] of [[10, 12], [40, 20], [24, 44], [52, 52], [6, 54]]) g.fillRect(x, y, 4, 4);
 };
 
+/** Indoor floor: big square tiles with light grout lines. */
+function tiles(g: Phaser.GameObjects.Graphics, fill: number, grout: number, shine: number): void {
+  g.fillStyle(fill).fillRect(0, 0, TILE, TILE);
+  g.lineStyle(2, grout).lineBetween(0, TILE / 2, TILE, TILE / 2).lineBetween(TILE / 2, 0, TILE / 2, TILE);
+  g.strokeRect(1, 1, TILE - 2, TILE - 2);
+  g.fillStyle(shine, 0.7).fillRect(6, 6, 8, 3).fillRect(38, 38, 8, 3);
+}
+
+/** Indoor wall: bricks under a trim along the top. */
+function wall(g: Phaser.GameObjects.Graphics, brick: number, mortar: number, trim: number): void {
+  g.fillStyle(brick).fillRect(0, 0, TILE, TILE);
+  g.lineStyle(2, mortar);
+  for (let y = 16; y < TILE; y += 16) g.lineBetween(0, y, TILE, y);
+  for (let row = 0; row < 4; row++) {
+    const off = row % 2 === 0 ? 0 : 16;
+    for (let x = off; x < TILE; x += 32) g.lineBetween(x, row * 16, x, row * 16 + 16);
+  }
+  g.fillStyle(trim).fillRect(0, 0, TILE, 6);
+}
+
 const NORMAL: Record<TilePicture, Draw> = {
   path: (g) => {
     g.fillStyle(0xf2d9a0).fillRect(0, 0, TILE, TILE);
@@ -90,6 +110,8 @@ const NORMAL: Record<TilePicture, Draw> = {
     g.fillRect(4, 18, 8, 40).fillRect(52, 18, 8, 40);
     g.fillRect(0, 26, TILE, 8).fillRect(0, 44, TILE, 8);
   },
+  floor: (g) => tiles(g, 0xe3f4fb, 0xb9dcea, 0xffffff),
+  wall: (g) => wall(g, 0x3f86c6, 0x2f6aa3, 0x9fd6f5),
 };
 
 // Halloween: a cosy sunset (still bright for little eyes), fallen leaves, glowing
@@ -213,6 +235,13 @@ const HALLOWEEN: Record<TilePicture, Draw> = {
     g.fillStyle(0xb88a5a);
     g.fillRect(4, 18, 8, 40).fillRect(52, 18, 8, 40);
     g.fillRect(0, 26, TILE, 8).fillRect(0, 44, TILE, 8);
+  },
+  floor: (g) => {
+    tiles(g, 0xeedcc0, 0xd4b896, 0xfff4e0);
+    g.fillStyle(0xe8862a).fillEllipse(48, 16, 7, 4); // a leaf blew in
+  },
+  wall: (g) => {
+    wall(g, 0x6a5aa8, 0x52448a, 0xff9f43); // purple bricks, an orange trim
   },
 };
 

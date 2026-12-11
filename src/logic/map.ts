@@ -10,7 +10,9 @@ export type TileKind =
   | 'tree'
   | 'water'
   | 'house'
-  | 'fence';
+  | 'fence'
+  | 'floor'
+  | 'wall';
 
 export const TILE_CHARS: Record<string, TileKind> = {
   '.': 'path',
@@ -22,9 +24,11 @@ export const TILE_CHARS: Record<string, TileKind> = {
   '~': 'water',
   '#': 'house',
   '=': 'fence',
+  _: 'floor', // indoors, like a gym
+  W: 'wall',
 };
 
-const WALKABLE = new Set<TileKind>(['path', 'grass', 'tallGrass', 'flowers', 'door']);
+const WALKABLE = new Set<TileKind>(['path', 'grass', 'tallGrass', 'flowers', 'door', 'floor']);
 
 export interface Point {
   x: number;

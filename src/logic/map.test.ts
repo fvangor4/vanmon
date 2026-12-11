@@ -28,6 +28,14 @@ describe('parseMap', () => {
     expect(m.tileAt(0, 1)).toBe('tallGrass');
   });
 
+  it('has indoor tiles: a floor you walk on (_) and a wall you cannot (W)', () => {
+    const m = parseMap(def(['_W']));
+    expect(m.tileAt(0, 0)).toBe('floor');
+    expect(m.tileAt(1, 0)).toBe('wall');
+    expect(m.isWalkable(0, 0)).toBe(true);
+    expect(m.isWalkable(1, 0)).toBe(false);
+  });
+
   it('rejects an empty map', () => {
     expect(() => parseMap(def([]))).toThrow(/no tiles/);
     expect(() => parseMap(def(['']))).toThrow(/no tiles/);
