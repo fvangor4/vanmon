@@ -268,7 +268,8 @@ function strandingProblems(d: MapDef, entries: Point[]): string[] {
     }
     for (const earlier of all) {
       if (earlier === now || !earlier.beaten.every((id) => now.beaten.includes(id))) continue;
-      for (const p of spotsOf.get(earlier.when)!.values()) if (m.isWalkable(p.x, p.y)) seeds.push(p); // under a trainer: repair sends you to START
+      // Like save repair: a spot now under a trainer, or on an exit, goes to START instead.
+      for (const p of spotsOf.get(earlier.when)!.values()) if (m.isWalkable(p.x, p.y) && !m.warpAt(p.x, p.y)) seeds.push(p);
     }
     const spots = new Map<string, Point>();
     for (const seed of seeds) {
@@ -376,6 +377,13 @@ describe('game maps', () => {
       const problems = strandingProblems(d, [{ x: 1, y: 0 }]);
       expect(problems).toContainEqual(expect.stringMatching(/^beaten: n, m: stuck at \(10,0\)/));
       expect(problems.every((p) => p.startsWith('beaten: n, m: '))).toBe(true);
+    });
+
+    it('never walks through an exit: the far side of one is not somewhere you can be', () => {
+      // Exits at (0,0) and (3,0). Beaten "a" steps to (2,0), so from (1,0) the exit at (3,0)
+      // is cut off: a real problem. Past (3,0), at (4,0) and (5,0), nobody can ever stand.
+      const d = def(['......'], { warps: [exit, { ...exit, x: 3 }], npcs: [{ id: 'a', x: 5, y: 0, beatenAt: { x: 2, y: 0 } }] });
+      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toEqual(["beaten: a: stuck at (1,0), can't reach the exit at (3,0)"]);
     });
 
     it('catches an old save in a dead end that a later step-aside plugs', () => {
