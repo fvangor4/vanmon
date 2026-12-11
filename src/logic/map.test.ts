@@ -244,31 +244,42 @@ function reachableFrom(m: GameMap, from: Point): Point[] {
 
 /**
  * Every way a map could leave someone stuck, given where people come in
- * (`entries`: warp arrivals, START). Wins only ever add to who's beaten, so:
- * anywhere you can walk to with one set of trainers beaten (including where you
- * stand to battle, and wherever an old save left you) must still reach every
- * exit once any more of them have stepped aside. An entry must also be free.
+ * (`entries`: warp arrivals, START). Wins only ever add to who's beaten, so the
+ * places you can be with some trainers beaten are: the entries, plus anywhere
+ * you could already be with fewer beaten (where you stood to win, or where a
+ * save left you) that isn't now under a trainer, plus anywhere you can walk
+ * from those. Every such place must reach every exit.
+ *
+ * Limit: saves are checked against the map as it is now. Moving an existing
+ * beatenAt, or redrawing rows, can strand an old save this can't see; give
+ * stepping aside only to new trainers on new maps (see README).
  */
 function strandingProblems(d: MapDef, entries: Point[]): string[] {
   const problems = new Set<string>();
-  const all = layouts(d);
-  for (const before of all) {
-    const m1 = parseMap(before.def);
-    const spots = new Map<string, Point>();
+  const all = layouts(d); // smaller beaten sets come before the sets that contain them
+  const spotsOf = new Map<string, Map<string, Point>>();
+  for (const now of all) {
+    const m = parseMap(now.def);
+    const seeds: Point[] = [];
     for (const e of entries) {
-      if (!m1.isWalkable(e.x, e.y)) problems.add(`${before.when}: you come in at (${e.x},${e.y}), but it is blocked`);
-      else for (const p of reachableFrom(m1, e)) spots.set(`${p.x},${p.y}`, p);
+      if (m.isWalkable(e.x, e.y)) seeds.push(e);
+      else problems.add(`${now.when}: you come in at (${e.x},${e.y}), but it is blocked`);
     }
-    for (const after of all.filter((l) => before.beaten.every((id) => l.beaten.includes(id)))) {
-      const m2 = parseMap(after.def);
-      for (const t of spots.values()) {
-        if (!m2.isWalkable(t.x, t.y) || m2.warpAt(t.x, t.y)) continue; // under a trainer: save repair sends you to START
-        for (const w of d.warps) {
-          const end = findPath(m2, t, w).at(-1) ?? t;
-          if (end.x !== w.x || end.y !== w.y) {
-            problems.add(`${after.when}: stuck at (${t.x},${t.y}) (you could get there when ${before.when}), can't reach the exit at (${w.x},${w.y})`);
-          }
-        }
+    for (const earlier of all) {
+      if (earlier === now || !earlier.beaten.every((id) => now.beaten.includes(id))) continue;
+      for (const p of spotsOf.get(earlier.when)!.values()) if (m.isWalkable(p.x, p.y)) seeds.push(p); // under a trainer: repair sends you to START
+    }
+    const spots = new Map<string, Point>();
+    for (const seed of seeds) {
+      if (spots.has(`${seed.x},${seed.y}`)) continue;
+      for (const p of reachableFrom(m, seed)) spots.set(`${p.x},${p.y}`, p);
+    }
+    spotsOf.set(now.when, spots);
+    for (const t of spots.values()) {
+      if (m.warpAt(t.x, t.y)) continue;
+      for (const w of d.warps) {
+        const end = findPath(m, t, w).at(-1) ?? t;
+        if (end.x !== w.x || end.y !== w.y) problems.add(`${now.when}: stuck at (${t.x},${t.y}), can't reach the exit at (${w.x},${w.y})`);
       }
     }
   }
@@ -316,7 +327,10 @@ describe('game maps', () => {
   });
 
   it('never leaves anyone stuck, whatever order the trainers are beaten in (no one gets stuck)', () => {
-    for (const d of Object.values(MAPS)) expect(strandingProblems(d, entriesOf(d)), d.id).toEqual([]);
+    for (const d of Object.values(MAPS)) {
+      expect(entriesOf(d).length, `${d.id}: some way in`).toBeGreaterThan(0);
+      expect(strandingProblems(d, entriesOf(d)), d.id).toEqual([]);
+    }
   });
 
   describe('the stuck-check itself', () => {
@@ -331,7 +345,7 @@ describe('game maps', () => {
     it('catches a trainer who steps two tiles over and walls in where you won', () => {
       // You beat "a" from (2,0); they step to (1,0), between you and the exit.
       const d = def(['....'], { warps: [exit], npcs: [{ id: 'a', x: 3, y: 0, beatenAt: { x: 1, y: 0 } }] });
-      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toContainEqual(expect.stringMatching(/beaten: a: stuck at \(2,0\)/));
+      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toContainEqual(expect.stringMatching(/^beaten: a: stuck at \(2,0\)/));
     });
 
     it('catches a trainer who steps onto where people come in (like START)', () => {
@@ -351,13 +365,23 @@ describe('game maps', () => {
       expect(problems.every((p) => p.startsWith('beaten: a: '))).toBe(true);
     });
 
+    it('catches a step-aside in a room you could only get into after an earlier one', () => {
+      // Beat n (from (7,2)) and walk through where n stood into the right-hand room;
+      // beat m there from (10,0), and m steps to (9,2), shutting that room.
+      const d = def(['........T...', '....T...T...', '....T.......', '........T...', 'TTTTTTTTTTTT'], {
+        warps: [{ ...exit, x: 4, y: 0 }],
+        npcs: [{ id: 'n', x: 8, y: 2, beatenAt: { x: 4, y: 3 } }, { id: 'm', x: 11, y: 0, beatenAt: { x: 9, y: 2 } }],
+      });
+      const problems = strandingProblems(d, [{ x: 1, y: 0 }]);
+      expect(problems).toContainEqual(expect.stringMatching(/^beaten: n, m: stuck at \(10,0\)/));
+      expect(problems.every((p) => p.startsWith('beaten: n, m: '))).toBe(true);
+    });
+
     it('catches an old save in a dead end that a later step-aside plugs', () => {
       // A nook down at (3,1)-(3,2). Saved there before "a" was beaten, then "a"
       // (beaten later) steps into the nook's mouth at (3,1).
       const d = def(['.....', 'TTT.T', 'TTT.T'], { warps: [exit], npcs: [{ id: 'a', x: 4, y: 0, beatenAt: { x: 3, y: 1 } }] });
-      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toEqual([
-        'beaten: a: stuck at (3,2) (you could get there when nobody beaten), can\'t reach the exit at (0,0)',
-      ]);
+      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toEqual(["beaten: a: stuck at (3,2), can't reach the exit at (0,0)"]);
     });
   });
 
