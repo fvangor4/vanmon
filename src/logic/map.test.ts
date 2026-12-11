@@ -224,25 +224,61 @@ function layouts(d: MapDef): { when: string; beaten: string[]; def: MapDef }[] {
   });
 }
 
-/**
- * Where the player can be standing on a layout: arriving through a warp, at
- * START, or where they just won against a trainer who then stepped aside.
- */
-function standingSpots(d: MapDef, beaten: string[]): { why: string; at: Point }[] {
-  const spots = Object.values(MAPS).flatMap((o) =>
-    o.warps.filter((w) => w.to === d.id).map((w) => ({ why: `arriving from ${o.id}`, at: { x: w.toX, y: w.toY } })),
-  );
-  if (START.map === d.id) spots.push({ why: 'START', at: { x: START.x, y: START.y } });
-  for (const n of d.npcs ?? []) {
-    if (!n.beatenAt || !beaten.includes(n.id)) continue;
-    // You won standing beside where they stood, with everyone else as they are now.
-    const atBattle = parseMap(placeNpcs(d, beaten.filter((id) => id !== n.id)));
-    for (const s of [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]) {
-      const at = { x: n.x + s.x, y: n.y + s.y };
-      if (atBattle.isWalkable(at.x, at.y) && !atBattle.warpAt(at.x, at.y)) spots.push({ why: `just beat ${n.id}`, at });
+/** Every tile you can walk to from `from`. Like findPath, exits can be stepped onto but not walked through. */
+function reachableFrom(m: GameMap, from: Point): Point[] {
+  const seen = new Set([`${from.x},${from.y}`]);
+  const queue = [from];
+  for (let i = 0; i < queue.length; i++) {
+    const { x, y } = queue[i];
+    if (i > 0 && m.warpAt(x, y)) continue;
+    for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+      const k = `${x + dx},${y + dy}`;
+      if (m.isWalkable(x + dx, y + dy) && !seen.has(k)) {
+        seen.add(k);
+        queue.push({ x: x + dx, y: y + dy });
+      }
     }
   }
-  return spots;
+  return queue;
+}
+
+/**
+ * Every way a map could leave someone stuck, given where people come in
+ * (`entries`: warp arrivals, START). Wins only ever add to who's beaten, so:
+ * anywhere you can walk to with one set of trainers beaten (including where you
+ * stand to battle, and wherever an old save left you) must still reach every
+ * exit once any more of them have stepped aside. An entry must also be free.
+ */
+function strandingProblems(d: MapDef, entries: Point[]): string[] {
+  const problems = new Set<string>();
+  const all = layouts(d);
+  for (const before of all) {
+    const m1 = parseMap(before.def);
+    const spots = new Map<string, Point>();
+    for (const e of entries) {
+      if (!m1.isWalkable(e.x, e.y)) problems.add(`${before.when}: you come in at (${e.x},${e.y}), but it is blocked`);
+      else for (const p of reachableFrom(m1, e)) spots.set(`${p.x},${p.y}`, p);
+    }
+    for (const after of all.filter((l) => before.beaten.every((id) => l.beaten.includes(id)))) {
+      const m2 = parseMap(after.def);
+      for (const t of spots.values()) {
+        if (!m2.isWalkable(t.x, t.y) || m2.warpAt(t.x, t.y)) continue; // under a trainer: save repair sends you to START
+        for (const w of d.warps) {
+          const end = findPath(m2, t, w).at(-1) ?? t;
+          if (end.x !== w.x || end.y !== w.y) {
+            problems.add(`${after.when}: stuck at (${t.x},${t.y}) (you could get there when ${before.when}), can't reach the exit at (${w.x},${w.y})`);
+          }
+        }
+      }
+    }
+  }
+  return [...problems];
+}
+
+/** Where people come into a shipped map: every warp's arrival spot, and START. */
+function entriesOf(d: MapDef): Point[] {
+  const arrivals = Object.values(MAPS).flatMap((o) => o.warps.filter((w) => w.to === d.id).map((w) => ({ x: w.toX, y: w.toY })));
+  return START.map === d.id ? [...arrivals, { x: START.x, y: START.y }] : arrivals;
 }
 
 describe('game maps', () => {
@@ -279,30 +315,50 @@ describe('game maps', () => {
     }
   });
 
-  it('can reach every warp from anywhere you can be standing (no one gets stuck)', () => {
-    for (const d of Object.values(MAPS)) {
-      for (const { when, beaten, def: placed } of layouts(d)) {
-        const m = parseMap(placed);
-        for (const { why, at } of standingSpots(d, beaten)) {
-          for (const w of d.warps) {
-            const end = findPath(m, at, { x: w.x, y: w.y }).at(-1) ?? at;
-            expect(end, `${d.id}, ${when}: ${why} at (${at.x},${at.y}) to warp (${w.x},${w.y})`).toEqual({ x: w.x, y: w.y });
-          }
-        }
-      }
-    }
+  it('never leaves anyone stuck, whatever order the trainers are beaten in (no one gets stuck)', () => {
+    for (const d of Object.values(MAPS)) expect(strandingProblems(d, entriesOf(d)), d.id).toEqual([]);
   });
 
-  it('the stuck-check itself catches a trainer who steps aside and walls you in', () => {
-    // A trainer at (3,0) beaten from (2,0), stepping to (1,0): the way to the exit at (0,0) is shut.
-    const d = def(['....'], { id: 'trap', warps: [{ x: 0, y: 0, to: 'town', toX: 1, toY: 1 }], npcs: [{ id: 'a', x: 3, y: 0, beatenAt: { x: 1, y: 0 } }] });
-    const spots = standingSpots(d, ['a']);
-    expect(spots).toContainEqual({ why: 'just beat a', at: { x: 2, y: 0 } });
-    const m = parseMap(placeNpcs(d, ['a']));
-    expect(findPath(m, { x: 2, y: 0 }, { x: 0, y: 0 }).at(-1)).not.toEqual({ x: 0, y: 0 });
-    expect(layouts(d).map((l) => l.beaten)).toEqual([[], ['a']]);
-    const two = def(['.....', '.....'], { npcs: [{ id: 'a', x: 0, y: 0, beatenAt: { x: 1, y: 1 } }, { id: 'b', x: 4, y: 0, beatenAt: { x: 3, y: 1 } }] });
-    expect(layouts(two).map((l) => l.beaten)).toEqual([[], ['a'], ['b'], ['a', 'b']]); // the mixes too
+  describe('the stuck-check itself', () => {
+    const exit = { x: 0, y: 0, to: 'town', toX: 1, toY: 1 };
+
+    it('passes a map where stepping aside opens the way', () => {
+      // The helper fills the only gap at (1,1) and steps up into the far room.
+      const d = def(['...', 'T.T', '...'], { warps: [{ ...exit, x: 0, y: 2 }], npcs: [{ id: 'a', x: 1, y: 1, beatenAt: { x: 0, y: 0 } }] });
+      expect(strandingProblems(d, [{ x: 2, y: 2 }])).toEqual([]);
+    });
+
+    it('catches a trainer who steps two tiles over and walls in where you won', () => {
+      // You beat "a" from (2,0); they step to (1,0), between you and the exit.
+      const d = def(['....'], { warps: [exit], npcs: [{ id: 'a', x: 3, y: 0, beatenAt: { x: 1, y: 0 } }] });
+      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toContainEqual(expect.stringMatching(/beaten: a: stuck at \(2,0\)/));
+    });
+
+    it('catches a trainer who steps onto where people come in (like START)', () => {
+      const d = def(['...', '...'], { warps: [exit], npcs: [{ id: 'a', x: 2, y: 1, beatenAt: { x: 0, y: 1 } }] });
+      expect(strandingProblems(d, [{ x: 0, y: 1 }])).toEqual(['beaten: a: you come in at (0,1), but it is blocked']);
+    });
+
+    it('catches a mix that neither nobody-beaten nor everyone-beaten shows', () => {
+      // "a" steps into (1,1) while "b" still stands at (1,2): with the tree at (1,0)
+      // that seals the right side. Beat "b" too and b walks off, opening (1,2).
+      const d = def(['.T...', '.....', '.....'], {
+        warps: [{ ...exit, y: 1 }],
+        npcs: [{ id: 'a', x: 3, y: 1, beatenAt: { x: 1, y: 1 } }, { id: 'b', x: 1, y: 2, beatenAt: { x: 4, y: 0 } }],
+      });
+      const problems = strandingProblems(d, [{ x: 2, y: 1 }]);
+      expect(problems.length).toBeGreaterThan(0);
+      expect(problems.every((p) => p.startsWith('beaten: a: '))).toBe(true);
+    });
+
+    it('catches an old save in a dead end that a later step-aside plugs', () => {
+      // A nook down at (3,1)-(3,2). Saved there before "a" was beaten, then "a"
+      // (beaten later) steps into the nook's mouth at (3,1).
+      const d = def(['.....', 'TTT.T', 'TTT.T'], { warps: [exit], npcs: [{ id: 'a', x: 4, y: 0, beatenAt: { x: 3, y: 1 } }] });
+      expect(strandingProblems(d, [{ x: 1, y: 0 }])).toEqual([
+        'beaten: a: stuck at (3,2) (you could get there when nobody beaten), can\'t reach the exit at (0,0)',
+      ]);
+    });
   });
 
   it('has a home door in town, and tall grass on the route, at the pond and in Alien Valley', () => {
@@ -341,23 +397,7 @@ describe('game maps', () => {
 });
 
 describe('the Gold Kid in town', () => {
-  /** Every tile you can walk to from `from`. Like findPath, exits can be stepped onto but not walked through. */
-  function reachable(m: GameMap, from: Point): Set<string> {
-    const seen = new Set([`${from.x},${from.y}`]);
-    const queue = [from];
-    for (let i = 0; i < queue.length; i++) {
-      const { x, y } = queue[i];
-      if (i > 0 && m.warpAt(x, y)) continue;
-      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
-        const k = `${x + dx},${y + dy}`;
-        if (m.isWalkable(x + dx, y + dy) && !seen.has(k)) {
-          seen.add(k);
-          queue.push({ x: x + dx, y: y + dy });
-        }
-      }
-    }
-    return seen;
-  }
+  const reachable = (m: GameMap, from: Point) => new Set(reachableFrom(m, from).map((p) => `${p.x},${p.y}`));
 
   it('stands in town, away from the start spot, with a spot next to it to talk from', () => {
     const town = parseMap(MAPS.town);
