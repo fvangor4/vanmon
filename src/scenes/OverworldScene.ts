@@ -6,7 +6,7 @@ import { GAME_WIDTH } from '../config';
 import { createCreature, type Creature } from '../logic/creatures';
 import { rollEncounter, speciesForArea } from '../logic/encounters';
 import { healAll, markSeen } from '../logic/gameState';
-import { findPath, isBeside, parseMap, type GameMap, type NpcSpot, type Point } from '../logic/map';
+import { findPath, isBeside, parseMap, placeNpcs, type GameMap, type NpcSpot, type Point } from '../logic/map';
 import { afterGreeting, TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
 import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
@@ -46,7 +46,8 @@ export class OverworldScene extends Phaser.Scene {
 
   create(): void {
     const s = session();
-    this.map = parseMap(MAPS[s.state.position.map]);
+    // Beaten trainers with a beatenAt stand aside (drawing, tapping and walking all use this map).
+    this.map = parseMap(placeNpcs(MAPS[s.state.position.map], s.state.npcsBeaten));
     this.path = [];
     this.stepTarget = null;
     this.walking = false;

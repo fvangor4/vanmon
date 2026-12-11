@@ -5,7 +5,7 @@
 
 import { MAX_LEVEL, newUid, statsAtLevel, type Creature, type CreatureData, type SpeciesDef } from './creatures';
 import { PARTY_MAX, type BookEntry, type GameState, type Position } from './gameState';
-import { parseMap, type MapDef } from './map';
+import { parseMap, placeNpcs, type MapDef } from './map';
 import { LEVEL_CAP, xpToNextLevel } from './xp';
 import { MAPS, START } from '../data/maps';
 
@@ -155,12 +155,13 @@ function repairCreature(raw: unknown, species: Map<string, SpeciesDef>, seenUids
   };
 }
 
-function repairPosition(raw: unknown, maps: Record<string, MapDef>, problems: string[]): Position {
+/** Where the player resumes; trainers who stepped aside (npcsBeaten) stand where the game will draw them. */
+function repairPosition(raw: unknown, maps: Record<string, MapDef>, npcsBeaten: readonly string[], problems: string[]): Position {
   if (isRecord(raw) && typeof raw.map === 'string' && Object.hasOwn(maps, raw.map)) {
     const { x, y } = raw;
     let map;
     try {
-      map = parseMap(maps[raw.map]);
+      map = parseMap(placeNpcs(maps[raw.map], npcsBeaten));
     } catch (err) {
       // A broken map shipped in an update shouldn't cost anyone their creatures.
       problems.push(`map "${raw.map}" is broken, starting at home: ${String(err)}`);
@@ -269,10 +270,10 @@ function repairState(
 
   if (dropped.length > 0) backup(store, raw, 'some creatures could not be loaded', dropped);
   const problems: string[] = [];
-  const position = repairPosition(s.position, maps, problems);
   const npcsBeaten = Array.isArray(s.npcsBeaten)
     ? [...new Set(s.npcsBeaten.filter((id): id is string => typeof id === 'string' && id.length > 0))]
     : [];
+  const position = repairPosition(s.position, maps, npcsBeaten, problems);
   const result: LoadResult = { state: { party, box, book, position, npcsBeaten } };
   if (problems.length > 0) result.problem = problems.join('; ');
   return result;

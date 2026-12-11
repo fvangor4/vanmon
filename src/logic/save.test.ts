@@ -327,6 +327,36 @@ describe('repairs that keep the game going', () => {
     expect(loadGame(store, data).state!.position).toEqual(START);
   });
 
+  describe('with a trainer who steps aside once beaten', () => {
+    // Town with the Gold Kid stepping aside, up and to the left, once beaten.
+    const town = MAPS.town;
+    const kid = town.npcs![0];
+    const aside = { x: kid.x - 1, y: kid.y - 1 };
+    const maps = { ...MAPS, town: { ...town, npcs: [{ ...kid, beatenAt: aside }] } };
+
+    it('uses a town that parses (so a failure below is about placement, not a broken map)', () => {
+      const store = storedWith((f) => { f.state.npcsBeaten = ['gold-kid']; });
+      expect(loadGame(store, data, { maps }).problem).toBeUndefined();
+    });
+
+    it('keeps a player saved on the spot the trainer left, once beaten', () => {
+      const store = storedWith((f) => { f.state.position = { map: 'town', x: kid.x, y: kid.y }; f.state.npcsBeaten = ['gold-kid']; });
+      expect(loadGame(store, data, { maps }).state!.position).toEqual({ map: 'town', x: kid.x, y: kid.y });
+    });
+
+    it('moves a player saved where the trainer now stands back to the start', () => {
+      const store = storedWith((f) => { f.state.position = { map: 'town', ...aside }; f.state.npcsBeaten = ['gold-kid']; });
+      expect(loadGame(store, data, { maps }).state!.position).toEqual(START);
+    });
+
+    it('before the win, the trainer still stands at their spot', () => {
+      const onKid = storedWith((f) => { f.state.position = { map: 'town', x: kid.x, y: kid.y }; });
+      expect(loadGame(onKid, data, { maps }).state!.position).toEqual(START);
+      const onAside = storedWith((f) => { f.state.position = { map: 'town', ...aside }; });
+      expect(loadGame(onAside, data, { maps }).state!.position).toEqual({ map: 'town', ...aside });
+    });
+  });
+
   it('keeps only valid Book entries, and every creature you own counts as caught', () => {
     const store = storedWith((f) => { f.state.book = { firey: 'seen', ghost: 'caught', watery: 'banana' }; });
     expect(loadGame(store, data).state!.book).toEqual({ firey: 'caught', watery: 'caught' });
