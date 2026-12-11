@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { badgeGrid, badgeSlotView, bookBigView, bookEntries, bookProgress, fitScale, pageCount, pageOf } from './menus';
+import { badgeGrid, badgeSlotView, bookBigView, bookEntries, bookProgress, fitInside, fitScale, pageCount, pageOf } from './menus';
 import type { CreatureData, SpeciesDef } from './creatures';
 
 const sp = (id: string): SpeciesDef => ({
@@ -149,7 +149,26 @@ describe('badgeGrid (where each slot sits on the Badges screen)', () => {
     expect(g[3].x + (slot.w / 2) * g[3].scale).toBeCloseTo(narrow.right);
   });
 
+  it('sizes a short row by its own width, not a full row of 4', () => {
+    const narrow = { ...area, left: 312, right: 712 }; // 400 wide: 2 slots need 428, 1 slot fits
+    expect(badgeGrid(2, narrow, slot)[0].scale).toBeCloseTo(400 / 428);
+    expect(badgeGrid(1, narrow, slot)[0].scale).toBe(1);
+  });
+
   it('has no slots when there are no badges', () => {
     expect(badgeGrid(0, area, slot)).toEqual([]);
+  });
+});
+
+describe('fitInside (shrinks a badge name to fit its box both ways)', () => {
+  const box = { w: 180, h: 64 };
+  it('leaves something that fits alone', () => {
+    expect(fitInside({ w: 120, h: 30 }, box)).toBe(1);
+  });
+  it('shrinks by whichever side is too big, or the one too big by more', () => {
+    expect(fitInside({ w: 360, h: 30 }, box)).toBe(0.5); // one long word: too wide
+    expect(fitInside({ w: 150, h: 128 }, box)).toBe(0.5); // many lines: too tall
+    expect(fitInside({ w: 270, h: 128 }, box)).toBe(0.5); // both: the tighter one wins
+    expect(fitInside({ w: 360, h: 96 }, box)).toBe(0.5);
   });
 });

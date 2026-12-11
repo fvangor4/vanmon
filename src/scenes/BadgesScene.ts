@@ -4,7 +4,7 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH } from '../config';
-import { badgeGrid, badgeSlotView, fitScale } from '../logic/menus';
+import { badgeGrid, badgeSlotView, fitInside } from '../logic/menus';
 import { badgeList, TRAINERS } from '../logic/trainers';
 import { session } from '../session';
 import { FONT } from '../ui/Button';
@@ -58,7 +58,7 @@ export class BadgesScene extends MenuScene {
       .text(0, 82, view.label, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a', align: 'center', wordWrap: { width: LABEL.w } })
       .setOrigin(0.5);
     // A long name (or one long word, which never wraps): shrink to stay under the medal and inside the slot.
-    label.setScale(Math.min(fitScale(label.height, LABEL.h), fitScale(label.width, LABEL.w)));
+    label.setScale(fitInside({ w: label.width, h: label.height }, LABEL));
     t.add([bg, medal, icon, label]);
     t.setSize(SLOT.w, SLOT.h).setInteractive({ useHandCursor: true });
     onTap(t, () => {

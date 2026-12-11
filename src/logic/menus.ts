@@ -87,6 +87,11 @@ export function badgeGrid(
   });
 }
 
+/** How much to scale something so it fits in `room` both across and down: 1 when it already fits. */
+export function fitInside(size: { w: number; h: number }, room: { w: number; h: number }): number {
+  return Math.min(fitScale(size.w, room.w), fitScale(size.h, room.h));
+}
+
 /** How much to scale something `size` big so it fits in `room`: 1 when it already fits. */
 export function fitScale(size: number, room: number): number {
   return size > room ? room / size : 1;
