@@ -211,18 +211,46 @@ describe('findPath', () => {
   });
 });
 
-/** The map as it stands before anyone is beaten, and after everyone is. */
-function layouts(d: MapDef): { when: string; def: MapDef }[] {
-  return [
-    { when: 'nobody beaten', def: d },
-    { when: 'everyone beaten', def: placeNpcs(d, (d.npcs ?? []).map((n) => n.id)) },
-  ];
+/**
+ * The map for every mix of beaten trainers who step aside (any one of them,
+ * any two, ...), so no order of wins can wall anyone in.
+ */
+function layouts(d: MapDef): { when: string; beaten: string[]; def: MapDef }[] {
+  const steppers = (d.npcs ?? []).filter((n) => n.beatenAt).map((n) => n.id);
+  expect(steppers.length, `${d.id}: too many trainers step aside to try every mix`).toBeLessThanOrEqual(10);
+  return Array.from({ length: 2 ** steppers.length }, (_, mask) => {
+    const beaten = steppers.filter((_, i) => mask & (1 << i));
+    return { when: beaten.length ? `beaten: ${beaten.join(', ')}` : 'nobody beaten', beaten, def: placeNpcs(d, beaten) };
+  });
+}
+
+/**
+ * Where the player can be standing on a layout: arriving through a warp, at
+ * START, or where they just won against a trainer who then stepped aside.
+ */
+function standingSpots(d: MapDef, beaten: string[]): { why: string; at: Point }[] {
+  const spots = Object.values(MAPS).flatMap((o) =>
+    o.warps.filter((w) => w.to === d.id).map((w) => ({ why: `arriving from ${o.id}`, at: { x: w.toX, y: w.toY } })),
+  );
+  if (START.map === d.id) spots.push({ why: 'START', at: { x: START.x, y: START.y } });
+  for (const n of d.npcs ?? []) {
+    if (!n.beatenAt || !beaten.includes(n.id)) continue;
+    // You won standing beside where they stood, with everyone else as they are now.
+    const atBattle = parseMap(placeNpcs(d, beaten.filter((id) => id !== n.id)));
+    for (const s of [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]) {
+      const at = { x: n.x + s.x, y: n.y + s.y };
+      if (atBattle.isWalkable(at.x, at.y) && !atBattle.warpAt(at.x, at.y)) spots.push({ why: `just beat ${n.id}`, at });
+    }
+  }
+  return spots;
 }
 
 describe('game maps', () => {
-  it('all parse, and the start spot is walkable', () => {
-    for (const d of Object.values(MAPS)) parseMap(d);
-    expect(parseMap(MAPS[START.map]).isWalkable(START.x, START.y)).toBe(true);
+  it('all parse, and the start spot is walkable whoever has been beaten', () => {
+    for (const d of Object.values(MAPS)) for (const { def: placed } of layouts(d)) parseMap(placed);
+    for (const { when, def: placed } of layouts(MAPS[START.map])) {
+      expect(parseMap(placed).isWalkable(START.x, START.y), when).toBe(true);
+    }
   });
 
   it('each map is listed under its own id', () => {
@@ -251,20 +279,30 @@ describe('game maps', () => {
     }
   });
 
-  it('can reach every warp from the spot you arrive at (no one gets stuck)', () => {
+  it('can reach every warp from anywhere you can be standing (no one gets stuck)', () => {
     for (const d of Object.values(MAPS)) {
-      for (const { when, def: placed } of layouts(d)) {
+      for (const { when, beaten, def: placed } of layouts(d)) {
         const m = parseMap(placed);
-        const arrivals = Object.values(MAPS).flatMap((o) => o.warps.filter((w) => w.to === d.id));
-        for (const a of arrivals) {
+        for (const { why, at } of standingSpots(d, beaten)) {
           for (const w of d.warps) {
-            const path = findPath(m, { x: a.toX, y: a.toY }, { x: w.x, y: w.y });
-            const end = path.at(-1) ?? { x: a.toX, y: a.toY };
-            expect(end, `${d.id}, ${when}: from (${a.toX},${a.toY}) to warp (${w.x},${w.y})`).toEqual({ x: w.x, y: w.y });
+            const end = findPath(m, at, { x: w.x, y: w.y }).at(-1) ?? at;
+            expect(end, `${d.id}, ${when}: ${why} at (${at.x},${at.y}) to warp (${w.x},${w.y})`).toEqual({ x: w.x, y: w.y });
           }
         }
       }
     }
+  });
+
+  it('the stuck-check itself catches a trainer who steps aside and walls you in', () => {
+    // A trainer at (3,0) beaten from (2,0), stepping to (1,0): the way to the exit at (0,0) is shut.
+    const d = def(['....'], { id: 'trap', warps: [{ x: 0, y: 0, to: 'town', toX: 1, toY: 1 }], npcs: [{ id: 'a', x: 3, y: 0, beatenAt: { x: 1, y: 0 } }] });
+    const spots = standingSpots(d, ['a']);
+    expect(spots).toContainEqual({ why: 'just beat a', at: { x: 2, y: 0 } });
+    const m = parseMap(placeNpcs(d, ['a']));
+    expect(findPath(m, { x: 2, y: 0 }, { x: 0, y: 0 }).at(-1)).not.toEqual({ x: 0, y: 0 });
+    expect(layouts(d).map((l) => l.beaten)).toEqual([[], ['a']]);
+    const two = def(['.....', '.....'], { npcs: [{ id: 'a', x: 0, y: 0, beatenAt: { x: 1, y: 1 } }, { id: 'b', x: 4, y: 0, beatenAt: { x: 3, y: 1 } }] });
+    expect(layouts(two).map((l) => l.beaten)).toEqual([[], ['a'], ['b'], ['a', 'b']]); // the mixes too
   });
 
   it('has a home door in town, and tall grass on the route, at the pond and in Alien Valley', () => {
