@@ -108,7 +108,7 @@ describe('badgeSlotView (a slot on the Badges screen)', () => {
 });
 
 describe('badgeGrid (where each slot sits on the Badges screen)', () => {
-  const area = { centerX: 512, top: 140, bottom: 730 };
+  const area = { left: 40, right: 984, top: 140, bottom: 730 };
   const slot = { w: 200, h: 240, gapX: 228, gapY: 270 };
   const middle = (area.top + area.bottom) / 2;
 
@@ -124,18 +124,29 @@ describe('badgeGrid (where each slot sits on the Badges screen)', () => {
     expect((g[0].y + g[4].y) / 2).toBe(middle); // both rows centred together
   });
 
-  it('shrinks the slots so any number of badges stays inside the area', () => {
+  it('shrinks the slots, and the gaps between them, so any number of badges stays inside the area', () => {
     for (const n of [8, 9, 12, 20, 40]) {
       const g = badgeGrid(n, area, slot);
       expect(g).toHaveLength(n);
+      expect(g[1].x - g[0].x, `${n}: gap shrinks with the slots`).toBeCloseTo(slot.gapX * g[0].scale);
       for (const p of g) {
         expect(p.scale, `${n}`).toBeLessThanOrEqual(1);
+        expect(p.x - (slot.w / 2) * p.scale, `${n}`).toBeGreaterThanOrEqual(area.left - 1e-9);
+        expect(p.x + (slot.w / 2) * p.scale, `${n}`).toBeLessThanOrEqual(area.right + 1e-9);
         expect(p.y - (slot.h / 2) * p.scale, `${n}`).toBeGreaterThanOrEqual(area.top - 1e-9);
         expect(p.y + (slot.h / 2) * p.scale, `${n}`).toBeLessThanOrEqual(area.bottom + 1e-9);
       }
     }
     expect(badgeGrid(8, area, slot)[0].scale).toBe(1);
     expect(badgeGrid(9, area, slot)[0].scale).toBeLessThan(1);
+  });
+
+  it('shrinks a row that is too wide for a narrow area', () => {
+    const narrow = { ...area, left: 212, right: 812 }; // 600 wide: a row of 4 needs 884
+    const g = badgeGrid(4, narrow, slot);
+    expect(g[0].scale).toBeCloseTo(600 / 884);
+    expect(g[0].x - (slot.w / 2) * g[0].scale).toBeCloseTo(narrow.left);
+    expect(g[3].x + (slot.w / 2) * g[3].scale).toBeCloseTo(narrow.right);
   });
 
   it('has no slots when there are no badges', () => {

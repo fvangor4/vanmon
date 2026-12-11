@@ -59,22 +59,28 @@ export const BADGES_PER_ROW = 4;
 
 /**
  * Where each of `count` badge slots sits: rows of 4, each row (and the rows
- * together) centred in `area`. Too many rows to fit shrinks every slot, and the
- * gaps between them, by the same `scale`, so a slot never covers the title or ❌.
+ * together) centred in `area`. When they don't fit, every slot and the gaps
+ * between them shrink by the same `scale`, so a slot never covers the title or ❌.
  */
 export function badgeGrid(
   count: number,
-  area: { centerX: number; top: number; bottom: number },
-  slot: { h: number; gapX: number; gapY: number },
+  area: { left: number; right: number; top: number; bottom: number },
+  slot: { w: number; h: number; gapX: number; gapY: number },
 ): { x: number; y: number; scale: number }[] {
   const rows = Math.ceil(count / BADGES_PER_ROW);
-  const scale = Math.min(1, (area.bottom - area.top) / ((rows - 1) * slot.gapY + slot.h));
+  const cols = Math.min(BADGES_PER_ROW, count);
+  const scale = Math.min(
+    1,
+    (area.bottom - area.top) / ((rows - 1) * slot.gapY + slot.h),
+    (area.right - area.left) / ((cols - 1) * slot.gapX + slot.w),
+  );
   const middle = (area.top + area.bottom) / 2;
+  const centerX = (area.left + area.right) / 2;
   return Array.from({ length: count }, (_, i) => {
     const row = Math.floor(i / BADGES_PER_ROW);
     const inRow = Math.min(BADGES_PER_ROW, count - row * BADGES_PER_ROW);
     return {
-      x: area.centerX + ((i % BADGES_PER_ROW) - (inRow - 1) / 2) * slot.gapX * scale,
+      x: centerX + ((i % BADGES_PER_ROW) - (inRow - 1) / 2) * slot.gapX * scale,
       y: middle + (row - (rows - 1) / 2) * slot.gapY * scale,
       scale,
     };

@@ -13,7 +13,7 @@ import { MenuScene, onTap } from './menuBase';
 
 const SLOT = { w: 200, h: 240, gapX: 228, gapY: 270 };
 /** Below the title and ❌, above the panel's bottom edge. More than two rows shrink to fit (badgeGrid). */
-const AREA = { centerX: GAME_WIDTH / 2, top: 140, bottom: 730 };
+const AREA = { left: 40, right: GAME_WIDTH - 40, top: 140, bottom: 730 };
 /** Room for a badge's name under its medal. */
 const LABEL = { w: SLOT.w - 20, h: 64 };
 
@@ -57,7 +57,8 @@ export class BadgesScene extends MenuScene {
     const label = this.add
       .text(0, 82, view.label, { fontFamily: FONT, fontSize: '26px', fontStyle: 'bold', color: '#1d2b3a', align: 'center', wordWrap: { width: LABEL.w } })
       .setOrigin(0.5);
-    label.setScale(fitScale(label.height, LABEL.h)); // a long name: shrink to stay under the medal
+    // A long name (or one long word, which never wraps): shrink to stay under the medal and inside the slot.
+    label.setScale(Math.min(fitScale(label.height, LABEL.h), fitScale(label.width, LABEL.w)));
     t.add([bg, medal, icon, label]);
     t.setSize(SLOT.w, SLOT.h).setInteractive({ useHandCursor: true });
     onTap(t, () => {
