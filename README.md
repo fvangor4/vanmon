@@ -33,14 +33,37 @@ title screen until the bar fills up. The old game is kept in a backup.
   addition questions, then battle their level-6 Super Shadehog. Beat them once to win a
   Super Shadehog of your own (it never appears in the grass). Lose, and everyone is
   healed right there so you can try again.
-- **Trainers** live in `src/data/trainers.json`: a name, a picture in
-  `public/trainers/`, a team of 1 to 3 creatures with set levels, what they say,
-  an optional math quiz and an optional prize. Where they stand is the `npcs` list
-  of a map in `src/data/maps.ts`. A trainer sends out the next creature when one
+- **💧 The Splash Gym** is the building at the bottom of Alien Valley. Splash Kid
+  blocks the way in (two level-6 water creatures); beat them and they step aside.
+  Leader Marina asks three take-away questions, then battles with three water
+  creatures (levels 7, 7 and 8). Win to get the **Splash Badge**. You can battle
+  Leader Marina again for XP with new questions (no second badge). ⚡ and 🍃
+  creatures from the route and the pond help a lot.
+- **🏅 Badges** shows every gym badge: the ones you've won shine, the rest are ❓.
+- **Trainers** live in `src/data/trainers.json`. Each has:
+  - a name, and a picture in `public/trainers/`
+  - a team of 1 to 3 creatures with set levels
+  - a `greeting`, plus one of these for after you've won:
+    - `rematchGreeting`: they battle again
+    - `doneGreeting`: they just say it
+  - an optional `quiz`, `"addition"` or `"subtraction"` (three questions within 10)
+  - an optional `prize`
+  - an optional `badge`, `{ "name": ..., "icon": ... }`, for a gym leader. Give a
+    badge only to a new trainer: a save that already beat them would show it as won
+    without the celebration.
+
+  Where they stand is the `npcs` list of a map in `src/data/maps.ts`. An
+  `npcs` entry can have `beatenAt: { x, y }`: where that trainer stands once beaten,
+  like Splash Kid stepping out of the gap. It can't be right beside their spot,
+  where you stand to battle them. The tests check that no order of wins can wall
+  anyone in. Give `beatenAt` only to new trainers on new maps, since an old save
+  can't be checked against a changed map. A trainer sends out the next creature when one
   falls asleep (the dots under its card show how many are left), and every
   creature you put to sleep gives XP, even if you lose or run.
+- **Maps** are at least 16 × 12 tiles (one screen). Indoors, `_` is floor and `W`
+  is wall.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
-- **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met.
+- **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met. **🏅 Badges** shows your gym badges.
 - **🎨 Draw** a new creature with your finger, with sixteen crayons to pick from.
   Tap **✅ Done!**, then tap 🔥, 💧, 🍃, ⚡, 🪨 or 💨 to pick its type (or **🚫 No type**).
   Wait for the yellow hint to disappear, then take a screenshot

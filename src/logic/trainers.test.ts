@@ -70,6 +70,22 @@ describe('the shipped trainers.json', () => {
     expect(team[0].hp).toBe(team[0].maxHp);
   });
 
+  it('has the Splash Gym as planned: water teams at 6/6 and 7/7/8, a talk-only helper, and a leader with take-away questions and a badge', () => {
+    const creatures = validateCreatureData(shippedCreatures);
+    const typeOf = (id: string) => creatures.species.find((s) => s.id === id)?.type;
+    const kid = TRAINERS['splash-kid'];
+    const leader = TRAINERS['leader-marina'];
+    expect(trainerTeam(kid, creatures).map((c) => [typeOf(c.speciesId), c.level])).toEqual([['water', 6], ['water', 6]]);
+    expect(trainerTeam(leader, creatures).map((c) => [typeOf(c.speciesId), c.level])).toEqual([['water', 7], ['water', 7], ['water', 8]]);
+    expect(afterGreeting(kid, false)).toBe('battle');
+    expect(afterGreeting(kid, true)).toBe('talk');
+    expect(kid.badge).toBeUndefined();
+    expect(leader.quiz).toBe('subtraction');
+    expect(afterGreeting(leader, true)).toBe('quiz'); // a rematch, with new questions
+    expect(leader.rematchGreeting).toBeDefined();
+    expect(leader.badge).toEqual({ name: 'Splash Badge', icon: '💧' });
+  });
+
   it('TRAINERS holds every trainer in the file, by id', () => {
     expect(Object.keys(TRAINERS).sort()).toEqual(shippedTrainers.trainers.map((t) => t.id).sort());
   });

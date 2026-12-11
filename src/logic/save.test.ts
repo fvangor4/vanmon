@@ -4,6 +4,7 @@ import { newGame, type GameState } from './gameState';
 import { BACKUP_KEY, backupCurrentSave, browserStore, loadGame, MIGRATIONS, readBackups, requestPersistentStorage, SAVE_KEY, SAVE_VERSION, saveGame, type KeyValueStore } from './save';
 import { PARTY_MAX } from './gameState';
 import { MAPS, START } from '../data/maps';
+import { parseMap } from './map';
 import { LEVEL_CAP, xpToNextLevel } from './xp';
 
 const data: CreatureData = {
@@ -355,6 +356,12 @@ describe('repairs that keep the game going', () => {
       const onAside = storedWith((f) => { f.state.position = { map: 'town', ...aside }; });
       expect(loadGame(onAside, data, { maps }).state!.position).toEqual({ map: 'town', ...aside });
     });
+  });
+
+  it('puts a player saved on a spot that is now a wall (like inside the new gym building) back at the start', () => {
+    expect(parseMap(MAPS.valley).tileAt(17, 11)).toBe('house');
+    const store = storedWith((f) => { f.state.position = { map: 'valley', x: 17, y: 11 }; });
+    expect(loadGame(store, data).state!.position).toEqual(START);
   });
 
   it('keeps only valid Book entries, and every creature you own counts as caught', () => {

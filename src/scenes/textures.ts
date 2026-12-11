@@ -1,10 +1,11 @@
 // Tile and player pictures drawn in code (no art files needed for the world).
 
 import Phaser from 'phaser';
+import { TILE } from '../config';
 import type { TileKind } from '../logic/map';
 import type { Season } from '../logic/season';
 
-export const TILE = 64;
+export { TILE };
 
 /** Tile pictures: every tile kind, plus the roof (top row of a house) and a tree with a bat. */
 export type TilePicture = TileKind | 'roof' | 'batTree';
