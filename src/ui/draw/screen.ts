@@ -9,9 +9,10 @@ import { speaker } from '../speech';
 import { clearButton } from './clearButton';
 import { button, el } from './dom';
 import { drawTools } from './drawTools';
+import { eyesTools } from './eyesTools';
 import type { Sketch } from './sketch';
 
-export type StepName = 'draw';
+type StepName = 'draw' | 'eyes';
 
 /** What one step adds to the frame. */
 export interface Step {
@@ -19,8 +20,8 @@ export interface Step {
   title: string;
   /** What the speaker button says. */
   help: string;
-  /** What sits to the right of the paper while the step is showing. */
-  tools: HTMLElement;
+  /** The step's own controls, on the page only while the step is showing. */
+  panel: HTMLElement;
   /** Shows how things are now: called when the step opens, and after every change while it is open. */
   refresh(): void;
 }
@@ -40,8 +41,10 @@ export interface DrawScreen {
 
 export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen {
   let now: StepName = 'draw';
-  const draw = drawTools(sketch);
-  const steps: Record<StepName, Step> = { draw: draw.step };
+  // A color means drawing again, from any step.
+  const draw = drawTools(sketch, () => now !== 'draw' && go('draw'));
+  const eyes = eyesTools(sketch);
+  const steps: Record<StepName, Step> = { draw: draw.step, eyes: eyes.step };
   const names = Object.keys(steps) as StepName[];
 
   const tabs = names.map((name, i) => {
@@ -68,26 +71,35 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
 
   sketch.canvas.className = 'ds-art';
   sketch.canvas.setAttribute('aria-label', 'Drawing paper');
-  const sheet = el('div', 'ds-sheet', {}, sketch.canvas);
+  const sheet = el('div', 'ds-sheet', {}, sketch.canvas, eyes.layer);
   followFinger(sketch.canvas, draw.touch);
+  followFinger(eyes.layer, eyes.touch);
 
   const page = el('div', 'ds-page', {}, sheet);
-  const tools = el('section', 'ds-card ds-tools', { 'aria-label': 'Tools' }, ...names.map((name) => steps[name].tools));
+  draw.step.panel.append(button({ className: 'ds-next', text: 'Add eyes' }, () => go('eyes')));
+  const tools = el('section', 'ds-card ds-tools', { 'aria-label': 'Tools' }, draw.step.panel, eyes.step.panel);
   const root = el('main', 'ds-screen', {}, header, draw.colors, bar, page, tools);
+
+  /** Finishes whatever a finger is still doing on the paper. */
+  const letGo = () => {
+    sketch.endStroke();
+    sketch.endDrag();
+  };
 
   const refresh = () => {
     undo.disabled = !sketch.canUndo;
     redo.disabled = !sketch.canRedo;
+    eyes.showEyes(now === 'eyes');
     steps[now].refresh();
   };
 
   const go = (name: StepName) => {
-    sketch.endStroke();
+    letGo();
     speaker.stop();
     now = name;
     root.dataset.step = name;
     names.forEach((n, i) => {
-      steps[n].tools.hidden = n !== name;
+      steps[n].panel.hidden = n !== name;
       tabs[i].setAttribute('aria-selected', String(n === name));
     });
     refresh();
@@ -99,7 +111,7 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
 
   return {
     remove() {
-      sketch.endStroke();
+      letGo();
       speaker.stop();
       sketch.onChange = () => {};
       root.remove();

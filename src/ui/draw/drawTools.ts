@@ -15,7 +15,7 @@ type Tool = (typeof TOOLS)[number]['tool'];
 /** Across the dots on the size buttons, in screen pixels: smaller steps than the real brushes, to fit the buttons. */
 const DOTS = [5, 10, 16, 23, 31, 40];
 
-export function drawTools(sketch: Sketch, onColor: () => void = () => {}): { step: Step; colors: HTMLElement; touch: PaperTouch } {
+export function drawTools(sketch: Sketch, onColor: () => void): { step: Step; colors: HTMLElement; touch: PaperTouch } {
   let tool: Tool = 'brush';
   let color = FIRST_COLOR;
   let width = FIRST_BRUSH;
@@ -58,7 +58,7 @@ export function drawTools(sketch: Sketch, onColor: () => void = () => {}): { ste
     step: {
       title: 'Draw',
       help: 'Draw your creature! Pick a color on the left, and a tool on the right.',
-      tools: el(
+      panel: el(
         'div',
         'ds-group',
         {},
