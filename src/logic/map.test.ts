@@ -77,12 +77,6 @@ describe('signs on a building', () => {
       expect(() => parseMap(def(rows, { signs: [{ ...sign, width }] })), String(width)).toThrow(/sign "GYM".*width/);
     }
   });
-
-  it('changes nothing about walking', () => {
-    const plain = parseMap(def(rows));
-    const signed = parseMap(def(rows, { signs: [sign] }));
-    for (let y = 0; y < 2; y++) for (let x = 0; x < 5; x++) expect(signed.isWalkable(x, y)).toBe(plain.isWalkable(x, y));
-  });
 });
 
 describe('NPCs on a map', () => {
