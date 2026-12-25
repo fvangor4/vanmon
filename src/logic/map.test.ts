@@ -57,6 +57,34 @@ describe('parseMap', () => {
   });
 });
 
+describe('signs on a building', () => {
+  const rows = ['####.', '#D##.'];
+  const sign = { x: 1, y: 0, width: 2, icon: '💧', word: 'GYM' };
+
+  it('accepts a sign that is wholly on a building, right up to its edge', () => {
+    expect(() => parseMap(def(rows, { signs: [sign] }))).not.toThrow();
+    expect(() => parseMap(def(rows, { signs: [{ ...sign, x: 2 }] }))).not.toThrow();
+  });
+
+  it('rejects a sign that hangs off the building, covers a door, or is off the map', () => {
+    for (const at of [{ x: 3, y: 0 }, { x: 0, y: 1 }, { x: 4, y: 0 }, { x: 1, y: -1 }]) {
+      expect(() => parseMap(def(rows, { signs: [{ ...sign, ...at }] })), JSON.stringify(at)).toThrow(/sign "GYM".*not on a building/);
+    }
+  });
+
+  it('rejects a width that is not a whole number of tiles', () => {
+    for (const width of [0, -1, 1.5, NaN]) {
+      expect(() => parseMap(def(rows, { signs: [{ ...sign, width }] })), String(width)).toThrow(/sign "GYM".*width/);
+    }
+  });
+
+  it('changes nothing about walking', () => {
+    const plain = parseMap(def(rows));
+    const signed = parseMap(def(rows, { signs: [sign] }));
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 5; x++) expect(signed.isWalkable(x, y)).toBe(plain.isWalkable(x, y));
+  });
+});
+
 describe('NPCs on a map', () => {
   it('stand on a tile nobody can walk onto, and can be found by position', () => {
     const m = parseMap(def(['...', '...'], { npcs: [{ id: 'gold-kid', x: 1, y: 0 }] }));
@@ -488,6 +516,24 @@ describe('the gym', () => {
     expect(valley.tileAt(door.x, door.y)).toBe('door');
     expect(door.y + 1, 'you come out on the last open row, above the trees').toBe(valley.height - 2);
     expect(Object.keys(TRAINERS)).toEqual(expect.arrayContaining(['splash-kid', 'leader-marina'])); // their details: trainers.test.ts
+  });
+
+  it('has a sign with its badge picture in the middle of the roof, and no other map has one', () => {
+    expect(Object.values(MAPS).filter((m) => m.signs?.length).map((m) => m.id)).toEqual(['valley']);
+    const [sign, ...rest] = MAPS.valley.signs!;
+    expect(rest).toEqual([]);
+    expect(sign).toMatchObject({ icon: TRAINERS['leader-marina'].badge!.icon, word: 'GYM' });
+    // Up from the door to the top row of its building, then out to both sides.
+    const valley = parseMap(MAPS.valley);
+    const isHouse = (x: number, y: number) => valley.tileAt(x, y) === 'house';
+    let roof = door.y;
+    while (isHouse(door.x, roof - 1)) roof--;
+    let left = door.x;
+    while (isHouse(left - 1, roof)) left--;
+    let right = door.x;
+    while (isHouse(right + 1, roof)) right++;
+    expect(sign.y).toBe(roof);
+    expect(sign.x + sign.width / 2, 'middle of the sign').toBe((left + right + 1) / 2);
   });
 
   it('lets you walk back out to the valley, just below the gym door', () => {

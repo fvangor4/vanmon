@@ -121,6 +121,8 @@ export const MAPS: Record<string, MapDef> = {
       { x: 10, y: 0, to: 'pond', toX: 10, toY: 13 },
       { x: 16, y: 12, to: 'gym', toX: 7, toY: 10 }, // the gym's door
     ],
+    // Across the gym's roof. The icon is the Splash Badge's.
+    signs: [{ x: 15, y: 10, width: 4, icon: '💧', word: 'GYM' }],
   },
   gym: {
     id: 'gym',
