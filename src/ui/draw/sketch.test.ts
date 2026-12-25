@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DRAWING_KEY, loadDrawing, type StoredDrawing } from '../../logic/drawingStore';
 import type { Eyes } from '../../logic/eyes';
 import type { KeyValueStore } from '../../logic/save';
+import { penTouch, pickColor, type Pen } from './drawTools';
+import { eyesTouch } from './eyesTools';
 import { Sketch } from './sketch';
 
 const PNG_PREFIX = 'data:image/png;base64,';
@@ -21,8 +23,12 @@ function pretendCanvas() {
     fillRect() { picture = ''; },
     fill() { picture += ` dot:${ctx.fillStyle}`; },
     stroke() { picture += ` line:${ctx.strokeStyle}/${ctx.lineWidth}`; },
-    getImageData: () => ({ picture, data: new Uint8ClampedArray(4) }),
-    putImageData(p: { picture: string }) { picture = p.picture; },
+    // Read back as all white pixels. Pixels handed back changed can only be a fill.
+    getImageData: () => ({ picture, data: new Uint8ClampedArray(512 * 512 * 4).fill(255) }),
+    putImageData(p: { picture: string; data: Uint8ClampedArray }) {
+      picture = p.picture;
+      if (p.data[0] !== 255) picture += ` fill:${[...p.data.slice(0, 3)]}`;
+    },
     drawImage(img: { picture: string }) { picture = img.picture; },
   };
   const canvas = { width: 0, height: 0, getContext: () => ctx, toDataURL: () => PNG_PREFIX + btoa(picture) };
@@ -66,6 +72,135 @@ describe('drawing', () => {
   });
 });
 
+describe('filling', () => {
+  it('paints, keeps the picture, and is one step for Undo', () => {
+    const { sketch, look, dot, kept } = setUp();
+    dot('red');
+    sketch.fill({ x: 5, y: 5 }, 0x1e88e5);
+    expect(look()).toBe(' dot:red fill:30,136,229');
+    expect(pictureOf(kept()!.png)).toBe(look());
+    sketch.undo();
+    expect(look()).toBe(' dot:red');
+  });
+
+  it('that changes nothing leaves nothing to undo', () => {
+    const { sketch } = setUp();
+    sketch.fill({ x: 5, y: 5 }, 0xffffff);
+    sketch.fill({ x: -5, y: 5 }, 0x1e88e5);
+    expect(sketch.canUndo).toBe(false);
+  });
+});
+
+describe('while a finger is drawing', () => {
+  it('nothing else can change the picture or the eyes', () => {
+    const { sketch, look } = setUp();
+    sketch.setEyes(EYES);
+    sketch.startStroke({ x: 5, y: 5 }, 'red', 10);
+    sketch.fill({ x: 5, y: 5 }, 0x1e88e5);
+    sketch.setEyes(null);
+    sketch.dragEyes({ ...EYES, x: 1 });
+    sketch.endStroke();
+    expect([look(), sketch.eyes]).toEqual([' dot:red', EYES]);
+  });
+
+  it('a clear finishes the line first, so Undo brings back all of it', () => {
+    const { sketch, look } = setUp();
+    sketch.startStroke({ x: 5, y: 5 }, 'red', 10);
+    sketch.moveStroke({ x: 50, y: 50 });
+    sketch.clear();
+    sketch.moveStroke({ x: 90, y: 90 });
+    expect(look()).toBe('');
+    sketch.undo();
+    expect(look()).toBe(' dot:red line:red/10 line:red/10');
+  });
+
+  it('eyes being dragged have to be put down before Undo works', () => {
+    const { sketch } = setUp();
+    sketch.setEyes(EYES);
+    sketch.dragEyes({ ...EYES, x: 300 });
+    sketch.undo();
+    expect(sketch.eyes?.x).toBe(300);
+    sketch.endDrag();
+    sketch.undo();
+    expect(sketch.eyes).toEqual(EYES);
+  });
+});
+
+describe('the screen', () => {
+  it('is told about every change, so it always shows how things are', () => {
+    const { sketch, dot } = setUp();
+    const changed = vi.fn();
+    sketch.onChange = changed;
+    const changes: [string, () => void][] = [
+      ['stroke', () => dot('red')],
+      ['fill', () => sketch.fill({ x: 1, y: 1 }, 0)],
+      ['eyes', () => sketch.setEyes(EYES)],
+      ['drag', () => sketch.dragEyes({ ...EYES, x: 1 })],
+      ['drop', () => sketch.endDrag()],
+      ['name', () => sketch.setName('Bub')],
+      ['type', () => sketch.setType('leaf')],
+      ['undo', () => sketch.undo()],
+      ['redo', () => sketch.redo()],
+      ['clear', () => sketch.clear()],
+    ];
+    for (const [what, change] of changes) {
+      changed.mockClear();
+      change();
+      expect(changed, what).toHaveBeenCalledTimes(1);
+    }
+  });
+});
+
+describe('a touch on the paper', () => {
+  const at = { x: 5, y: 5 };
+  const pen = (over: Partial<Pen> = {}): Pen => ({ tool: 'brush', color: 0x1e88e5, width: 31, ...over });
+
+  it('draws with the color and size chosen now, not when the screen opened', () => {
+    const { sketch, look } = setUp();
+    const p = pen();
+    const touch = penTouch(sketch, p);
+    pickColor(p, 0xe53935);
+    p.width = 4;
+    expect(touch.down(at)).toBe(true);
+    touch.move({ x: 50, y: 50 });
+    touch.up();
+    expect(look()).toBe(' dot:#e53935 line:#e53935/4 line:#e53935/4');
+  });
+
+  it('with the eraser draws in the color of the paper', () => {
+    const { sketch, look } = setUp();
+    penTouch(sketch, pen({ tool: 'eraser' })).down(at);
+    expect(look()).toBe(' dot:#ffffff');
+  });
+
+  it('with the fill bucket fills once, and draws no line', () => {
+    const { sketch, look } = setUp();
+    expect(penTouch(sketch, pen({ tool: 'fill' })).down(at)).toBe(false);
+    expect(look()).toBe(' fill:30,136,229');
+  });
+
+  it('after the eraser, a color means the brush again; the fill bucket stays', () => {
+    const p = pen({ tool: 'eraser' });
+    pickColor(p, 0);
+    expect(p).toEqual(pen({ tool: 'brush', color: 0 }));
+    p.tool = 'fill';
+    pickColor(p, 1);
+    expect(p.tool).toBe('fill');
+  });
+
+  it('drags the eyes by where they were picked up, without a jump, and only when it lands on them', () => {
+    const { sketch, kept } = setUp();
+    const touch = eyesTouch(sketch);
+    expect(touch.down(at)).toBe(false);
+    sketch.setEyes(EYES);
+    expect(touch.down({ x: 500, y: 500 })).toBe(false);
+    expect(touch.down({ x: EYES.x + 20, y: EYES.y - 5 })).toBe(true);
+    touch.move({ x: EYES.x + 50, y: EYES.y + 5 });
+    touch.up();
+    expect(kept()?.eyes).toEqual({ ...EYES, x: EYES.x + 30, y: EYES.y + 10 });
+  });
+});
+
 describe('undo and redo', () => {
   it('goes back and forward through strokes and eyes, keeping what it shows', () => {
     const { sketch, look, dot, kept } = setUp();
@@ -76,6 +211,7 @@ describe('undo and redo', () => {
     sketch.undo();
     expect([look(), sketch.eyes]).toEqual([' dot:red', null]);
     expect(kept()).toMatchObject({ eyes: null });
+    expect(pictureOf(kept()!.png)).toBe(' dot:red');
     sketch.redo();
     sketch.redo();
     expect([look(), sketch.eyes]).toEqual([' dot:red dot:blue', EYES]);
@@ -178,5 +314,17 @@ describe('the drawing kept on the iPad', () => {
     dot('red');
     expect(look()).toBe(' dot:red');
     expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries again when Safari could not turn the picture into a PNG the first time', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { store, sketch, dot, kept } = setUp();
+    const good = sketch.canvas.toDataURL;
+    sketch.canvas.toDataURL = () => 'data:,';
+    dot('red');
+    expect(store.items[DRAWING_KEY]).toBeUndefined();
+    sketch.canvas.toDataURL = good;
+    sketch.setName('Bub');
+    expect(pictureOf(kept()!.png)).toBe(' dot:red');
   });
 });

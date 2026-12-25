@@ -172,7 +172,7 @@ export class Sketch {
     this.changed();
   }
 
-  /** Blank paper for a new creature. Undo brings the old one back, until the game is closed. */
+  /** Blank paper for a new creature. Undo brings the old one back, while the game stays open and it is within the last 20 steps. */
   clear(): void {
     this.endStroke();
     this.endDrag();
@@ -242,8 +242,10 @@ export class Sketch {
       this.changedWhileLoading = true;
       return;
     }
-    this.png ??= this.canvas.toDataURL('image/png');
-    const { type, name, eyes, png } = this;
-    if (!saveDrawing(this.store, { type, name, eyes, png })) console.warn('VanMon: could not keep the drawing (too big, or storage full or blocked)');
+    const png = this.png ?? this.canvas.toDataURL('image/png');
+    const { type, name, eyes } = this;
+    // Only a picture that could be stored is used again: Safari sometimes can't make one, and may the next time.
+    if (saveDrawing(this.store, { type, name, eyes, png })) this.png = png;
+    else console.warn('VanMon: could not keep the drawing (too big, or storage full or blocked)');
   }
 }

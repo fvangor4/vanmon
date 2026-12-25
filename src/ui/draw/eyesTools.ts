@@ -4,7 +4,8 @@ import { PAPER_SIZE } from '../../logic/crayons';
 import { EYE_KINDS, eyesBox, moveEyes, pickEyes, resizeEyes, touchesEyes, type EyeKind } from '../../logic/eyes';
 import { button, el, press } from './dom';
 import { drawEyes } from './eyeArt';
-import type { PaperTouch, Step } from './screen';
+import type { PaperTouch } from './finger';
+import type { Step } from './screen';
 import type { Sketch } from './sketch';
 
 const LABELS: Record<EyeKind, string> = {
@@ -26,7 +27,25 @@ function sample(kind: EyeKind): HTMLCanvasElement {
   return canvas;
 }
 
-/** `layer` lies over the paper: it shows the eyes, and takes the finger while this step is open. */
+/** A finger on the eyes drags them; anywhere else it does nothing. */
+export function eyesTouch(sketch: Sketch): PaperTouch {
+  /** How far the finger is from the middle of the eyes it is dragging, so they don't jump to it. */
+  let grip = { x: 0, y: 0 };
+  return {
+    down(at) {
+      const { eyes } = sketch;
+      if (!eyes || !touchesEyes(eyes, at)) return false;
+      grip = { x: eyes.x - at.x, y: eyes.y - at.y };
+      return true;
+    },
+    move(to) {
+      if (sketch.eyes) sketch.dragEyes(moveEyes(sketch.eyes, to.x + grip.x, to.y + grip.y));
+    },
+    up: () => sketch.endDrag(),
+  };
+}
+
+/** `layer` lies over the paper and shows the eyes. */
 export function eyesTools(sketch: Sketch): { step: Step; layer: HTMLCanvasElement; showEyes: (framed: boolean) => void; touch: PaperTouch } {
   const kinds = EYE_KINDS.map((kind) => {
     const b = button({ className: 'ds-tool', label: LABELS[kind] }, () => sketch.setEyes(pickEyes(sketch.eyes, kind)));
@@ -42,9 +61,6 @@ export function eyesTools(sketch: Sketch): { step: Step; layer: HTMLCanvasElemen
   const layer = el('canvas', 'ds-eyes', { width: String(PAPER_SIZE * SHARP), height: String(PAPER_SIZE * SHARP), 'aria-label': 'Eyes on the drawing' });
   const c = layer.getContext('2d')!;
   c.scale(SHARP, SHARP);
-
-  /** How far the finger is from the middle of the eyes it is dragging. */
-  let grip = { x: 0, y: 0 };
 
   return {
     layer,
@@ -80,17 +96,6 @@ export function eyesTools(sketch: Sketch): { step: Step; layer: HTMLCanvasElemen
         bigger.disabled = !eyes || resizeEyes(eyes, 'bigger') === eyes;
       },
     },
-    touch: {
-      down(at) {
-        const { eyes } = sketch;
-        if (!eyes || !touchesEyes(eyes, at)) return false;
-        grip = { x: eyes.x - at.x, y: eyes.y - at.y };
-        return true;
-      },
-      move(to) {
-        if (sketch.eyes) sketch.dragEyes(moveEyes(sketch.eyes, to.x + grip.x, to.y + grip.y));
-      },
-      up: () => sketch.endDrag(),
-    },
+    touch: eyesTouch(sketch),
   };
 }

@@ -3,13 +3,11 @@
 // the steps, and the paper itself. The drawing lives in sketch.ts.
 
 import './draw.css';
-import { PAPER_SIZE } from '../../logic/crayons';
-import type { Point } from '../../logic/stroke';
 import { speaker } from '../speech';
-import { clearButton } from './clearButton';
 import { button, el } from './dom';
 import { drawTools } from './drawTools';
 import { eyesTools } from './eyesTools';
+import { followFinger, keepTouchesFromGame, onHold } from './finger';
 import { showStep } from './showStep';
 import type { Sketch } from './sketch';
 
@@ -27,13 +25,8 @@ export interface Step {
   refresh(): void;
 }
 
-/** A finger on the paper: where it touched, moved to and lifted. Positions are in drawing pixels. */
-export interface PaperTouch {
-  /** False when the touch does nothing; the rest of it is then ignored. */
-  down(at: Point): boolean;
-  move(to: Point): void;
-  up(): void;
-}
+/** How long Hold to clear is held. Matches the bar's animation in draw.css. */
+const CLEAR_MS = 800;
 
 export interface DrawScreen {
   /** Takes the screen off the page, keeping a stroke still being drawn. */
@@ -65,16 +58,21 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
 
   const undo = button({ className: '', icon: 'undo', text: 'Undo' }, () => sketch.undo());
   const redo = button({ className: '', icon: 'redo', text: 'Redo' }, () => sketch.redo());
-  const bar = el('div', 'ds-bar', {}, undo, redo, clearButton(() => {
+  const clear = button({ className: 'ds-clear', icon: 'bin', text: 'Hold to clear', label: 'Clear. Hold to clear the paper' }, () => {});
+  // A long press must not bring up the browser's own menu.
+  clear.addEventListener('contextmenu', (e) => e.preventDefault());
+  const cancelClear = onHold(clear, CLEAR_MS, () => {
+    letGoOfPaper();
     sketch.clear();
     go('draw');
-  }));
+  });
+  const bar = el('div', 'ds-bar', {}, undo, redo, clear);
 
   sketch.canvas.className = 'ds-art';
   sketch.canvas.setAttribute('aria-label', 'Drawing paper');
   const sheet = el('div', 'ds-sheet', {}, sketch.canvas, eyes.layer);
-  followFinger(sketch.canvas, draw.touch);
-  followFinger(eyes.layer, eyes.touch);
+  // On the sheet, which is new every visit: the canvas is kept, and would keep the listeners of every visit before.
+  const letGoOfPaper = followFinger(sheet, () => (now === 'eyes' ? eyes.touch : draw.touch));
 
   const page = el('div', 'ds-page', {}, sheet);
   draw.step.panel.append(button({ className: 'ds-next', text: 'Add eyes' }, () => go('eyes')));
@@ -82,10 +80,10 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
   const tools = el('section', 'ds-card ds-tools', { 'aria-label': 'Tools' }, draw.step.panel, eyes.step.panel);
   const root = el('main', 'ds-screen', {}, header, draw.colors, bar, page, tools, steps.show.panel);
 
-  /** Finishes whatever a finger is still doing on the paper. */
+  /** Before the step changes or the screen closes: finishes what a finger is doing on the paper, and forgets a Clear half held. */
   const letGo = () => {
-    sketch.endStroke();
-    sketch.endDrag();
+    letGoOfPaper();
+    cancelClear();
   };
 
   const refresh = () => {
@@ -109,6 +107,7 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
     refresh();
   };
 
+  keepTouchesFromGame(root);
   sketch.onChange = refresh;
   go('draw');
   document.body.append(root);
@@ -121,32 +120,4 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
       root.remove();
     },
   };
-}
-
-/** Passes one finger's touch on `paper` along, in drawing pixels. Other fingers wait until it lifts. */
-export function followFinger(paper: HTMLElement, touch: PaperTouch): void {
-  let finger: number | null = null;
-  const place = (e: PointerEvent): Point => {
-    const box = paper.getBoundingClientRect();
-    return { x: ((e.clientX - box.left) * PAPER_SIZE) / box.width, y: ((e.clientY - box.top) * PAPER_SIZE) / box.height };
-  };
-  paper.addEventListener('pointerdown', (e) => {
-    if (finger !== null || e.button !== 0) return;
-    if (!touch.down(place(e))) return;
-    finger = e.pointerId;
-    paper.setPointerCapture(finger);
-  });
-  paper.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== finger) return;
-    // An iPad joins several positions into one event; each one makes the line smoother.
-    const all = e.getCoalescedEvents?.() ?? [];
-    for (const each of all.length > 0 ? all : [e]) touch.move(place(each));
-  });
-  const lift = (e: PointerEvent) => {
-    if (e.pointerId !== finger) return;
-    finger = null;
-    touch.up();
-  };
-  paper.addEventListener('pointerup', lift);
-  paper.addEventListener('pointercancel', lift);
 }

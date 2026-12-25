@@ -215,6 +215,8 @@
   position: relative;
   width: min(100cqw, 100cqh - 6px);
   aspect-ratio: 1;
+  touch-action: none;
+  cursor: crosshair;
   border-radius: 18px;
   overflow: hidden;
   background: #fff;
@@ -225,7 +227,6 @@
   width: 100%;
   height: 100%;
   touch-action: none;
-  cursor: crosshair;
 }
 
 /* The tools. */
@@ -285,17 +286,15 @@
   font-size: 20px;
 }
 
-/* Step 2: the eyes lie over the paper, and only take a finger while their step is open. */
+/* Step 2: the eyes lie over the paper; the sheet under both takes the finger. */
 .ds-eyes {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  touch-action: none;
   pointer-events: none;
 }
-[data-step='eyes'] .ds-eyes {
-  pointer-events: auto;
+[data-step='eyes'] .ds-sheet {
   cursor: grab;
 }
 .ds-kinds {
@@ -413,17 +412,21 @@
   height: 38px;
 }
 .ds-help {
-  max-width: min(460px, calc(100vw - 40px));
-  border: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #0b2f48cc;
+}
+.ds-help > div {
+  max-width: 460px;
   border-radius: 22px;
   padding: 24px;
   background: #fff;
-  color: var(--ds-ink);
   font-weight: 500;
   line-height: 1.4;
-}
-.ds-help::backdrop {
-  background: #0b2f48cc;
 }
 .ds-screen .ds-help h2 {
   font-size: 24px;

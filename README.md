@@ -65,7 +65,8 @@ title screen until the bar fills up. The old game is kept in a backup.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
 - **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met. **🏅 Badges** shows your gym badges.
 - **🎨 Draw** a new creature in three steps, along the top of the screen. The picture is
-  kept on that iPad until **Hold to clear**, and Undo even brings that back until the game is closed.
+  kept on that iPad until **Hold to clear**. Undo brings a cleared picture back too, if you tap it
+  soon: it goes back 20 steps, and forgets them when the game is closed.
   1. **Draw:** 27 colors on the left; brush, fill, eraser and six brush sizes on the right.
   2. **Eyes:** pick one of eight kinds, drag it into place, and tap − or + for the size.
      Tap the same kind again to take the eyes off.

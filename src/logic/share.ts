@@ -39,6 +39,15 @@ export function pictureFile(png: string, name: string): File | null {
   return new File([Uint8Array.from(bytes, (b) => b.charCodeAt(0))], pictureFileName(name), { type: 'image/png' });
 }
 
+/**
+ * What the Share button does with the finished picture. Call it straight from the tap.
+ * `showHelp` says how to take a screenshot instead: only when sharing doesn't work here,
+ * never because the kid closed the share sheet.
+ */
+export async function shareOrHelp(sharer: Sharer, png: string, name: string, showHelp: () => void): Promise<void> {
+  if ((await sharePicture(sharer, pictureFile(png, name))) === 'unavailable') showHelp();
+}
+
 /** Call this straight from the tap: everything up to opening the share sheet happens before it returns. */
 export async function sharePicture(sharer: Sharer, file: File | null): Promise<ShareResult> {
   if (!file || !sharer.share || !sharer.canShare?.({ files: [file] })) return 'unavailable';
