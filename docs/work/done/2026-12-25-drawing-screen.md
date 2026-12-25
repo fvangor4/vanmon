@@ -1,5 +1,5 @@
 ---
-status: approved
+status: done
 base: c0869a0
 rigor:
   tests: tdd
@@ -73,6 +73,8 @@ rigor:
       `src/logic/drawLayout.ts:59`
 - [x] Would a new font work offline? → Not as it is: `.woff2` is not in the list
       of files kept. `vite.config.ts` (`globPatterns`)
+- [x] Does anything else describe the old screen? → Yes, the repo's add-creature skill
+      reads the type off the old screenshot. `.claude/skills/add-creature/SKILL.md:25`
 - [x] Are there browser tests? → No, only Vitest without a page. Screen checks are
       done by driving the game, which `window.__game` allows in dev. `src/main.ts:44`
 
@@ -92,14 +94,18 @@ rigor:
 - [x] 5. Sharing: one PNG from the tap, cancel, and the fallback
       files: src/logic/share.ts, src/logic/share.test.ts
       commits: [3e49036, bda4b9f]
-- [ ] 6. The Draw step on screen, replacing the old one behind the same button
+- [x] 6. The Draw step on screen, replacing the old one behind the same button
       files: src/ui/draw/, src/scenes/DrawScene.ts, vite.config.ts, scripts/check-dist.mjs, package.json, package-lock.json
-- [ ] 7. The Eyes step on screen
+      commits: [7414e45, 507b0fc, eebaf9c]
+- [x] 7. The Eyes step on screen
       files: src/ui/draw/
-- [ ] 8. The Show it step on screen: picture, name, type, Share
+      commits: [328adba, eebaf9c]
+- [x] 8. The Show it step on screen: picture, name, type, Share
       files: src/ui/draw/
-- [ ] 9. Remove the old layout code and update the guides
+      commits: [c145554, 507b0fc, eebaf9c]
+- [x] 9. Remove the old layout code and update the guides
       files: src/logic/drawLayout.ts, src/logic/afterDone.ts, their tests, README.md, docs/ADDING_CREATURES.md
+      commits: [507b0fc, a49965f, eebaf9c]
 
 ## Log
 - 2026-12-25: drafted from the mock-up. Six brush sizes and the clearer steps were
@@ -117,3 +123,14 @@ rigor:
   the cut on load is for damaged data, where half an emoji does no harm.
 - re-review of bda4b9f: no bugs, three smaller gaps left in the eye tests, closed in the next commit. Tasks 1-5 done;
   the undo-after-clear half of task 2 is reviewed with task 6.
+- task 6: the drawing itself (picture, eyes, name, type, undo, saving) is ui/draw/sketch.ts, apart from the screen,
+  so it has tests without a browser. The screen has none in the repo; it was driven in Chrome with real touches.
+- task 8: found by the browser check and fixed: sliding a finger off Hold to clear did not cancel it.
+- task 9: also updates the add-creature skill, not in the task's files, because it would misread a shared picture.
+- review of tasks 6-9: spec, the screenshot help covered the rotate screen, and the README promised too much of Undo.
+  Code, serious: from the second visit on the tools did nothing (listeners piled up on the kept canvas); closing with a
+  finger on the paper used up one of Phaser's two touches; a held Clear still wiped after closing. All fixed at the
+  cause in eebaf9c, with tests. Re-review passed.
+- disagreed: no DOM library added for tests of the page wiring; it was checked in Chrome with real touches instead.
+- ship gate: 599 tests, build and check-dist pass. Played offline from the built game in Chrome.
+- still open, for the user: sharing to a chat from a real iPad. Not tried in Safari at all yet.
