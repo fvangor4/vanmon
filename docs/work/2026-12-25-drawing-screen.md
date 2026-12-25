@@ -77,16 +77,21 @@ rigor:
       done by driving the game, which `window.__game` allows in dev. `src/main.ts:44`
 
 ## Tasks
-- [ ] 1. Keep the drawing's eyes and name too, and still open today's drawings
+- [x] 1. Keep the drawing's eyes and name too, and still open today's drawings
       files: src/logic/drawingStore.ts, src/logic/drawingStore.test.ts
-- [ ] 2. Redo, and undo after clearing
+      commits: [ae63bf5, bda4b9f]
+- [x] 2. Redo, and undo after clearing
       files: src/logic/undo.ts, src/logic/undo.test.ts
-- [ ] 3. The 27 colors and six sizes, in a file of their own
+      commits: [3916ff7]
+- [x] 3. The 27 colors and six sizes, in a file of their own
       files: src/logic/crayons.ts, src/logic/crayons.test.ts
-- [ ] 4. Eyes: the eight kinds, placing, dragging, resizing and removing
+      commits: [f9845bf]
+- [x] 4. Eyes: the eight kinds, placing, dragging, resizing and removing
       files: src/logic/eyes.ts, src/logic/eyes.test.ts, src/ui/draw/eyeArt.ts
-- [ ] 5. Sharing: one PNG from the tap, cancel, and the fallback
+      commits: [6a95ee8, bda4b9f]
+- [x] 5. Sharing: one PNG from the tap, cancel, and the fallback
       files: src/logic/share.ts, src/logic/share.test.ts
+      commits: [3e49036, bda4b9f]
 - [ ] 6. The Draw step on screen, replacing the old one behind the same button
       files: src/ui/draw/, src/scenes/DrawScene.ts, vite.config.ts, scripts/check-dist.mjs, package.json, package-lock.json
 - [ ] 7. The Eyes step on screen
@@ -100,3 +105,15 @@ rigor:
 - 2026-12-25: drafted from the mock-up. Six brush sizes and the clearer steps were
   added after the user tried the first version.
 - 2026-12-25: approved by the user ("Approve the plan"), with no parent lock on Share.
+- tasks 3, 4, 1, 2, 5: implemented in that order, because the store needs the eye kinds and the paper size. The
+  store and undo changes each touched a line of DrawScene.ts to keep the build green; task 6 replaces that file.
+- tasks 1-5 are reviewed together, by one spec and one code reviewer who each give a verdict per task.
+- eyes: a creature has one set of eyes, as in the mock-up, so they are one value, not a list.
+- colors: tan, peach, light orange and gray moved a little from the mock-up to pass the color tests.
+- review of tasks 1-5: task 3 passed both reviews. Task 2, spec: undo after a clear was not wired up or tested; it
+  is in ui/draw/sketch.ts (task 6), with tests. Task 4 and 5, code: gaps in the tests, closed. Task 1, code: the older
+  game drops eyes and name when it saves a newer drawing; accepted, only after a rollback, and the comment now says so.
+- task 1, disagreed: a stored name is not cut on save too. The name box is the only way in and has the same limit;
+  the cut on load is for damaged data, where half an emoji does no harm.
+- re-review of bda4b9f: no bugs, three smaller gaps left in the eye tests, closed in the next commit. Tasks 1-5 done;
+  the undo-after-clear half of task 2 is reviewed with task 6.
