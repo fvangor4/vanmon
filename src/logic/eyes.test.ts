@@ -92,13 +92,13 @@ describe('drawEyes', () => {
   function recorder() {
     const marks: { x: number; y: number; reach: number; color: string }[] = [];
     /** Goes up at save and down at restore. */
-    const depth = { now: 0 };
+    const depth = { now: 0, most: 0 };
     const calls: string[] = [];
     let path: { x: number; y: number; r: number }[] = [];
     const note = (name: string, args: number[]) => calls.push(`${name} ${args.map((n) => n.toFixed(2)).join(' ')}`);
     const c = {
       lineWidth: 1, fillStyle: '', strokeStyle: '', lineCap: '',
-      save() { depth.now++; }, restore() { depth.now--; },
+      save() { depth.most = Math.max(depth.most, ++depth.now); }, restore() { depth.now--; },
       beginPath() { path = []; },
       arc(...a: number[]) { note('arc', a); path.push({ x: a[0], y: a[1], r: a[2] }); },
       moveTo(...a: number[]) { note('move', a); path.push({ x: a[0], y: a[1], r: 0 }); },
@@ -131,15 +131,16 @@ describe('drawEyes', () => {
     // How far the art reaches from its middle, at its widest and tallest.
     const across = Math.max(...marks.map((m) => Math.abs(m.x - e.x) + m.reach));
     const up = Math.max(...marks.map((m) => Math.abs(m.y - e.y) + m.reach));
-    expect(box.right - e.x).toBeLessThan(across * 2);
-    expect(box.bottom - e.y).toBeLessThan(up * 2);
+    for (const side of [box.right - e.x, e.x - box.left]) expect(side).toBeLessThan(across * 2);
+    for (const side of [box.bottom - e.y, e.y - box.top]) expect(side).toBeLessThan(up * 2);
   });
 
-  it.each(EYE_KINDS)('draws %s eyes with a dark line, and leaves the canvas as it found it', (kind) => {
+  it.each(EYE_KINDS)('draws %s eyes with a dark line (and white eyeballs, unless shut), and leaves the canvas as it found it', (kind) => {
     const { c, marks, depth } = recorder();
     drawEyes(c, eyes({ kind }));
     expect(marks.some((m) => m.color === '#1d2b3a')).toBe(true);
-    expect(depth.now).toBe(0);
+    expect(marks.some((m) => m.color === '#ffffff')).toBe(kind !== 'happy' && kind !== 'sleepy');
+    expect(depth).toEqual({ now: 0, most: 1 });
   });
 
   it('gives sparkle eyes a bigger dark part than round eyes', () => {
