@@ -49,6 +49,17 @@ export interface NpcSpot extends Point {
   beatenAt?: Point;
 }
 
+/**
+ * A sign on a building. (x, y) is the left end of a stretch `width` tiles long, all on the
+ * building; the sign sits in the middle of it. Only a picture: it changes nothing about walking.
+ */
+export interface MapSign extends Point {
+  width: number;
+  /** For a kid who can't read the word yet. */
+  icon: string;
+  word: string;
+}
+
 export interface MapDef {
   id: string;
   name: string;
@@ -59,6 +70,7 @@ export interface MapDef {
   /** The home door: stepping on it heals the party. */
   home?: Point;
   npcs?: NpcSpot[];
+  signs?: MapSign[];
 }
 
 export interface GameMap {
@@ -103,6 +115,13 @@ export function parseMap(def: MapDef): GameMap {
 
   for (const w of def.warps) {
     if (!isOpenGround(w.x, w.y)) throw new Error(`map ${def.id}: warp at (${w.x}, ${w.y}) is not on a walkable tile`);
+  }
+  for (const s of def.signs ?? []) {
+    const at = `map ${def.id}: sign "${s.word}" at (${s.x}, ${s.y})`;
+    if (!Number.isInteger(s.width) || s.width < 1) throw new Error(`${at} needs a width of 1 or more whole tiles`);
+    for (let x = s.x; x < s.x + s.width; x++) {
+      if (tileAt(x, s.y) !== 'house') throw new Error(`${at} is not on a building at (${x}, ${s.y})`);
+    }
   }
   npcs.forEach((n, i) => {
     const at = `map ${def.id}: NPC "${n.id}" at (${n.x}, ${n.y})`;

@@ -33,7 +33,7 @@ title screen until the bar fills up. The old game is kept in a backup.
   addition questions, then battle their level-6 Super Shadehog. Beat them once to win a
   Super Shadehog of your own (it never appears in the grass). Lose, and everyone is
   healed right there so you can try again.
-- **💧 The Splash Gym** is the building at the bottom of Alien Valley. Splash Kid
+- **💧 The Splash Gym** is the building with the 💧 GYM sign at the bottom of Alien Valley. Splash Kid
   blocks the way in (two level-6 water creatures); beat them and they step aside.
   Leader Marina asks three take-away questions, then battles with three water
   creatures (levels 7, 7 and 8). Win to get the **Splash Badge**. You can battle
@@ -61,7 +61,8 @@ title screen until the bar fills up. The old game is kept in a backup.
   falls asleep (the dots under its card show how many are left), and every
   creature you put to sleep gives XP, even if you lose or run.
 - **Maps** are at least 16 × 12 tiles (one screen). Indoors, `_` is floor and `W`
-  is wall.
+  is wall. A building can have a sign: a `signs` entry says which tiles of the
+  building it goes across, its icon and its word.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
 - **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met. **🏅 Badges** shows your gym badges.
 - **🎨 Draw** a new creature in three steps, along the top of the screen. The picture is
