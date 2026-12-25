@@ -9,10 +9,11 @@ import type { KeyValueStore } from './save';
 export const DRAWING_KEY = 'vanmon.drawing';
 /**
  * Still 1: the eyes and the name were added beside what was there, so a drawing kept
- * before them opens, and an iPad still on the older game opens a newer drawing too.
+ * before them opens. The older game can open a newer drawing too, but drops its eyes
+ * and name the next time it keeps it.
  */
 const DRAWING_VERSION = 1;
-/** The longest name a creature can have, in characters. */
+/** The longest name a creature can have, counted the way a text box's maxlength counts. */
 export const NAME_LENGTH = 16;
 /**
  * The biggest picture we'll store. Safari gives each site about 5 MB and may count

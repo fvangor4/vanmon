@@ -13,6 +13,11 @@ describe('picking eyes', () => {
     expect(put.x).toBe(MIDDLE);
     expect(put.y).toBeLessThan(MIDDLE);
     expect(put.y).toBeGreaterThan(PAPER_SIZE / 4);
+    // All of it on the paper, with room to get bigger and smaller.
+    expect(eyesBox(put).left).toBeGreaterThan(PAPER_SIZE / 5);
+    expect(eyesBox(put).right).toBeLessThan((PAPER_SIZE * 4) / 5);
+    expect(resizeEyes(put, 'smaller').r).toBeGreaterThan(EYES_SMALLEST);
+    expect(resizeEyes(put, 'bigger').r).toBeLessThan(EYES_BIGGEST);
   });
 
   it('swaps to another kind in the same place and size', () => {
@@ -83,23 +88,25 @@ describe('readEyes (eyes kept on the iPad)', () => {
 });
 
 describe('drawEyes', () => {
-  /** Stands in for a canvas: notes every arc and line, and how thick the line round it is. */
+  /** Stands in for a canvas: notes every arc and line, its color, and how thick the line round it is. */
   function recorder() {
-    const marks: { x: number; y: number; reach: number }[] = [];
+    const marks: { x: number; y: number; reach: number; color: string }[] = [];
+    /** Goes up at save and down at restore. */
+    const depth = { now: 0 };
     const calls: string[] = [];
     let path: { x: number; y: number; r: number }[] = [];
     const note = (name: string, args: number[]) => calls.push(`${name} ${args.map((n) => n.toFixed(2)).join(' ')}`);
     const c = {
       lineWidth: 1, fillStyle: '', strokeStyle: '', lineCap: '',
-      save() {}, restore() {},
+      save() { depth.now++; }, restore() { depth.now--; },
       beginPath() { path = []; },
       arc(...a: number[]) { note('arc', a); path.push({ x: a[0], y: a[1], r: a[2] }); },
       moveTo(...a: number[]) { note('move', a); path.push({ x: a[0], y: a[1], r: 0 }); },
       lineTo(...a: number[]) { note('line', a); path.push({ x: a[0], y: a[1], r: 0 }); },
-      fill() { for (const p of path) marks.push({ x: p.x, y: p.y, reach: p.r }); },
-      stroke() { for (const p of path) marks.push({ x: p.x, y: p.y, reach: p.r + c.lineWidth / 2 }); },
+      fill() { for (const p of path) marks.push({ x: p.x, y: p.y, reach: p.r, color: c.fillStyle }); },
+      stroke() { for (const p of path) marks.push({ x: p.x, y: p.y, reach: p.r + c.lineWidth / 2, color: c.strokeStyle }); },
     };
-    return { c: c as unknown as CanvasRenderingContext2D, marks, calls };
+    return { c: c as unknown as CanvasRenderingContext2D, marks, calls, depth };
   }
 
   it.each(EYE_KINDS)('draws %s eyes inside the box that picks them up', (kind) => {
@@ -114,6 +121,35 @@ describe('drawEyes', () => {
       expect(m.y - m.reach).toBeGreaterThanOrEqual(box.top);
       expect(m.y + m.reach).toBeLessThanOrEqual(box.bottom);
     }
+  });
+
+  it.each(EYE_KINDS)('fills that box with %s eyes, so a finger well beside them draws instead', (kind) => {
+    const { c, marks } = recorder();
+    const e = eyes({ kind });
+    drawEyes(c, e);
+    const box = eyesBox(e);
+    // How far the art reaches from its middle, at its widest and tallest.
+    const across = Math.max(...marks.map((m) => Math.abs(m.x - e.x) + m.reach));
+    const up = Math.max(...marks.map((m) => Math.abs(m.y - e.y) + m.reach));
+    expect(box.right - e.x).toBeLessThan(across * 2);
+    expect(box.bottom - e.y).toBeLessThan(up * 2);
+  });
+
+  it.each(EYE_KINDS)('draws %s eyes with a dark line, and leaves the canvas as it found it', (kind) => {
+    const { c, marks, depth } = recorder();
+    drawEyes(c, eyes({ kind }));
+    expect(marks.some((m) => m.color === '#1d2b3a')).toBe(true);
+    expect(depth.now).toBe(0);
+  });
+
+  it('gives sparkle eyes a bigger dark part than round eyes', () => {
+    const dark = (kind: Eyes['kind']) => {
+      const { c, marks } = recorder();
+      drawEyes(c, eyes({ kind }));
+      // The outline round the eyeball is dark too, but reaches further than the ball itself.
+      return Math.max(...marks.filter((m) => m.color === '#1d2b3a' && m.reach < 30).map((m) => m.reach));
+    };
+    expect(dark('sparkle')).toBeGreaterThan(dark('round') * 1.3);
   });
 
   it('draws every kind differently', () => {

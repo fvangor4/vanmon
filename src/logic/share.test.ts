@@ -32,7 +32,10 @@ describe('pictureFile (the finished picture, ready to share)', () => {
 describe('sharePicture', () => {
   it('opens the share sheet with the one picture and nothing else', async () => {
     const share = vi.fn<NonNullable<Sharer['share']>>(() => Promise.resolve());
-    expect(await sharePicture({ canShare: () => true, share }, FILE)).toBe('shared');
+    const canShare = vi.fn<NonNullable<Sharer['canShare']>>(() => true);
+    expect(await sharePicture({ canShare, share }, FILE)).toBe('shared');
+    // A browser answers no when asked about anything but the real files.
+    expect(canShare.mock.calls).toEqual([[{ files: [FILE] }]]);
     expect(share.mock.calls).toEqual([[{ files: [FILE] }]]);
   });
 
