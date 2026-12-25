@@ -1,6 +1,6 @@
 ---
-status: draft
-base:
+status: approved
+base: c0869a0
 rigor:
   tests: tdd
   review: spec+code
@@ -99,3 +99,4 @@ rigor:
 ## Log
 - 2026-12-25: drafted from the mock-up. Six brush sizes and the clearer steps were
   added after the user tried the first version.
+- 2026-12-25: approved by the user ("Approve the plan"), with no parent lock on Share.
