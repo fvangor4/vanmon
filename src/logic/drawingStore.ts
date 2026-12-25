@@ -3,10 +3,17 @@
 // drawing just means a blank canvas, and it can never break the saved game.
 
 import { CREATURE_TYPES, type CreatureType } from './creatures';
+import { readEyes, type Eyes } from './eyes';
 import type { KeyValueStore } from './save';
 
 export const DRAWING_KEY = 'vanmon.drawing';
+/**
+ * Still 1: the eyes and the name were added beside what was there, so a drawing kept
+ * before them opens, and an iPad still on the older game opens a newer drawing too.
+ */
 const DRAWING_VERSION = 1;
+/** The longest name a creature can have, in characters. */
+export const NAME_LENGTH = 16;
 /**
  * The biggest picture we'll store. Safari gives each site about 5 MB and may count
  * 2 bytes per character, so this is at most 2 MB, leaving room for the saved game.
@@ -17,7 +24,11 @@ const PNG_PREFIX = 'data:image/png;base64,';
 
 export interface StoredDrawing {
   type: CreatureType | null;
-  /** The picture as a PNG data URL. */
+  /** What the kid called it; empty if it has no name yet. */
+  name: string;
+  /** Kept apart from the picture, so they can still be moved. */
+  eyes: Eyes | null;
+  /** The picture as a PNG data URL, without the eyes. */
   png: string;
 }
 
@@ -32,8 +43,9 @@ function isStorablePng(png: unknown): png is string {
  */
 export function saveDrawing(store: KeyValueStore, drawing: StoredDrawing): boolean {
   if (!isStorablePng(drawing.png)) return false;
+  const { type, name, eyes, png } = drawing;
   try {
-    store.setItem(DRAWING_KEY, JSON.stringify({ v: DRAWING_VERSION, type: drawing.type, png: drawing.png }));
+    store.setItem(DRAWING_KEY, JSON.stringify({ v: DRAWING_VERSION, type, name, eyes, png }));
     return true;
   } catch {
     return false;
@@ -52,12 +64,16 @@ export function loadDrawing(store: KeyValueStore): StoredDrawing | null {
     return null;
   }
   if (typeof file !== 'object' || file === null) return null;
-  const { v, type, png } = file as Record<string, unknown>;
+  const { v, type, name, eyes, png } = file as Record<string, unknown>;
   if (v !== DRAWING_VERSION) return null;
   if (!isStorablePng(png)) return null;
-  // An unknown type loses only the type, never the kid's picture.
-  const known = CREATURE_TYPES.find((t) => t === type) ?? null;
-  return { type: known, png };
+  // A type, name or eyes that can't be read are lost alone, never the kid's picture.
+  return {
+    type: CREATURE_TYPES.find((t) => t === type) ?? null,
+    name: typeof name === 'string' ? name.slice(0, NAME_LENGTH) : '',
+    eyes: readEyes(eyes),
+    png,
+  };
 }
 
 export function clearDrawing(store: KeyValueStore): boolean {

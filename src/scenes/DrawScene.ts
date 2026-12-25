@@ -434,7 +434,7 @@ export class DrawScene extends MenuScene {
       return;
     }
     const png = this.texture.getCanvas().toDataURL('image/png');
-    if (!saveDrawing(drawingStore(), { type: drawingType, png })) console.warn('VanMon: could not keep the drawing (too big, or storage full or blocked)');
+    if (!saveDrawing(drawingStore(), { type: drawingType, name: '', eyes: null, png })) console.warn('VanMon: could not keep the drawing (too big, or storage full or blocked)');
   }
 }
 
