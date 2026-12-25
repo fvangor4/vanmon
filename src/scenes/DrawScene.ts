@@ -56,7 +56,7 @@ let changedWhileRestoring = false;
 /** The creature's type, if one was picked (after Done). Kept with the drawing. */
 let drawingType: CreatureType | null = null;
 /** How the drawing looked before each stroke or fill. Kept in memory with the texture, never stored. */
-const history = new UndoHistory<ImageData>();
+let history = new UndoHistory<ImageData>();
 
 const css = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
@@ -330,7 +330,7 @@ export class DrawScene extends MenuScene {
 
   private undo(): void {
     if (this.stroke || restoring) return;
-    const before = history.undo();
+    const before = history.undo(this.ctx.getImageData(0, 0, SIZE, SIZE));
     this.updateUndo();
     if (!before) return;
     this.ctx.putImageData(before, 0, 0);
@@ -348,7 +348,7 @@ export class DrawScene extends MenuScene {
     this.ctx.fillStyle = PAPER;
     this.ctx.fillRect(0, 0, SIZE, SIZE);
     this.dirty = true;
-    history.clear();
+    history = new UndoHistory();
     drawingType = null;
     this.refreshTypeStep?.();
     this.updateUndo();
