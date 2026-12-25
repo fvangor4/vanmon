@@ -1,6 +1,6 @@
 ---
 name: add-creature
-description: Add a kid-drawn creature to VanMon from a drawing (in-game 🎨 screenshot or paper photo), from picture to live site. Use whenever the user shares a creature drawing, says a kid drew something for the game, or asks to add a new creature or a shiny version of an existing one. This is the whole workflow for creature additions that need no game-code change (no docs/work file, no plan approval, no review subagent).
+description: Add a kid-drawn creature to VanMon from a drawing (in-game 🎨 picture or paper photo), from picture to live site. Use whenever the user shares a creature drawing, says a kid drew something for the game, or asks to add a new creature or a shiny version of an existing one. This is the whole workflow for creature additions that need no game-code change (no docs/work file, no plan approval, no review subagent).
 ---
 
 # Add a creature
@@ -22,16 +22,17 @@ dev-workflow instead.
 
 ## 1. Gather the facts
 
-From the screenshot, the type shows as one big 🔥/💧/🍃/⚡/🪨/💨 (fire, water, leaf, electric,
-rock, wind) beside the drawing (if the kid picked one after tapping Done!). Six type
-buttons beside the drawing mean the screenshot was taken before the pick: a ringed
-button is only the previous pick, so ask. Ask about anything still missing in **one** AskUserQuestion batch, with the
+A picture shared from the game (or a screenshot of its "Show it" step) is a colored card:
+the drawing, with the creature's name and its type (🔥 Fire, 💧 Water, 🍃 Leaf, ⚡ Electric,
+🪨 Rock, 💨 Wind) underneath. "My creature" is not a name: the kid gave none. "VanMon"
+where the type goes means no type was picked. On an older screenshot the type is one big
+emoji beside the drawing, or six type buttons if none was picked yet. Ask about anything still missing in **one** AskUserQuestion batch, with the
 default marked (Recommended):
 
 | Fact | Default |
 |---|---|
-| Name | What the user called it |
-| Type | The emoji on the screenshot; for a shiny, the original's type |
+| Name | What the user called it, or the name on the card |
+| Type | The one on the card; for a shiny, the original's type |
 | Where it lives: any of `route` (Grassy Route), `pond` (Sparkle Pond), `valley` (Alien Valley: the TV-show alien heroes, and nobody else) | A shiny lives where the original lives |
 | Rare (`"rare": true`, half as likely) | Shinies are rare; other creatures aren't |
 

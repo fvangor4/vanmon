@@ -6,17 +6,16 @@ picture in `public/creatures/`. Adding a new one needs no code.
 ## The easy way: ask Claude
 
 1. Your child draws a creature, either:
-   - **in the game:** tap 🎨, draw, and tap **✅ Done!**. The game asks "What type
-     is it?": tap a type, or **🚫 No type**.
-     Wait a few seconds for the yellow hint to fade, then take an iPad screenshot
+   - **in the game:** tap 🎨 and draw. In step 3, **Show it**, give it a name and a type,
+     then tap **Share** and send the picture to yourself or a grown-up (Messages, Mail or
+     Save Image). If Share doesn't work, take an iPad screenshot of step 3 instead
      (top button + volume up; on an iPad with a Home button, top button + Home).
-     The screenshot is in Photos, ready to send to you. The type shows as one big 🔥, 💧,
-     🍃, ⚡, 🪨 or 💨 beside the drawing if one was picked; ask for anything else
-     (name, where it lives, and the type if none shows). A screenshot with six type
-     buttons beside the drawing was taken before the type was picked; or
+     The picture shows the drawing on a colored card with its name and type underneath.
+     "My creature" means it has no name yet, and "VanMon" where the type goes means no
+     type was picked; ask for those, and for where it lives; or
    - **on paper** (bold markers on white paper work best). Take a photo of it,
      straight on, in good light.
-2. Give Claude the screenshot or photo and a few details:
+2. Give Claude the picture and a few details:
    - **Name** (for example, "Sparkle Kitty")
    - **Type:** 🔥 fire, 💧 water, 🍃 leaf, ⚡ electric, 🪨 rock, or 💨 wind
    - **Where it lives:** the Grassy Route, Sparkle Pond, Alien Valley (south of
@@ -36,7 +35,8 @@ First time only: install the tools with `npm install`.
 
 ### 1. Make the picture
 
-- Crop the drawing to a **square**, with the creature filling most of it.
+- Crop the drawing to a **square**, with the creature filling most of it (from a shared picture,
+  leave out the colored card and the words).
 - Remove the background if you can (a transparent PNG looks best). A white background also works.
 - Save it as a PNG of about **512×512**, named with lowercase letters and dashes, for example `sparkle-kitty.png`.
 - Put it in `public/creatures/`.

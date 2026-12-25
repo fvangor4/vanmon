@@ -64,12 +64,15 @@ title screen until the bar fills up. The old game is kept in a backup.
   is wall.
 - **Home:** step on your front door to heal everyone. The 📦 Box button (in Home Town) lets you change who is on your team.
 - **🎒 Team** picks who goes first. **📖 Book** shows every creature you've met. **🏅 Badges** shows your gym badges.
-- **🎨 Draw** a new creature with your finger, with sixteen crayons to pick from.
-  Tap **✅ Done!**, then tap 🔥, 💧, 🍃, ⚡, 🪨 or 💨 to pick its type (or **🚫 No type**).
-  Wait for the yellow hint to disappear, then take a screenshot
-  (top button + volume up; on an iPad with a Home button, top button + Home) to send
-  to a grown-up. Tap the picture to go back to drawing. Your latest drawing stays
-  until you hold **🗑️ Clear**.
+- **🎨 Draw** a new creature in three steps, along the top of the screen. The picture is
+  kept on that iPad until **Hold to clear**, and Undo even brings that back until the game is closed.
+  1. **Draw:** 27 colors on the left; brush, fill, eraser and six brush sizes on the right.
+  2. **Eyes:** pick one of eight kinds, drag it into place, and tap − or + for the size.
+     Tap the same kind again to take the eyes off.
+  3. **Show it:** type a name (or tap **Random**), pick a type if you like (tap it again for none),
+     and tap **Share**. The iPad's own share sheet opens with the picture: pick Messages, then the
+     chat. The game can't pick the chat and sends nothing by itself. There is no lock on it, so
+     the share sheet offers every person and app the iPad does. A screenshot works too.
 
 ## Adding the kids' own creatures
 
