@@ -10,9 +10,10 @@ import { clearButton } from './clearButton';
 import { button, el } from './dom';
 import { drawTools } from './drawTools';
 import { eyesTools } from './eyesTools';
+import { showStep } from './showStep';
 import type { Sketch } from './sketch';
 
-type StepName = 'draw' | 'eyes';
+type StepName = 'draw' | 'eyes' | 'show';
 
 /** What one step adds to the frame. */
 export interface Step {
@@ -44,7 +45,7 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
   // A color means drawing again, from any step.
   const draw = drawTools(sketch, () => now !== 'draw' && go('draw'));
   const eyes = eyesTools(sketch);
-  const steps: Record<StepName, Step> = { draw: draw.step, eyes: eyes.step };
+  const steps: Record<StepName, Step> = { draw: draw.step, eyes: eyes.step, show: showStep(sketch) };
   const names = Object.keys(steps) as StepName[];
 
   const tabs = names.map((name, i) => {
@@ -77,8 +78,9 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
 
   const page = el('div', 'ds-page', {}, sheet);
   draw.step.panel.append(button({ className: 'ds-next', text: 'Add eyes' }, () => go('eyes')));
+  eyes.step.panel.append(button({ className: 'ds-next', text: 'Show it' }, () => go('show')));
   const tools = el('section', 'ds-card ds-tools', { 'aria-label': 'Tools' }, draw.step.panel, eyes.step.panel);
-  const root = el('main', 'ds-screen', {}, header, draw.colors, bar, page, tools);
+  const root = el('main', 'ds-screen', {}, header, draw.colors, bar, page, tools, steps.show.panel);
 
   /** Finishes whatever a finger is still doing on the paper. */
   const letGo = () => {
@@ -102,6 +104,8 @@ export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen 
       steps[n].panel.hidden = n !== name;
       tabs[i].setAttribute('aria-selected', String(n === name));
     });
+    // The last step has no paper to draw on: the finished picture takes its place.
+    for (const part of [draw.colors, bar, page, tools]) part.hidden = name === 'show';
     refresh();
   };
 

@@ -13,7 +13,7 @@ export function clearButton(onHeld: () => void): HTMLButtonElement {
     timer = undefined;
     b.classList.remove('ds-held');
   };
-  const start = () => {
+  const hold = () => {
     stop();
     b.classList.add('ds-held');
     timer = window.setTimeout(() => {
@@ -22,13 +22,14 @@ export function clearButton(onHeld: () => void): HTMLButtonElement {
     }, HOLD_MS);
   };
   b.addEventListener('pointerdown', (e) => {
-    // A touch stays tied to the button it started on; let go of it, so sliding off counts as leaving.
-    if (b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId);
-    start();
+    // A touch stays tied to what it started on (the word or the icon, not the button); let go of it, so sliding off counts as leaving.
+    const start = e.target as Element;
+    if (start.hasPointerCapture(e.pointerId)) start.releasePointerCapture(e.pointerId);
+    hold();
   });
   for (const over of ['pointerup', 'pointerleave', 'pointercancel', 'blur', 'keyup'] as const) b.addEventListener(over, stop);
   b.addEventListener('keydown', (e) => {
-    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start();
+    if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) hold();
   });
   // A long press must not bring up the browser's own menu.
   b.addEventListener('contextmenu', (e) => e.preventDefault());
