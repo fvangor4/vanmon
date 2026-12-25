@@ -1,6 +1,6 @@
 // Runs after `vite build`: fails the build (and so the deploy) if the
 // installed iPad app would be missing something it needs to play offline.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const fail = (msg) => {
   console.error(`check-dist: ${msg}`);
@@ -22,11 +22,15 @@ const sw = readFileSync('dist/sw.js', 'utf8');
 const precached = new Set([...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1]));
 const creatures = JSON.parse(readFileSync('public/data/creatures.json', 'utf8'));
 const trainers = JSON.parse(readFileSync('src/data/trainers.json', 'utf8'));
+// The drawing screen's font has a new file name in every build, so look it up.
+const fonts = readdirSync('dist/assets').filter((f) => f.endsWith('.woff2'));
+if (fonts.length === 0) fail('the drawing screen\'s font is not in the build');
 const needed = [
   'index.html',
   'data/creatures.json',
   ...creatures.species.map((s) => `creatures/${s.image}`),
   ...trainers.trainers.map((t) => `trainers/${t.image}`),
+  ...fonts.map((f) => `assets/${f}`),
 ];
 const missing = needed.filter((f) => !precached.has(f));
 if (missing.length > 0) {

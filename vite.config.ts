@@ -29,9 +29,9 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         // Everything the game needs, so it plays offline (car rides!) after the first visit,
-        // including creatures.json, every creature picture and every trainer picture.
+        // including creatures.json, every creature and trainer picture, and the drawing screen's font.
         // (Upper- and lowercase: iPad photos are named like IMG_1234.JPG.)
-        globPatterns: ['**/*.{js,css,html,json,svg,png,jpg,jpeg,webp,SVG,PNG,JPG,JPEG,WEBP}'],
+        globPatterns: ['**/*.{js,css,html,json,svg,png,jpg,jpeg,webp,SVG,PNG,JPG,JPEG,WEBP,woff2}'],
         // scripts/check-dist.mjs fails the build if a creature or trainer picture is still left out.
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },

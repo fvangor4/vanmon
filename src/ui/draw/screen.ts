@@ -1,0 +1,136 @@
+// The drawing screen: three steps along the top (Draw, Eyes, Show it), colors on the
+// left, the paper in the middle and tools on the right. This file is the frame round
+// the steps, and the paper itself. The drawing lives in sketch.ts.
+
+import './draw.css';
+import { PAPER_SIZE } from '../../logic/crayons';
+import type { Point } from '../../logic/stroke';
+import { speaker } from '../speech';
+import { clearButton } from './clearButton';
+import { button, el } from './dom';
+import { drawTools } from './drawTools';
+import type { Sketch } from './sketch';
+
+export type StepName = 'draw';
+
+/** What one step adds to the frame. */
+export interface Step {
+  /** The word on its tab. */
+  title: string;
+  /** What the speaker button says. */
+  help: string;
+  /** What sits to the right of the paper while the step is showing. */
+  tools: HTMLElement;
+  /** Shows how things are now: called when the step opens, and after every change while it is open. */
+  refresh(): void;
+}
+
+/** A finger on the paper: where it touched, moved to and lifted. Positions are in drawing pixels. */
+export interface PaperTouch {
+  /** False when the touch does nothing; the rest of it is then ignored. */
+  down(at: Point): boolean;
+  move(to: Point): void;
+  up(): void;
+}
+
+export interface DrawScreen {
+  /** Takes the screen off the page, keeping a stroke still being drawn. */
+  remove(): void;
+}
+
+export function openDrawScreen(sketch: Sketch, onClose: () => void): DrawScreen {
+  let now: StepName = 'draw';
+  const draw = drawTools(sketch);
+  const steps: Record<StepName, Step> = { draw: draw.step };
+  const names = Object.keys(steps) as StepName[];
+
+  const tabs = names.map((name, i) => {
+    const tab = button({ className: 'ds-tab', text: steps[name].title }, () => go(name));
+    tab.setAttribute('role', 'tab');
+    tab.prepend(el('b', '', { 'aria-hidden': 'true' }, String(i + 1)));
+    return tab;
+  });
+  const header = el(
+    'header',
+    'ds-steps',
+    {},
+    el('div', 'ds-tabs', { role: 'tablist', 'aria-label': 'Steps' }, ...tabs),
+    button({ className: 'ds-square ds-speak', icon: 'speak', label: 'Read this to me' }, () => speaker.say(steps[now].help)),
+    button({ className: 'ds-square ds-close', icon: 'close', label: 'Back to the game' }, onClose),
+  );
+
+  const undo = button({ className: '', icon: 'undo', text: 'Undo' }, () => sketch.undo());
+  const redo = button({ className: '', icon: 'redo', text: 'Redo' }, () => sketch.redo());
+  const bar = el('div', 'ds-bar', {}, undo, redo, clearButton(() => {
+    sketch.clear();
+    go('draw');
+  }));
+
+  sketch.canvas.className = 'ds-art';
+  sketch.canvas.setAttribute('aria-label', 'Drawing paper');
+  const sheet = el('div', 'ds-sheet', {}, sketch.canvas);
+  followFinger(sketch.canvas, draw.touch);
+
+  const page = el('div', 'ds-page', {}, sheet);
+  const tools = el('section', 'ds-card ds-tools', { 'aria-label': 'Tools' }, ...names.map((name) => steps[name].tools));
+  const root = el('main', 'ds-screen', {}, header, draw.colors, bar, page, tools);
+
+  const refresh = () => {
+    undo.disabled = !sketch.canUndo;
+    redo.disabled = !sketch.canRedo;
+    steps[now].refresh();
+  };
+
+  const go = (name: StepName) => {
+    sketch.endStroke();
+    speaker.stop();
+    now = name;
+    root.dataset.step = name;
+    names.forEach((n, i) => {
+      steps[n].tools.hidden = n !== name;
+      tabs[i].setAttribute('aria-selected', String(n === name));
+    });
+    refresh();
+  };
+
+  sketch.onChange = refresh;
+  go('draw');
+  document.body.append(root);
+
+  return {
+    remove() {
+      sketch.endStroke();
+      speaker.stop();
+      sketch.onChange = () => {};
+      root.remove();
+    },
+  };
+}
+
+/** Passes one finger's touch on `paper` along, in drawing pixels. Other fingers wait until it lifts. */
+export function followFinger(paper: HTMLElement, touch: PaperTouch): void {
+  let finger: number | null = null;
+  const place = (e: PointerEvent): Point => {
+    const box = paper.getBoundingClientRect();
+    return { x: ((e.clientX - box.left) * PAPER_SIZE) / box.width, y: ((e.clientY - box.top) * PAPER_SIZE) / box.height };
+  };
+  paper.addEventListener('pointerdown', (e) => {
+    if (finger !== null || e.button !== 0) return;
+    if (!touch.down(place(e))) return;
+    finger = e.pointerId;
+    paper.setPointerCapture(finger);
+  });
+  paper.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== finger) return;
+    // An iPad joins several positions into one event; each one makes the line smoother.
+    const all = e.getCoalescedEvents?.() ?? [];
+    for (const each of all.length > 0 ? all : [e]) touch.move(place(each));
+  });
+  const lift = (e: PointerEvent) => {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    touch.up();
+  };
+  paper.addEventListener('pointerup', lift);
+  paper.addEventListener('pointercancel', lift);
+}

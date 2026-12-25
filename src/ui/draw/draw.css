@@ -1,0 +1,278 @@
+/* The drawing screen (src/ui/draw). It covers the whole page, over the paused game and
+   under the "Turn your iPad sideways!" screen (z-index 10 in index.html). */
+
+@font-face {
+  font-family: Fredoka;
+  src: url('@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2') format('woff2');
+  font-weight: 300 700;
+  /* Kept on the iPad with the rest of the game, so it is there at once, offline too. */
+  font-display: block;
+}
+
+.ds-screen {
+  --ds-sky: #1f9be0;
+  --ds-deep: #1273b0;
+  --ds-ink: #1d2b3a;
+  --ds-sun: #ffc83d;
+  --ds-go: #2e9e44;
+  --ds-stop: #d8443f;
+  --ds-gap: 12px;
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--ds-gap);
+  padding: max(var(--ds-gap), env(safe-area-inset-top)) max(var(--ds-gap), env(safe-area-inset-right)) max(var(--ds-gap), env(safe-area-inset-bottom)) max(var(--ds-gap), env(safe-area-inset-left));
+  grid-template: auto auto minmax(0, 1fr) / 176px minmax(0, 1fr) 176px;
+  grid-template-areas: 'steps steps steps' 'colors bar tools' 'colors page tools';
+  background: var(--ds-sky);
+  color: var(--ds-ink);
+  color-scheme: light;
+  font: 600 17px/1.2 Fredoka, 'Arial Rounded MT Bold', system-ui, sans-serif;
+  overflow: hidden;
+}
+.ds-screen *,
+.ds-screen *::before {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.ds-screen [hidden] {
+  display: none;
+}
+.ds-screen button,
+.ds-screen input {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+}
+.ds-screen button {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ds-screen button:active {
+  transform: scale(0.96);
+}
+.ds-screen button:focus-visible,
+.ds-screen input:focus-visible {
+  outline: 4px solid var(--ds-ink);
+  outline-offset: 2px;
+}
+.ds-screen svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ds-screen h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* The steps along the top. */
+.ds-steps {
+  grid-area: steps;
+  display: flex;
+  gap: 10px;
+}
+.ds-tabs {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+.ds-screen .ds-tab {
+  flex: 1;
+  height: 62px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--ds-deep);
+  color: #fff;
+  font-size: 22px;
+}
+.ds-tab b {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--ds-sun);
+  color: var(--ds-ink);
+  font-size: 21px;
+}
+.ds-screen .ds-tab[aria-selected='true'] {
+  background: #fff;
+  color: var(--ds-ink);
+  box-shadow: inset 0 0 0 5px var(--ds-ink);
+}
+.ds-square {
+  width: 62px;
+  height: 62px;
+  flex: none;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+}
+.ds-screen .ds-close {
+  background: var(--ds-stop);
+  color: #fff;
+}
+
+/* The white panels at the sides. */
+.ds-card {
+  min-height: 0;
+  border-radius: 18px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff;
+}
+.ds-colors {
+  grid-area: colors;
+}
+.ds-swatches {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: repeat(9, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ds-screen .ds-swatch {
+  border: 2px solid #0002;
+  border-radius: 12px;
+}
+.ds-screen .ds-swatch[aria-pressed='true'] {
+  border-color: #fff;
+  outline: 5px solid var(--ds-ink);
+  outline-offset: -1px;
+}
+
+/* Undo, Redo and Hold to clear. */
+.ds-bar {
+  grid-area: bar;
+  display: flex;
+  gap: 10px;
+}
+.ds-bar button {
+  flex: 1;
+  height: 54px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  font-size: 18px;
+}
+.ds-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ds-screen .ds-clear {
+  position: relative;
+  overflow: hidden;
+  background: var(--ds-stop);
+  color: #fff;
+}
+.ds-clear > * {
+  position: relative;
+}
+.ds-clear::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0005;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.ds-clear.ds-held::before {
+  transform: none;
+  transition: transform 0.8s linear;
+}
+
+/* The paper: the biggest square that fits. */
+.ds-page {
+  grid-area: page;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.ds-sheet {
+  position: relative;
+  width: min(100cqw, 100cqh - 6px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 6px 0 #0d5c8f;
+}
+.ds-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+/* The tools. */
+.ds-tools {
+  grid-area: tools;
+}
+.ds-group {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ds-screen .ds-tool {
+  flex: 1;
+  min-height: 52px;
+  max-height: 104px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #e8f1f7;
+  font-size: 16px;
+}
+.ds-tool svg {
+  width: 36px;
+  height: 36px;
+}
+.ds-screen .ds-tool[aria-pressed='true'] {
+  background: var(--ds-sun);
+  box-shadow: inset 0 0 0 4px var(--ds-ink);
+}
+.ds-sizes {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ds-screen .ds-sizes .ds-tool {
+  height: 52px;
+  min-height: 0;
+  max-height: none;
+}
+.ds-dot {
+  display: block;
+  border-radius: 50%;
+  background: var(--ds-ink);
+}
