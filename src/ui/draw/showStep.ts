@@ -12,7 +12,7 @@ import type { Step } from './screen';
 import type { Sketch } from './sketch';
 
 const SCREENSHOT_HELP =
-  'This one can’t open sharing, so take a picture of the screen instead. Press the top button and the volume up button together. If your iPad has a Home button, press the top button and Home. Then send it from Photos.';
+  'Sharing isn’t working here, so take a picture of the screen instead. Tap OK. Then press the top button and the volume up button together. If your iPad has a Home button, press the top button and Home. The picture is in Photos, ready to send.';
 
 export function showStep(sketch: Sketch): Step {
   const card = el('canvas', 'ds-shot', { width: String(CARD.width), height: String(CARD.height), role: 'img', 'aria-label': 'The finished picture' });
