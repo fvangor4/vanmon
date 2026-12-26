@@ -3,7 +3,7 @@ import { findPath, isBeside, parseMap, placeNpcs, type GameMap, type MapDef, typ
 import { AREAS, MAPS, START } from '../data/maps';
 import { TYPE_ICON } from './battleText';
 import { PLACE_ICON, PRIZE_ICON, RARE_ICON } from './whereFound';
-import { TRAINERS } from './trainers';
+import { talkTo, TRAINERS } from './trainers';
 import { GAME_HEIGHT, GAME_WIDTH, TILE } from '../config';
 
 function def(rows: string[], extra: Partial<MapDef> = {}): MapDef {
@@ -576,7 +576,47 @@ describe.each(GYMS)('the gym with id "$id"', ({ id, outside: outsideId, helper, 
   });
 });
 
+/**
+ * Trainers a new player can never battle. Walks the whole world from START, beats
+ * everyone they can walk up to who will battle, and goes round again until nothing
+ * new opens (a trainer steps aside, or a badge is won that someone asks to see).
+ */
+function neverBattled(maps: Record<string, MapDef>, trainers: typeof TRAINERS): string[] {
+  const beaten: string[] = [];
+  for (let more = true; more; ) {
+    more = false;
+    const queue: { map: string; at: Point }[] = [{ map: START.map, at: START }];
+    const been = new Set<string>();
+    for (let i = 0; i < queue.length; i++) {
+      const { map, at } = queue[i];
+      if (been.has(`${map} ${at.x},${at.y}`)) continue;
+      const m = parseMap(placeNpcs(maps[map], beaten));
+      for (const p of reachableFrom(m, at)) {
+        been.add(`${map} ${p.x},${p.y}`);
+        const w = m.warpAt(p.x, p.y);
+        if (w) queue.push({ map: w.to, at: { x: w.toX, y: w.toY } });
+        else for (const n of m.def.npcs ?? []) {
+          if (isBeside(p, n) && !beaten.includes(n.id) && talkTo(trainers[n.id], beaten).next !== 'talk') {
+            beaten.push(n.id);
+            more = true;
+          }
+        }
+      }
+    }
+  }
+  return Object.values(maps).flatMap((d) => (d.npcs ?? []).map((n) => n.id)).filter((id) => !beaten.includes(id));
+}
+
 describe('all the gyms', () => {
+  it('can be won: starting a new game, there is an order in which every trainer will battle you', () => {
+    expect(neverBattled(MAPS, TRAINERS)).toEqual([]);
+  });
+
+  it('and that check catches a helper who asks for the badge of the leader they are blocking', () => {
+    const stuck = { ...TRAINERS, 'ember-kid': { ...TRAINERS['ember-kid'], needsBadge: 'leader-blaze' } };
+    expect(neverBattled(MAPS, stuck)).toEqual(['ember-kid', 'leader-blaze']);
+  });
+
   it('are the only buildings with a sign, and every badge is won in one', () => {
     expect(Object.values(MAPS).filter((m) => m.signs?.length).map((m) => m.id).sort()).toEqual(GYMS.map((g) => g.outside).sort());
     expect(Object.values(TRAINERS).filter((t) => t.badge).map((t) => t.id)).toEqual(GYMS.map((g) => g.leader));

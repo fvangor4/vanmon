@@ -44,8 +44,8 @@ title screen until the bar fills up. The old game is kept in a backup.
   With it, Ember Kid battles with two level-9 fire creatures, then steps aside. Leader Blaze
   asks three sums from 11 to 20 (like 8 + 5), then battles with three fire creatures (levels
   10, 10 and 11). Win to get the **Ember Badge**. You can battle Leader Blaze again for XP,
-  with new questions. 💧 and 🪨 creatures from the route and the pond help a lot; the ⚡ and 🍃
-  ones that beat Leader Marina don't. Battling Leader Marina again is good practice for it.
+  with new questions. 💧 and 🪨 creatures from the route and the pond help a lot. 🍃 ones are
+  weak here, and ⚡ ones are neither strong nor weak. Battling Leader Marina again is good practice for it.
 - **🏅 Badges** shows every gym badge: the ones you've won shine, the rest are ❓.
 - **Trainers** live in `src/data/trainers.json`. Each has:
   - a name, and a picture in `public/trainers/`

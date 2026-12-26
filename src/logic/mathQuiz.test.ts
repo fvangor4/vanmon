@@ -253,6 +253,17 @@ describe('makeQuiz addition stays as it was', () => {
     }
     expect(h).toBe(FINGERPRINT);
   });
+
+  it('gives exactly the same 2000 take-away quizzes as before sums to 20 existed (fingerprint)', () => {
+    // Recorded from the version without addition20 (01cf357).
+    let h = 0x811c9dc5;
+    for (let seed = 1; seed <= 2000; seed++) {
+      for (const p of makeQuiz(seeded(seed), 'subtraction')) {
+        for (const ch of `${p.a}-${p.b}:${p.choices.join(',')};`) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193) >>> 0;
+      }
+    }
+    expect(h).toBe(3082946929);
+  });
 });
 
 describe('mathWords', () => {
