@@ -1,6 +1,8 @@
 // Tile maps drawn as text, plus tap-to-walk pathfinding.
 // Each character in a map row is one tile (see TILE_CHARS).
 
+import type { CreatureType } from './creatures';
+
 export type TileKind =
   | 'path'
   | 'grass'
@@ -12,7 +14,10 @@ export type TileKind =
   | 'house'
   | 'fence'
   | 'floor'
-  | 'wall';
+  | 'wall'
+  | 'emberFloor'
+  | 'emberWall'
+  | 'lava';
 
 export const TILE_CHARS: Record<string, TileKind> = {
   '.': 'path',
@@ -26,9 +31,12 @@ export const TILE_CHARS: Record<string, TileKind> = {
   '=': 'fence',
   _: 'floor', // indoors, like a gym
   W: 'wall',
+  e: 'emberFloor', // indoors in a fire gym
+  E: 'emberWall',
+  L: 'lava', // blocks the way, like water
 };
 
-const WALKABLE = new Set<TileKind>(['path', 'grass', 'tallGrass', 'flowers', 'door', 'floor']);
+const WALKABLE = new Set<TileKind>(['path', 'grass', 'tallGrass', 'flowers', 'door', 'floor', 'emberFloor']);
 
 export interface Point {
   x: number;
@@ -55,6 +63,8 @@ export interface NpcSpot extends Point {
  */
 export interface MapSign extends Point {
   width: number;
+  /** The board gets this type's color. */
+  type: CreatureType;
   /** For a kid who can't read the word yet. */
   icon: string;
   word: string;

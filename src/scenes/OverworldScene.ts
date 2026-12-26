@@ -95,7 +95,7 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
-  /** A blue board in the middle of each sign's stretch of building, as wide as its word needs. */
+  /** A board in its type's color in the middle of each sign's stretch of building, as wide as its word needs. */
   private drawSigns(): void {
     for (const s of this.map.def.signs ?? []) {
       const label = this.add
@@ -105,7 +105,7 @@ export class OverworldScene extends Phaser.Scene {
       const h = 54;
       const board = this.add.graphics();
       board.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 14);
-      board.fillStyle(COLORS.water).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
+      board.fillStyle(COLORS[s.type]).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
       board.lineStyle(4, COLORS.panel).strokeRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 12);
       const room = s.width * TILE;
       // Under the player (10) and trainers (9), over the building. A long word shrinks to fit.

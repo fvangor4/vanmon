@@ -37,6 +37,12 @@ describe('parseMap', () => {
     expect(m.isWalkable(1, 0)).toBe(false);
   });
 
+  it('has a fire gym look too: ember floor (e), ember wall (E), and lava (L) nobody can walk on', () => {
+    const m = parseMap(def(['eEL']));
+    expect([0, 1, 2].map((x) => m.tileAt(x, 0))).toEqual(['emberFloor', 'emberWall', 'lava']);
+    expect([0, 1, 2].map((x) => m.isWalkable(x, 0))).toEqual([true, false, false]);
+  });
+
   it('rejects an empty map', () => {
     expect(() => parseMap(def([]))).toThrow(/no tiles/);
     expect(() => parseMap(def(['']))).toThrow(/no tiles/);
@@ -59,7 +65,7 @@ describe('parseMap', () => {
 
 describe('signs on a building', () => {
   const rows = ['####.', '#D##.'];
-  const sign = { x: 1, y: 0, width: 2, icon: '💧', word: 'GYM' };
+  const sign = { x: 1, y: 0, width: 2, type: 'water', icon: '💧', word: 'GYM' } as const;
 
   it('accepts a sign that is wholly on a building, right up to its edge', () => {
     expect(() => parseMap(def(rows, { signs: [sign] }))).not.toThrow();
