@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Ember Kid (placeholder name): spiky flame hair, a yellow headband and an orange shirt with a flame on it. -->
+<ellipse cx="32" cy="60" rx="18" ry="5" fill="#000000" fill-opacity="0.2"/>
+<rect x="18" y="34" width="28" height="24" rx="10" fill="#f0702c"/>
+<path d="M32 43 C28 48 27 50 27 52 C27 55 29 57 32 57 C35 57 37 55 37 52 C37 50 36 48 32 43 Z" fill="#ffd84a"/>
+<circle cx="32" cy="26" r="15" fill="#e8b184"/>
+<path d="M17 25 L14 13 L21 16 L23 5 L30 12 L35 3 L39 12 L46 7 L45 16 L51 15 L47 25 C41 18 23 18 17 25 Z" fill="#d93a1e"/>
+<path d="M22 19 L25 11 L30 16 L35 9 L38 16 L43 13 L42 19 C36 16 28 16 22 19 Z" fill="#ff9a2e"/>
+<path d="M17 23 C23 17 41 17 47 23 L47 26 C41 20 23 20 17 26 Z" fill="#ffd23f"/>
+<circle cx="26" cy="28" r="3" fill="#222222"/>
+<circle cx="38" cy="28" r="3" fill="#222222"/>
+<circle cx="22" cy="33" r="3" fill="#ff7a6b" fill-opacity="0.8"/>
+<circle cx="42" cy="33" r="3" fill="#ff7a6b" fill-opacity="0.8"/>
+<path d="M27 34 Q32 40 37 34 Z" fill="#ffffff" stroke="#8a3f1c" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>

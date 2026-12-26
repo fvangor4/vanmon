@@ -86,6 +86,23 @@ describe('the shipped trainers.json', () => {
     expect(leader.badge).toEqual({ name: 'Splash Badge', icon: '💧' });
   });
 
+  it('has the Ember Gym as planned: fire teams at 9/9 and 10/10/11, a helper who wants to see the Splash Badge, and a leader with sums up to 20', () => {
+    const creatures = validateCreatureData(shippedCreatures);
+    const typeOf = (id: string) => creatures.species.find((s) => s.id === id)?.type;
+    const kid = TRAINERS['ember-kid'];
+    const leader = TRAINERS['leader-blaze'];
+    expect(trainerTeam(kid, creatures).map((c) => [typeOf(c.speciesId), c.level])).toEqual([['fire', 9], ['fire', 9]]);
+    expect(trainerTeam(leader, creatures).map((c) => [typeOf(c.speciesId), c.level])).toEqual([['fire', 10], ['fire', 10], ['fire', 11]]);
+    expect(talkTo(kid, ['gold-kid', 'splash-kid'])).toEqual({ say: kid.notYetGreeting, next: 'talk' });
+    expect(kid.notYetGreeting, 'tells the kids which badge to go and win').toContain(TRAINERS['leader-marina'].badge!.name);
+    expect(talkTo(kid, ['leader-marina'])).toEqual({ say: kid.greeting, next: 'battle' });
+    expect(talkTo(kid, ['leader-marina', 'ember-kid'])).toEqual({ say: kid.doneGreeting, next: 'talk' });
+    expect(kid.badge).toBeUndefined();
+    expect(leader.quiz).toBe('addition20');
+    expect(talkTo(leader, ['leader-marina', 'ember-kid', 'leader-blaze'])).toEqual({ say: leader.rematchGreeting, next: 'quiz' });
+    expect(leader.badge).toEqual({ name: 'Ember Badge', icon: '🔥' });
+  });
+
   it('TRAINERS holds every trainer in the file, by id', () => {
     expect(Object.keys(TRAINERS).sort()).toEqual(shippedTrainers.trainers.map((t) => t.id).sort());
   });

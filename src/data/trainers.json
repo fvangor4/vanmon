@@ -27,6 +27,26 @@
       "rematchGreeting": "Back for more splashing? 💧 Answer three new take-away questions, then let's battle!",
       "quiz": "subtraction",
       "badge": { "name": "Splash Badge", "icon": "💧" }
+    },
+    {
+      "id": "ember-kid",
+      "name": "Ember Kid",
+      "image": "ember-kid.svg",
+      "team": [{ "species": "toastle", "level": 9 }, { "species": "scorcho", "level": 9 }],
+      "needsBadge": "leader-marina",
+      "notYetGreeting": "Hi! I'm Ember Kid! 🔥 Win the Splash Badge in Alien Valley first, then come back and battle me!",
+      "greeting": "Wow, you have the Splash Badge! 🔥 I'm Ember Kid. Beat me, and you can meet Leader Blaze!",
+      "doneGreeting": "You're red hot! 🔥 Go on, Leader Blaze is waiting for you!"
+    },
+    {
+      "id": "leader-blaze",
+      "name": "Leader Blaze",
+      "image": "leader-blaze.svg",
+      "team": [{ "species": "blazepuff", "level": 10 }, { "species": "cindertail", "level": 10 }, { "species": "punchidna", "level": 11 }],
+      "greeting": "Welcome to the Ember Gym! 🔥 I'm Leader Blaze. Answer three big plus questions, then let's battle!",
+      "rematchGreeting": "Back to turn up the heat? 🔥 Answer three new plus questions, then let's battle!",
+      "quiz": "addition20",
+      "badge": { "name": "Ember Badge", "icon": "🔥" }
     }
   ]
 }

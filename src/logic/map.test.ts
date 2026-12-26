@@ -495,11 +495,18 @@ describe('the Gold Kid in town', () => {
   });
 });
 
-describe('the gym', () => {
-  const gym = MAPS.gym;
-  const spot = (id: string) => gym.npcs!.find((n) => n.id === id)!;
-  /** The valley's door into the gym (checked to exist in the first test), and where you land inside. */
-  const door = MAPS.valley.warps.find((w) => w.to === 'gym') ?? { x: -1, y: -1, to: 'gym', toX: -1, toY: -1 };
+/** Every gym, in the order to beat them: where its door is, who stands in the gap, and who leads it. */
+const GYMS = [
+  { id: 'gym', outside: 'valley', helper: 'splash-kid', leader: 'leader-marina', type: 'water' },
+  { id: 'ember-gym', outside: 'route', helper: 'ember-kid', leader: 'leader-blaze', type: 'fire' },
+] as const;
+
+describe.each(GYMS)('the gym with id "$id"', ({ id, outside: outsideId, helper, leader, type }) => {
+  const gym = MAPS[id] ?? MAPS.gym;
+  const outside = MAPS[outsideId];
+  const spot = (who: string) => gym.npcs!.find((n) => n.id === who)!;
+  /** The door into the gym (checked to exist in the first test), and where you land inside. */
+  const door = outside.warps.find((w) => w.to === id) ?? { x: -1, y: -1, to: id, toX: -1, toY: -1 };
   const inside = { x: door.toX, y: door.toY };
   const reaches = (beaten: string[], to: Point) => {
     const m = parseMap(placeNpcs(gym, beaten));
@@ -509,23 +516,26 @@ describe('the gym', () => {
   /** The tiles you'd stand on to talk to someone. */
   const beside = (p: Point) => [{ x: p.x, y: p.y - 1 }, { x: p.x + 1, y: p.y }, { x: p.x, y: p.y + 1 }, { x: p.x - 1, y: p.y }];
 
-  it('has Splash Kid, then Leader Marina, behind a door at the bottom of the valley', () => {
-    expect(gym.npcs!.map((n) => n.id)).toEqual(['splash-kid', 'leader-marina']);
-    expect(MAPS.valley.warps.some((w) => w.to === 'gym'), 'the valley has a door into the gym').toBe(true);
-    const valley = parseMap(MAPS.valley);
-    expect(valley.tileAt(door.x, door.y)).toBe('door');
-    expect(door.y + 1, 'you come out on the last open row, above the trees').toBe(valley.height - 2);
-    expect(Object.keys(TRAINERS)).toEqual(expect.arrayContaining(['splash-kid', 'leader-marina'])); // their details: trainers.test.ts
+  it('has its helper, then its leader, behind one door you can walk to', () => {
+    expect(MAPS[id], 'the gym is a map').toBeDefined();
+    expect(gym.npcs!.map((n) => n.id)).toEqual([helper, leader]);
+    expect(outside.warps.filter((w) => w.to === id), 'one door into the gym').toHaveLength(1);
+    const m = parseMap(outside);
+    expect(m.tileAt(door.x, door.y)).toBe('door');
+    for (const from of entriesOf(outside)) {
+      if (from.x === door.x && from.y === door.y + 1) continue; // coming back out of this gym
+      expect(findPath(m, from, door).at(-1), JSON.stringify(from)).toEqual({ x: door.x, y: door.y });
+    }
+    expect(Object.keys(TRAINERS)).toEqual(expect.arrayContaining([helper, leader])); // their details: trainers.test.ts
   });
 
-  it('has a sign with its badge picture in the middle of the roof, and no other map has one', () => {
-    expect(Object.values(MAPS).filter((m) => m.signs?.length).map((m) => m.id)).toEqual(['valley']);
-    const [sign, ...rest] = MAPS.valley.signs!;
+  it('has a sign with its badge picture in the middle of the roof, clear of the menu buttons', () => {
+    const [sign, ...rest] = outside.signs ?? [];
     expect(rest).toEqual([]);
-    expect(sign).toMatchObject({ icon: TRAINERS['leader-marina'].badge!.icon, word: 'GYM' });
+    expect(sign).toMatchObject({ icon: TRAINERS[leader].badge!.icon, word: 'GYM', type });
     // Up from the door to the top row of its building, then out to both sides.
-    const valley = parseMap(MAPS.valley);
-    const isHouse = (x: number, y: number) => valley.tileAt(x, y) === 'house';
+    const m = parseMap(outside);
+    const isHouse = (x: number, y: number) => m.tileAt(x, y) === 'house';
     let roof = door.y;
     while (isHouse(door.x, roof - 1)) roof--;
     let left = door.x;
@@ -534,34 +544,47 @@ describe('the gym', () => {
     while (isHouse(right + 1, roof)) right++;
     expect(sign.y).toBe(roof);
     expect(sign.x + sign.width / 2, 'middle of the sign').toBe((left + right + 1) / 2);
+    expect(sign.y, 'the menu buttons cover the top two rows of a map').toBeGreaterThanOrEqual(2);
   });
 
-  it('lets you walk back out to the valley, just below the gym door', () => {
-    const exits = gym.warps.filter((w) => w.to === 'valley');
+  it('lets you walk back out, to just below the gym door', () => {
+    const exits = gym.warps;
     expect(exits.length).toBeGreaterThan(0);
     for (const w of exits) {
-      expect({ x: w.toX, y: w.toY }).toEqual({ x: door.x, y: door.y + 1 });
-      expect(parseMap(MAPS.valley).isWalkable(w.toX, w.toY)).toBe(true);
+      expect({ to: w.to, x: w.toX, y: w.toY }).toEqual({ to: outsideId, x: door.x, y: door.y + 1 });
+      expect(parseMap(outside).isWalkable(w.toX, w.toY)).toBe(true);
       expect(reaches([], w)).toBe(true);
     }
   });
 
-  it('keeps the whole far side out of reach while Splash Kid stands in the gap', () => {
-    const kid = spot('splash-kid');
+  it('keeps the whole far side out of reach while the helper stands in the gap', () => {
+    const kid = spot(helper);
     const before = reachableFrom(parseMap(placeNpcs(gym, [])), inside);
     expect(before.some((p) => p.y < kid.y), 'nothing past the gap').toBe(false);
-    const after = reachableFrom(parseMap(placeNpcs(gym, ['splash-kid'])), inside);
+    const after = reachableFrom(parseMap(placeNpcs(gym, [helper])), inside);
     expect(after.some((p) => p.y < kid.y)).toBe(true);
   });
 
-  it('keeps the leader out of reach while Splash Kid stands in the gap', () => {
-    for (const p of beside(spot('leader-marina'))) expect(reaches([], p), JSON.stringify(p)).toBe(false);
-    expect(reaches([], spot('splash-kid').beatenAt!)).toBe(false); // nobody can stand where they will step
-    expect(beside(spot('splash-kid')).some((p) => reaches([], p))).toBe(true); // but you can walk up and battle them
+  it('keeps the leader out of reach while the helper stands in the gap', () => {
+    for (const p of beside(spot(leader))) expect(reaches([], p), JSON.stringify(p)).toBe(false);
+    expect(reaches([], spot(helper).beatenAt!)).toBe(false); // nobody can stand where they will step
+    expect(beside(spot(helper)).some((p) => reaches([], p))).toBe(true); // but you can walk up and battle them
   });
 
-  it('lets you reach the leader once Splash Kid steps aside', () => {
-    expect(beside(spot('leader-marina')).some((p) => reaches(['splash-kid'], p))).toBe(true);
+  it('lets you reach the leader once the helper steps aside', () => {
+    expect(beside(spot(leader)).some((p) => reaches([helper], p))).toBe(true);
+  });
+});
+
+describe('all the gyms', () => {
+  it('are the only buildings with a sign, and every badge is won in one', () => {
+    expect(Object.values(MAPS).filter((m) => m.signs?.length).map((m) => m.id).sort()).toEqual(GYMS.map((g) => g.outside).sort());
+    expect(Object.values(TRAINERS).filter((t) => t.badge).map((t) => t.id)).toEqual(GYMS.map((g) => g.leader));
+  });
+
+  it('the Splash Gym door is on the last open row of the valley, above the trees', () => {
+    const door = MAPS.valley.warps.find((w) => w.to === 'gym')!;
+    expect(door.y + 1).toBe(parseMap(MAPS.valley).height - 2);
   });
 });
 
