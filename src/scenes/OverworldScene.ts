@@ -7,7 +7,7 @@ import { createCreature, type Creature } from '../logic/creatures';
 import { rollEncounter, speciesForArea } from '../logic/encounters';
 import { healAll, markSeen } from '../logic/gameState';
 import { findPath, isBeside, parseMap, placeNpcs, type GameMap, type NpcSpot, type Point } from '../logic/map';
-import { afterGreeting, TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
+import { talkTo, TRAINERS, trainerTeam } from '../logic/trainers';
 import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
 import { session, trainerTexture } from '../session';
@@ -302,10 +302,9 @@ export class OverworldScene extends Phaser.Scene {
     this.busy = true;
     const pos = session().state.position;
     if (spot.x !== pos.x) this.player.setFlipX(spot.x < pos.x);
-    const beaten = session().state.npcsBeaten.includes(npc.id);
-    await this.dialog.show(trainerGreeting(npc, beaten), { speak: true });
+    const { say, next } = talkTo(npc, session().state.npcsBeaten);
+    await this.dialog.show(say, { speak: true });
     this.dialog.hide();
-    const next = afterGreeting(npc, beaten);
     if (next === 'talk') {
       this.busy = false;
       return;
