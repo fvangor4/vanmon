@@ -1,10 +1,11 @@
-// A trainer's three math questions ("quiz": "addition" or "subtraction"), then a battle. Every question is
+// A trainer's three math questions ("quiz": "addition", "subtraction" or "addition20"), then a battle. Every question is
 // read aloud; a wrong answer fades out so the child always gets there; ✖ goes
 // back to town without a battle.
 
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { mathWords, type MathProblem } from '../logic/mathQuiz';
+import { fitScale } from '../logic/menus';
 import { TRAINERS, trainerQuiz, trainerTeam, type TrainerDef } from '../logic/trainers';
 import { session, trainerTexture } from '../session';
 import { BigButton, COLORS, FONT } from '../ui/Button';
@@ -17,6 +18,9 @@ export interface MathLaunch {
 
 const ANSWER_COLORS = [COLORS.sky, COLORS.fire, COLORS.leaf];
 const CHEERS = ['Yes!', 'You got it!', 'Super!'];
+
+/** Where the question sits: right of the trainer's picture, with this much room before it touches the picture or the edge. */
+const PROBLEM = { x: GAME_WIDTH / 2 + 90, y: 320, room: 690 };
 
 const ALL_DONE = "You got them all! Now let's battle!";
 
@@ -64,10 +68,16 @@ export class MathScene extends Phaser.Scene {
       this.add.text(GAME_WIDTH / 2 + (i - 1) * 80, 150, '☆', { fontFamily: FONT, fontSize: '56px', color: '#b8860b' }).setOrigin(0.5),
     );
     this.problemText = this.add
-      .text(GAME_WIDTH / 2 + 90, 320, '', { fontFamily: FONT, fontSize: '120px', fontStyle: 'bold', color: '#1d2b3a' })
+      .text(PROBLEM.x, PROBLEM.y, '', { fontFamily: FONT, fontSize: '120px', fontStyle: 'bold', color: '#1d2b3a' })
       .setOrigin(0.5);
     this.cameras.main.fadeIn(250);
     this.showProblem();
+  }
+
+  /** Shows the question big, a little smaller when it's long (10 + 10 = 20). */
+  private showText(text: string): void {
+    this.problemText.setScale(1).setText(text);
+    this.problemText.setScale(fitScale(this.problemText.width, PROBLEM.room));
   }
 
   /** Says a line and remembers it, so 🔊 repeats whatever the screen is showing now. */
@@ -80,7 +90,7 @@ export class MathScene extends Phaser.Scene {
     const p = this.quiz[this.index];
     // Each question carries its own kind, so the sign always matches the answer.
     const { sign, word } = mathWords(p.kind);
-    this.problemText.setText(`${p.a} ${sign} ${p.b} = ?`);
+    this.showText(`${p.a} ${sign} ${p.b} = ?`);
     this.answers.forEach((b) => b.destroy());
     this.answers = p.choices.map(
       (n, i) =>
@@ -108,7 +118,7 @@ export class MathScene extends Phaser.Scene {
     this.busy = true;
     this.answers.forEach((b) => b.setEnabled(b === button));
     const { sign, word } = mathWords(p.kind);
-    this.problemText.setText(`${p.a} ${sign} ${p.b} = ${p.answer}`);
+    this.showText(`${p.a} ${sign} ${p.b} = ${p.answer}`);
     this.stars[this.index].setText('⭐');
     this.tweens.add({ targets: button, scale: 1.12, yoyo: true, duration: 180 });
     this.sayLine(`${CHEERS[this.index % CHEERS.length]} ${p.a} ${word} ${p.b} is ${p.answer}!`);
@@ -120,7 +130,7 @@ export class MathScene extends Phaser.Scene {
     }
     this.answers.forEach((b) => b.destroy());
     this.answers = [];
-    this.problemText.setText('🎉');
+    this.showText('🎉');
     this.sayLine(ALL_DONE);
     await this.wait(2200);
     this.startBattle();
@@ -137,7 +147,7 @@ export class MathScene extends Phaser.Scene {
       // A data bug (e.g. the NPC's creature missing from creatures.json): say so
       // kindly and go back to town rather than leaving a child on this screen.
       console.error('VanMon math error', err);
-      this.problemText.setText('😅');
+      this.showText('😅');
       this.sayLine("Oops! Let's head back.");
       this.time.delayedCall(3000, () => this.leave()); // long enough to hear it
     }

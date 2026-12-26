@@ -4,12 +4,14 @@
 import type { Rng } from './damage';
 
 export const QUIZ_LENGTH = 3;
-/** The biggest number in any question or answer. */
+/** The biggest number in any "addition" or "subtraction" question or answer. */
 export const MAX_SUM = 10;
+/** The biggest answer (and choice) for "addition20". */
+export const MAX_BIG_SUM = 20;
 
-/** Which kind of questions a trainer asks. */
-export type QuizKind = 'addition' | 'subtraction';
-export const QUIZ_KINDS: readonly QuizKind[] = ['addition', 'subtraction'];
+/** Which kind of questions a trainer asks. "addition20" is sums from 11 to 20, like 8 + 5. */
+export type QuizKind = 'addition' | 'subtraction' | 'addition20';
+export const QUIZ_KINDS: readonly QuizKind[] = ['addition', 'subtraction', 'addition20'];
 /** Wrong choices are this close to the answer, so they look like real guesses. */
 const NEAR = 3;
 
@@ -17,6 +19,7 @@ const NEAR = 3;
 const WORDS: Record<QuizKind, { sign: string; word: string }> = {
   addition: { sign: '+', word: 'plus' },
   subtraction: { sign: '−', word: 'minus' },
+  addition20: { sign: '+', word: 'plus' },
 };
 
 export function mathWords(kind: QuizKind): { sign: string; word: string } {
@@ -62,6 +65,9 @@ function shuffle<T>(items: T[], rng: Rng): T[] {
  *
  * Take-aways run 0 to 9: 0 can only be the smallest, 1 (with 0 shown) is made the
  * middle and 9 the biggest (two of 6, 7 and 8 shown), so the other answers are even.
+ *
+ * Sums to 20 run 11 to 20: like sums, 20 can only be the biggest and 19 is made the
+ * middle, and the other eight lean 10:7:7 toward smallest.
  */
 function guessesBelowFor(answer: number, kind: QuizKind, rng: Rng): number {
   if (kind === 'subtraction') {
@@ -70,18 +76,25 @@ function guessesBelowFor(answer: number, kind: QuizKind, rng: Rng): number {
     if (answer === MAX_SUM - 1) return 2;
     return Math.floor(roll(rng) * 3);
   }
+  if (kind === 'addition20') {
+    if (answer === MAX_BIG_SUM) return 2;
+    if (answer === MAX_BIG_SUM - 1) return 1;
+    const r = roll(rng) * 24;
+    return r < 10 ? 0 : r < 17 ? 1 : 2;
+  }
   if (answer === MAX_SUM) return 2;
   if (answer === MAX_SUM - 1) return 1;
   const r = roll(rng) * 7;
   return r < 3 ? 0 : r < 5 ? 1 : 2;
 }
 
-/** The answer plus two near guesses (0 to 10), in random order. */
+/** The answer plus two near guesses (0 to 10, or to 20 for addition20), in random order. */
 function choicesFor(answer: number, kind: QuizKind, rng: Rng): number[] {
+  const top = kind === 'addition20' ? MAX_BIG_SUM : MAX_SUM;
   const below: number[] = [];
   const above: number[] = [];
   for (let n = Math.max(0, answer - NEAR); n < answer; n++) below.push(n);
-  for (let n = answer + 1; n <= Math.min(MAX_SUM, answer + NEAR); n++) above.push(n);
+  for (let n = answer + 1; n <= Math.min(top, answer + NEAR); n++) above.push(n);
   const guessesBelow = guessesBelowFor(answer, kind, rng);
   const guesses: number[] = [];
   for (let i = 0; i < guessesBelow; i++) guesses.push(take(below, rng));
@@ -100,13 +113,17 @@ function choicesFor(answer: number, kind: QuizKind, rng: Rng): number[] {
  * Subtraction: take-aways a − b (a ≤ 10, b ≥ 1, never below zero). The answer
  * is picked first, evenly among answers with a question left (9 has only
  * 10 − 1), for the same reason.
+ *
+ * Addition20: sums a + b from 11 to 20 (a, b from 1 to 10), picked like addition.
  */
 export function makeQuiz(rng: Rng, kind: QuizKind = 'addition'): MathProblem[] {
   switch (kind) {
     case 'addition':
-      return makeAddition(rng);
+      return makeSums(rng, 'addition', { from: 2, to: MAX_SUM, biggestPart: MAX_SUM - 1 });
     case 'subtraction':
       return makeSubtraction(rng);
+    case 'addition20':
+      return makeSums(rng, 'addition20', { from: MAX_SUM + 1, to: MAX_BIG_SUM, biggestPart: MAX_SUM });
   }
 }
 
@@ -127,10 +144,15 @@ function makeSubtraction(rng: Rng): MathProblem[] {
   return quiz;
 }
 
-function makeAddition(rng: Rng): MathProblem[] {
+/** Three sums with totals `from`-`to`, neither number bigger than `biggestPart`. */
+function makeSums(
+  rng: Rng,
+  kind: 'addition' | 'addition20',
+  { from, to, biggestPart }: { from: number; to: number; biggestPart: number },
+): MathProblem[] {
   const byTotal = new Map<number, [number, number][]>();
-  for (let a = 1; a < MAX_SUM; a++) {
-    for (let b = 1; a + b <= MAX_SUM; b++) {
+  for (let a = 1; a <= biggestPart; a++) {
+    for (let b = Math.max(1, from - a); b <= biggestPart && a + b <= to; b++) {
       const pairs = byTotal.get(a + b) ?? [];
       pairs.push([a, b]);
       byTotal.set(a + b, pairs);
@@ -144,7 +166,7 @@ function makeAddition(rng: Rng): MathProblem[] {
     const [a, b] = take(pairs, rng);
     const mirror = pairs.findIndex(([x, y]) => x === b && y === a);
     if (mirror >= 0) pairs.splice(mirror, 1);
-    quiz.push({ kind: 'addition', a, b, answer: total, choices: choicesFor(total, 'addition', rng) });
+    quiz.push({ kind, a, b, answer: total, choices: choicesFor(total, kind, rng) });
   }
   return quiz;
 }

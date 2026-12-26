@@ -86,6 +86,12 @@ const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreetin
 const BADGE_KEYS = ['name', 'icon'];
 const MEMBER_KEYS = ['species', 'level'];
 
+/** '"a", "b" or "c"' */
+function oneOf(words: readonly string[]): string {
+  const quoted = words.map((w) => `"${w}"`);
+  return quoted.length < 2 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} or ${quoted.at(-1)}`;
+}
+
 /** A misspelled optional key ("prise") would silently mean "no prize", so unknown keys are problems. */
 function checkKeys(rec: Record<string, unknown>, known: string[], label: string, problems: string[]): void {
   for (const k of Object.keys(rec)) if (!known.includes(k)) problems.push(`${label}: unknown key "${k}"`);
@@ -112,7 +118,7 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
     problems.push(`${label}: needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)`);
   }
   if (t.quiz !== undefined && !(QUIZ_KINDS as readonly unknown[]).includes(t.quiz)) {
-    problems.push(`${label}: quiz can only be ${QUIZ_KINDS.map((k) => `"${k}"`).join(' or ')}`);
+    problems.push(`${label}: quiz can only be ${oneOf(QUIZ_KINDS)}`);
   }
   if (t.prize !== undefined) checkMember(t.prize, 'prize', label, species, problems);
   if (t.badge !== undefined) {
