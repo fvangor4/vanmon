@@ -101,6 +101,10 @@ describe('the shipped trainers.json', () => {
     expect(leader.quiz).toBe('addition20');
     expect(talkTo(leader, ['leader-marina', 'ember-kid', 'leader-blaze'])).toEqual({ say: leader.rematchGreeting, next: 'quiz' });
     expect(leader.badge).toEqual({ name: 'Ember Badge', icon: '🔥' });
+    // The Badges screen: Splash first, then Ember.
+    const shown = (beaten: string[]) => badgeList(Object.values(TRAINERS), beaten).map((b) => [b.name, b.earned]);
+    expect(shown(['leader-marina'])).toEqual([['Splash Badge', true], ['Ember Badge', false]]);
+    expect(shown(['leader-marina', 'leader-blaze'])).toEqual([['Splash Badge', true], ['Ember Badge', true]]);
   });
 
   it('TRAINERS holds every trainer in the file, by id', () => {
