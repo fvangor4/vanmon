@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateCreatureData, type CreatureData } from './creatures';
 import type { MapDef } from './map';
-import { afterGreeting, badgeList, trainerQuiz, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
+import { afterGreeting, badgeList, talkTo, trainerQuiz, trainersById, TRAINERS, TrainerDataError, trainerGreeting, trainerTeam, validateTrainers, type TrainerDef } from './trainers';
 import { MAPS } from '../data/maps';
 import shippedCreatures from '../../public/data/creatures.json';
 import shippedTrainers from '../data/trainers.json';
@@ -84,6 +84,27 @@ describe('the shipped trainers.json', () => {
     expect(afterGreeting(leader, true)).toBe('quiz'); // a rematch, with new questions
     expect(leader.rematchGreeting).toBeDefined();
     expect(leader.badge).toEqual({ name: 'Splash Badge', icon: '💧' });
+  });
+
+  it('has the Ember Gym as planned: fire teams at 9/9 and 10/10/11, a helper who wants to see the Splash Badge, and a leader with sums up to 20', () => {
+    const creatures = validateCreatureData(shippedCreatures);
+    const typeOf = (id: string) => creatures.species.find((s) => s.id === id)?.type;
+    const kid = TRAINERS['ember-kid'];
+    const leader = TRAINERS['leader-blaze'];
+    expect(trainerTeam(kid, creatures).map((c) => [typeOf(c.speciesId), c.level])).toEqual([['fire', 9], ['fire', 9]]);
+    expect(trainerTeam(leader, creatures).map((c) => [typeOf(c.speciesId), c.level])).toEqual([['fire', 10], ['fire', 10], ['fire', 11]]);
+    expect(talkTo(kid, ['gold-kid', 'splash-kid'])).toEqual({ say: kid.notYetGreeting, next: 'talk' });
+    expect(kid.notYetGreeting, 'tells the kids which badge to go and win').toContain(TRAINERS['leader-marina'].badge!.name);
+    expect(talkTo(kid, ['leader-marina'])).toEqual({ say: kid.greeting, next: 'battle' });
+    expect(talkTo(kid, ['leader-marina', 'ember-kid'])).toEqual({ say: kid.doneGreeting, next: 'talk' });
+    expect(kid.badge).toBeUndefined();
+    expect(leader.quiz).toBe('addition20');
+    expect(talkTo(leader, ['leader-marina', 'ember-kid', 'leader-blaze'])).toEqual({ say: leader.rematchGreeting, next: 'quiz' });
+    expect(leader.badge).toEqual({ name: 'Ember Badge', icon: '🔥' });
+    // The Badges screen: Splash first, then Ember.
+    const shown = (beaten: string[]) => badgeList(Object.values(TRAINERS), beaten).map((b) => [b.name, b.earned]);
+    expect(shown(['leader-marina'])).toEqual([['Splash Badge', true], ['Ember Badge', false]]);
+    expect(shown(['leader-marina', 'leader-blaze'])).toEqual([['Splash Badge', true], ['Ember Badge', true]]);
   });
 
   it('TRAINERS holds every trainer in the file, by id', () => {
@@ -193,10 +214,11 @@ describe('validateTrainers', () => {
     ]);
   });
 
-  it('knows the addition and subtraction quizzes, nothing else', () => {
+  it('knows the addition, subtraction and addition20 quizzes, nothing else', () => {
     expect(problems(file(coach({ quiz: 'addition' })))).toEqual([]);
     expect(problems(file(coach({ quiz: 'subtraction' })))).toEqual([]);
-    expect(problems(file(coach({ quiz: 'spelling' })))).toEqual(['trainer "coach": quiz can only be "addition" or "subtraction"']);
+    expect(problems(file(coach({ quiz: 'addition20' })))).toEqual([]);
+    expect(problems(file(coach({ quiz: 'spelling' })))).toEqual(['trainer "coach": quiz can only be "addition", "subtraction" or "addition20"']);
   });
 
   it('refuses a missing or badly written id, and the same id twice', () => {
@@ -269,6 +291,47 @@ describe('afterGreeting', () => {
     expect(afterGreeting(t, false)).toBe('quiz');
     expect(afterGreeting(t, true)).toBe('talk');
     expect(afterGreeting({ ...t, quiz: undefined }, true)).toBe('talk');
+  });
+});
+
+describe('a trainer who wants to see a badge first (needsBadge)', () => {
+  const badge = { name: 'Splash Badge', icon: '💧' };
+  const leader = coach({ badge, prize: undefined });
+  const guard = (patch: Record<string, unknown> = {}) =>
+    coach({ id: 'guard', prize: undefined, needsBadge: 'coach', notYetGreeting: 'Come back with the Splash Badge!', ...patch });
+
+  it('says so, and nothing starts, until that badge is won; then greets and battles like anyone', () => {
+    const [, t] = validateTrainers(file(leader, guard()), data, maps);
+    expect(talkTo(t, [])).toEqual({ say: 'Come back with the Splash Badge!', next: 'talk' });
+    expect(talkTo(t, ['someone-else'])).toEqual({ say: 'Come back with the Splash Badge!', next: 'talk' });
+    expect(talkTo(t, ['coach'])).toEqual({ say: t.greeting, next: 'battle' });
+    expect(talkTo(t, ['coach', 'guard'])).toEqual({ say: t.rematchGreeting, next: 'battle' });
+    expect(talkTo({ ...t, quiz: 'addition20' }, ['coach'])).toEqual({ say: t.greeting, next: 'quiz' });
+  });
+
+  it('changes nothing for a trainer without needsBadge', () => {
+    const gold = TRAINERS['gold-kid'];
+    expect(talkTo(gold, [])).toEqual({ say: gold.greeting, next: 'quiz' });
+    expect(talkTo(gold, ['gold-kid'])).toEqual({ say: gold.rematchGreeting, next: 'quiz' });
+    const splash = TRAINERS['splash-kid'];
+    expect(talkTo(splash, [])).toEqual({ say: splash.greeting, next: 'battle' });
+    expect(talkTo(splash, ['splash-kid'])).toEqual({ say: splash.doneGreeting, next: 'talk' });
+  });
+
+  it('refuses one of needsBadge and notYetGreeting without the other', () => {
+    const both = 'trainer "guard": needsBadge and notYetGreeting go together: who gives the badge, and what to say until it is won';
+    expect(problems(file(leader, guard({ notYetGreeting: undefined })))).toEqual([both]);
+    expect(problems(file(leader, guard({ needsBadge: undefined })))).toEqual([both]);
+    expect(problems(file(leader, guard({ notYetGreeting: ' ' })))).toEqual([both]);
+    expect(problems(file(leader, guard({ needsBadge: 7 })))).toEqual([both]);
+  });
+
+  it('refuses a badge nobody else gives (they could never be battled)', () => {
+    const wrong = (id: string) => `trainer "guard": needsBadge "${id}" is not another trainer who gives a badge`;
+    expect(problems(file(leader, guard({ needsBadge: 'nobody' })))).toEqual([wrong('nobody')]);
+    expect(problems(file(coach(), guard()))).toEqual([wrong('coach')]); // coach has no badge here
+    const twoMaps = { town: map('town', [{ id: 'coach', x: 0, y: 0 }, { id: 'guard', x: 1, y: 0 }]) };
+    expect(problems(file(leader, guard({ needsBadge: 'guard', badge: { name: 'Own Badge', icon: '🔥' } })), twoMaps)).toEqual([wrong('guard')]);
   });
 });
 

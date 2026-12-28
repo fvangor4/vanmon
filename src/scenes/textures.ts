@@ -46,6 +46,15 @@ function wall(g: Phaser.GameObjects.Graphics, brick: number, mortar: number, tri
   g.fillStyle(trim).fillRect(0, 0, TILE, 6);
 }
 
+/** Lava: glowing streams between darker crusts, with a few bubbles. */
+function lava(g: Phaser.GameObjects.Graphics, glow: number, crust: number, bubble: number): void {
+  g.fillStyle(glow).fillRect(0, 0, TILE, TILE);
+  g.fillStyle(crust);
+  for (const [x, y, w, h] of [[15, 14, 22, 13], [47, 25, 24, 14], [20, 45, 26, 15], [51, 54, 16, 10]]) g.fillEllipse(x, y, w, h);
+  g.fillStyle(bubble);
+  for (const [x, y, r] of [[34, 12, 4], [36, 33, 3], [6, 32, 3], [38, 57, 4], [58, 8, 3]]) g.fillCircle(x, y, r);
+}
+
 const NORMAL: Record<TilePicture, Draw> = {
   path: (g) => {
     g.fillStyle(0xf2d9a0).fillRect(0, 0, TILE, TILE);
@@ -113,6 +122,9 @@ const NORMAL: Record<TilePicture, Draw> = {
   },
   floor: (g) => tiles(g, 0xe3f4fb, 0xb9dcea, 0xffffff),
   wall: (g) => wall(g, 0x3f86c6, 0x2f6aa3, 0x9fd6f5),
+  emberFloor: (g) => tiles(g, 0xfdebd3, 0xf0cfa6, 0xffffff),
+  emberWall: (g) => wall(g, 0xc65b3f, 0x9c4029, 0xffc27a),
+  lava: (g) => lava(g, 0xff8a2b, 0xe0481f, 0xffd84a),
 };
 
 // Halloween: a cosy sunset (still bright for little eyes), fallen leaves, glowing
@@ -244,6 +256,12 @@ const HALLOWEEN: Record<TilePicture, Draw> = {
   wall: (g) => {
     wall(g, 0x6a5aa8, 0x52448a, 0xff9f43); // purple bricks, an orange trim
   },
+  emberFloor: (g) => {
+    tiles(g, 0xf3d9b8, 0xdcb68c, 0xfff0d8);
+    g.fillStyle(0xe8862a).fillEllipse(16, 48, 7, 4); // a leaf blew in
+  },
+  emberWall: (g) => wall(g, 0x8a3f5c, 0x6b2d46, 0xff9f43), // wine-red bricks, an orange trim
+  lava: (g) => lava(g, 0xff7a1f, 0xb8324a, 0xffe066),
 };
 
 const TILES: Record<Season, Record<TilePicture, Draw>> = { normal: NORMAL, halloween: HALLOWEEN };

@@ -364,6 +364,14 @@ describe('repairs that keep the game going', () => {
     expect(loadGame(store, data).state!.position).toEqual(START);
   });
 
+  it('does the same for the spots now under the Ember Gym on the route', () => {
+    for (const [x, y, tile] of [[19, 2, 'house'], [21, 3, 'house'], [20, 4, 'door']] as const) {
+      expect(parseMap(MAPS.route).tileAt(x, y), `${x},${y}`).toBe(tile);
+      const store = storedWith((f) => { f.state.position = { map: 'route', x, y }; });
+      expect(loadGame(store, data).state!.position, `${x},${y}`).toEqual(START);
+    }
+  });
+
   it('keeps only valid Book entries, and every creature you own counts as caught', () => {
     const store = storedWith((f) => { f.state.book = { firey: 'seen', ghost: 'caught', watery: 'banana' }; });
     expect(loadGame(store, data).state!.book).toEqual({ firey: 'caught', watery: 'caught' });

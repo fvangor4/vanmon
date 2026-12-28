@@ -7,7 +7,7 @@ import { createCreature, type Creature } from '../logic/creatures';
 import { rollEncounter, speciesForArea } from '../logic/encounters';
 import { healAll, markSeen } from '../logic/gameState';
 import { findPath, isBeside, parseMap, placeNpcs, type GameMap, type NpcSpot, type Point } from '../logic/map';
-import { afterGreeting, TRAINERS, trainerGreeting, trainerTeam } from '../logic/trainers';
+import { talkTo, TRAINERS, trainerTeam } from '../logic/trainers';
 import { hasBat } from '../logic/season';
 import { AREAS, MAPS } from '../data/maps';
 import { session, trainerTexture } from '../session';
@@ -95,7 +95,7 @@ export class OverworldScene extends Phaser.Scene {
     }
   }
 
-  /** A blue board in the middle of each sign's stretch of building, as wide as its word needs. */
+  /** A board in its type's color in the middle of each sign's stretch of building, as wide as its word needs. */
   private drawSigns(): void {
     for (const s of this.map.def.signs ?? []) {
       const label = this.add
@@ -105,7 +105,7 @@ export class OverworldScene extends Phaser.Scene {
       const h = 54;
       const board = this.add.graphics();
       board.fillStyle(0x000000, 0.25).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, 14);
-      board.fillStyle(COLORS.water).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
+      board.fillStyle(COLORS[s.type]).fillRoundedRect(-w / 2, -h / 2, w, h, 14);
       board.lineStyle(4, COLORS.panel).strokeRoundedRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 12);
       const room = s.width * TILE;
       // Under the player (10) and trainers (9), over the building. A long word shrinks to fit.
@@ -302,10 +302,9 @@ export class OverworldScene extends Phaser.Scene {
     this.busy = true;
     const pos = session().state.position;
     if (spot.x !== pos.x) this.player.setFlipX(spot.x < pos.x);
-    const beaten = session().state.npcsBeaten.includes(npc.id);
-    await this.dialog.show(trainerGreeting(npc, beaten), { speak: true });
+    const { say, next } = talkTo(npc, session().state.npcsBeaten);
+    await this.dialog.show(say, { speak: true });
     this.dialog.hide();
-    const next = afterGreeting(npc, beaten);
     if (next === 'talk') {
       this.busy = false;
       return;

@@ -32,6 +32,13 @@ export interface TrainerDef {
   doneGreeting?: string;
   /** Asks math questions before battling. Without it, the battle starts right after the greeting. */
   quiz?: QuizKind;
+  /**
+   * The id of the trainer whose badge you need before this one will battle (like a
+   * later gym's helper). Until then they only say notYetGreeting. Both or neither.
+   */
+  needsBadge?: string;
+  /** Read aloud instead of the greeting until you've won needsBadge's badge. */
+  notYetGreeting?: string;
   /** Given the first time you beat them. */
   prize?: TeamMember;
   /** A gym leader's badge, earned the first time you beat them (shown on the Badges screen). */
@@ -82,9 +89,15 @@ function checkMember(m: unknown, what: string, label: string, species: Set<strin
   checkKeys(rec, MEMBER_KEYS, `${label}: ${what}`, problems);
 }
 
-const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'doneGreeting', 'quiz', 'prize', 'badge'];
+const TRAINER_KEYS = ['id', 'name', 'image', 'team', 'greeting', 'rematchGreeting', 'doneGreeting', 'quiz', 'needsBadge', 'notYetGreeting', 'prize', 'badge'];
 const BADGE_KEYS = ['name', 'icon'];
 const MEMBER_KEYS = ['species', 'level'];
+
+/** '"a", "b" or "c"' */
+function oneOf(words: readonly string[]): string {
+  const quoted = words.map((w) => `"${w}"`);
+  return quoted.length < 2 ? quoted.join('') : `${quoted.slice(0, -1).join(', ')} or ${quoted.at(-1)}`;
+}
 
 /** A misspelled optional key ("prise") would silently mean "no prize", so unknown keys are problems. */
 function checkKeys(rec: Record<string, unknown>, known: string[], label: string, problems: string[]): void {
@@ -112,7 +125,10 @@ function checkTrainer(raw: unknown, i: number, species: Set<string>, problems: s
     problems.push(`${label}: needs a rematchGreeting (battles again) or a doneGreeting (just talks once beaten)`);
   }
   if (t.quiz !== undefined && !(QUIZ_KINDS as readonly unknown[]).includes(t.quiz)) {
-    problems.push(`${label}: quiz can only be ${QUIZ_KINDS.map((k) => `"${k}"`).join(' or ')}`);
+    problems.push(`${label}: quiz can only be ${oneOf(QUIZ_KINDS)}`);
+  }
+  if ((t.needsBadge !== undefined || t.notYetGreeting !== undefined) && !(isText(t.needsBadge) && isText(t.notYetGreeting))) {
+    problems.push(`${label}: needsBadge and notYetGreeting go together: who gives the badge, and what to say until it is won`);
   }
   if (t.prize !== undefined) checkMember(t.prize, 'prize', label, species, problems);
   if (t.badge !== undefined) {
@@ -144,7 +160,11 @@ export function validateTrainers(raw: unknown, data: CreatureData, maps: Record<
     }
   }
   const badgeNames = new Set<string>();
+  const givesBadge = (id: string) => list.some((o) => isRecord(o) && o.id === id && o.badge !== undefined);
   for (const t of list.filter(isRecord)) {
+    if (isText(t.needsBadge) && isText(t.notYetGreeting) && (t.needsBadge === t.id || !givesBadge(t.needsBadge))) {
+      problems.push(`trainer "${String(t.id)}": needsBadge "${t.needsBadge}" is not another trainer who gives a badge`);
+    }
     for (const what of ['prize', 'badge'] as const) {
       if (t[what] !== undefined && isText(t.id) && !standing.has(t.id)) {
         problems.push(`trainer "${t.id}" gives a ${what} but stands on no map: add them to a map's npcs in src/data/maps.ts`);
@@ -204,4 +224,16 @@ export function trainerQuiz(trainer: TrainerDef, rng: Rng): MathProblem[] {
 export function trainerGreeting(trainer: TrainerDef, beatenBefore: boolean): string {
   if (!beatenBefore) return trainer.greeting;
   return trainer.doneGreeting ?? trainer.rematchGreeting ?? trainer.greeting;
+}
+
+/**
+ * Walking up to a trainer: what they say, and what follows. Someone who wants to
+ * see a badge first (needsBadge) just says so until it's won.
+ */
+export function talkTo(trainer: TrainerDef, npcsBeaten: readonly string[]): { say: string; next: 'quiz' | 'battle' | 'talk' } {
+  if (trainer.needsBadge !== undefined && !npcsBeaten.includes(trainer.needsBadge)) {
+    return { say: trainer.notYetGreeting ?? trainer.greeting, next: 'talk' };
+  }
+  const beaten = npcsBeaten.includes(trainer.id);
+  return { say: trainerGreeting(trainer, beaten), next: afterGreeting(trainer, beaten) };
 }
